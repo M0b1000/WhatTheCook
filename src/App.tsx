@@ -45,6 +45,8 @@ function CueContent({ cue, value, sensory, onRate }: { cue: Cue; value?: number;
 export default function App() {
   const [state, dispatch] = useReducer(flowReducer, initialState);
   const heading = useRef<HTMLHeadingElement>(null);
+  const doneDialog = useRef<HTMLDialogElement>(null);
+  const keepViewing = useRef<HTMLButtonElement>(null);
   const isFirstRender = useRef(true);
   const recipeId = activeRecipeId(state);
   const recipe = recipeId ? recipeById(recipeId) : null;
@@ -61,7 +63,7 @@ export default function App() {
   const allCues = [...sensoryCues, ...tasteCues];
   const ratedCues = allCues.filter(item => state.ratings[item.id] !== undefined);
   const isRecipe = state.screen === 'recipe';
-  const showBack = state.history.length > 0;
+  const showBack = state.screen !== 'home' && state.history.length > 0;
 
   useEffect(() => {
     document.title = `${state.screen === 'home' ? 'Good food. Zero judgment.' : state.screen === 'hub' ? 'JustCookIt!' : recipe?.name ?? 'Find your next good meal'} | WhatTheCook`;
@@ -185,7 +187,16 @@ export default function App() {
           <section className="recipe-panel nutrition-panel"><div><h2>Nutrition</h2><p className="muted">Illustrative values · per serving</p></div><dl className="nutrition-grid"><div><dt>Energy</dt><dd>{recipe.nutrition.kcal}<small>kcal</small></dd></div><div><dt>Protein</dt><dd>{recipe.nutrition.protein}<small>g</small></dd></div><div><dt>Carbs</dt><dd>{recipe.nutrition.carbs}<small>g</small></dd></div><div><dt>Fat</dt><dd>{recipe.nutrition.fat}<small>g</small></dd></div></dl></section>
           {recipe.sideId && <section className="recipe-panel pairing-panel"><div className="section-heading"><h2>Fancy a side?</h2><span className="optional-tag">Optional</span></div><div className="side-recommendation"><div className="side-photo"><Photo kind={recipeById(recipe.sideId).photo} /></div><div><h3>{recipeById(recipe.sideId).name}</h3><span className="hub-time"><Icon name="clock" size={16} />{recipeById(recipe.sideId).minutes} min</span><Button onClick={() => dispatch({ type: 'CHOOSE_SIDE', recipeId: recipe.sideId!, selectedAt: new Date().toISOString() })}>Choose this side</Button></div></div></section>}
         </div>
-        <div className="recipe-finish"><Button onClick={() => dispatch({ type: 'DONE' })}>Done</Button><p>Finished choosing? Head back Home.</p></div>
+        <div className="recipe-finish"><Button onClick={() => { doneDialog.current?.showModal(); keepViewing.current?.focus(); }}>Done</Button><p>Finished choosing? Confirm your pick to head Home.</p></div>
+        <dialog ref={doneDialog} className="done-dialog" aria-labelledby="done-dialog-title" aria-describedby="done-dialog-description">
+          <div className="eyebrow">ALL SET?</div><h2 id="done-dialog-title">Confirm your selection?</h2>
+          <p className="dialog-pick"><Icon name="check" size={20} /><strong>{recipe.name}</strong></p>
+          <p id="done-dialog-description">Confirming will take you back to the main dashboard.</p>
+          <div className="dialog-actions">
+            <button ref={keepViewing} type="button" className="button button-secondary" onClick={() => doneDialog.current?.close()}>Keep viewing recipe</button>
+            <Button onClick={() => { doneDialog.current?.close(); dispatch({ type: 'DONE' }); }}>Confirm &amp; go home</Button>
+          </div>
+        </dialog>
       </section>}
     </main>
     <footer className="site-footer"><span>WhatTheCook</span><p>Frontend demo · Sample recipes &amp; images</p><span className="footer-spark" aria-hidden="true">✳</span></footer>
