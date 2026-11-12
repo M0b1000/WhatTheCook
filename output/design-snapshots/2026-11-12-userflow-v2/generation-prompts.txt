@@ -1,0 +1,167 @@
+WhatTheCook userflow concept snapshots
+
+Generated on 12 November 2026 with the built-in image generation tool.
+
+Source context: PROJECT_CONTEXT.md at commit 31a019d9e0a4131336418038da508ec48d8518eb.
+PROJECT_CONTEXT.md SHA-256: 3483bcfc6a49d141dd85cf1c68cc0d78c6e2665802cb3610f65f002fcc1a3d2b.
+FRONTEND_DESIGN_DECISIONS.md SHA-256: e430ca99cc1b73bc78c076b03b58610d942385342c9260d26c64667982106c3b.
+Visual reference supplied by the user: reference-discovery-card.png.
+
+The user's confirmed visual direction is a single playing card at a time with swipe navigation during discovery. The latest project context controls the flow and action meanings. These are concept images, not implemented screens.
+Dish names, photographs, recipe text, nutrition numbers, supporting copy, category examples, and the shown 1–5 rating controls are illustrative content where the source leaves details open. The nutrition numbers are explicitly marked illustrative in the image. The rating scale remains provisional. No new decisions were added to the project context or frontend design document.
+
+Each final generation prompt consists of the shared prompt below followed by that screen's prompt. Each call used the supplied visual reference and an opaque background.
+
+SHARED PROMPT
+
+Use case: ui-mockup.
+Create one high-fidelity WhatTheCook mobile frontend concept screenshot. Use the attached image as a STRICT VISUAL DESIGN REFERENCE only, not as a source of current product content. Preserve its recognizable playing-card aesthetic: warm nearly black charcoal background, cream chunky friendly rounded sans headings, clean highly readable body type, butter-yellow primary buttons, thin gray rounded card borders, coral/lime accents, exactly the same charming coral tomato with green tuft mascot and wordmark. Thick simple vector illustration strokes; appetizing natural food photos on dish cards. Premium, energetic, cheeky but kind. Keep the app brand spelled exactly "WhatTheCook".
+Format: single flat portrait screenshot, 1024x1536 pixels, no physical device frame, no browser chrome, no external captions, no multiple phone mockups. App header: small back arrow where appropriate, same tomato brand mark and wordmark. Match reference image spacing, card shapes, color balance and overall character; reduce oversize headings where necessary so all controls remain readable and uncropped. Do not reuse reference text that conflicts with this screen's specific content.
+Current product constraints: Home offers WhatTheCook? discovery and JustCookIt! manual recipe hub. Discovery has FOUR stages, in order: initial dishes; sensory ratings; cuisine/protein/ingredient ratings; refined dishes. One card at a time with swipes for navigation, not automatic dish commitment. Explicit "Let's cook it" chooses a dish. No fixed number of cards is known, so never show batch totals or invented card counts. No pantry ownership claims, mood/time intake forms, shopping, subscriptions, saved-meal claims, verified consumption, or guided cooking/timers. Do not show AI profile updates as UI. Sample dish names, photographs and recipe data are illustrative design content only because the project specifies none.
+Render only the text requested for this screen, spelled correctly. No watermarks. No implementation notes or code.
+
+01-home.png — Home
+
+Screen: Home, the two confirmed entry routes. No back arrow on Home.
+Top app wordmark. Big welcoming headline "Hungry.\nNot inspired?" Supporting text "A little help choosing, or straight to the recipes?"
+A compact hero illustration of the reference tomato mascot juggling two small food cards, relaxed and playful, on the warm dark canvas. It must not overwhelm the choices.
+Two large vertically arranged route cards. First is butter-yellow with charcoal type and a small illustrated stack of food cards: exact large route title "WhatTheCook?" and smaller description "Help me find what I feel like." An arrow makes it obviously actionable.
+Second is raised charcoal with cream title, fine border, and tiny illustrated recipe book: exact title "JustCookIt!" and description "I'll pick from the recipe hub." A right arrow.
+Small bottom line "Good food. Zero judgment."
+No mood questions, no time picker, no pantry input, no account/login, no nutrition dashboard. This is the actual app Home, not a promotional landing page.
+
+------------------------------------------------------------
+
+02-stage-1-initial-dishes.png — Stage 1 · Initial dishes
+
+Screen: discovery Stage 1, initial personalized dishes, one dish at a time.
+Small top progress label "STAGE 1 OF 4 · FIRST PICKS". Heading "Tonight's strong\ncontender." Subtitle "A few ideas to get you started."
+One large playing card closely matching the supplied reference, with a subtly rotated empty card edge behind. Upper card is a generous real food photograph of spaghetti with tomato-garlic sauce, fresh basil, warm ceramic bowl, evening lighting. Small yellow sticker "20 MIN". A small tomato mascot peeks over one card edge without covering the food.
+Lower card has large name "Tomato &\ngarlic pasta", compact chips "Simple prep" and "2 servings", and one concise line "Big comfort. Very little fuss."
+Below the card, small navigation cue "← Swipe to browse →".
+Bottom buttons: smaller outlined "Not this one", wider butter-yellow "Let's cook it". No heart button, no Maybe, no card-count total, no rating controls, no previous owned-ingredient sentence. Swiping browses; the explicit button is the commitment.
+
+------------------------------------------------------------
+
+03-stage-2-sensory-ratings.png — Stage 2 · Sensory preferences
+
+Screen: discovery Stage 2, independent ratings of sensory cues, NOT choosing a recipe.
+Small progress label "STAGE 2 OF 4 · SENSES". Heading "What feels\nlike a yes?" Supporting copy "Rate each cue. You can like more than one."
+One dominant playing card with the same shape and rear stacked-card edge as reference. Upper card has an appetizing close-up real food photo of thick chewy udon noodles being lifted above a simple bowl, texture clearly visible, no human face. Small coral label "TEXTURE".
+Lower card has large cue name "Chewy" and short copy "A little bite. A lot of comfort." Small tomato mascot by the corner.
+Below the cue, label "How much do you fancy this?" and five clearly separate rating buttons numbered "1" "2" "3" "4" "5", number 4 selected yellow. Endpoint labels "Not for me" beneath 1 and "Yes, please" beneath 5.
+Small unobtrusive history chips "Savoury · 5" and "Soft · 4" show multiple independent cues already rated, not mutually exclusive choices.
+Navigation hint "← Swipe between cues →". Footer buttons outlined "Next cue" and yellow "Continue".
+Do not show Let's cook it, dish rejection buttons, timers, a recipe grid, fixed cue counts or star-review testimonials. These 1–5 controls are illustrative because final rating scale is open.
+
+------------------------------------------------------------
+
+04-stage-3-cuisine-ingredients.png — Stage 3 · Cuisine and ingredients
+
+Screen: discovery Stage 3, visual ratings of cuisine, meat/protein and core ingredient preferences, one cue at a time.
+Small progress label "STAGE 3 OF 4 · TASTES". Heading "Your kind\nof flavour." Supporting text "Rate a few favourites. Mix and match."
+Compact category tabs "Cuisine", "Protein", "Ingredients"; Protein visibly active with yellow underline. These organize preference cues, not recipes.
+One dominant playing card in reference style. Upper photo shows beautifully golden crisp tofu cubes with a light glaze, neutral warm plate, close-up texture. Tiny lime "PROTEIN" badge. Lower card: large cue name "Tofu", smaller line "Crisp edges. Soft middle." Small tomato mascot sticker.
+Below card a compact 1–5 rating control, 5 selected butter yellow. Endpoint labels "Not for me" and "Yes, please". Small already-rated chips "Japanese · 5" and "Mushrooms · 4" demonstrate separate preferences carried across cards.
+Navigation hint "← Swipe between cards →". Bottom buttons outlined "Next card" and yellow "Show my dishes".
+No Let's cook it button: this is ingredient preference rating, not meal commitment. No fixed card count. All three category names must be visible, including Ingredients.
+
+------------------------------------------------------------
+
+05-stage-4-refined-dishes.png — Stage 4 · Refined dishes
+
+Screen: discovery Stage 4, refined dishes using prior sensory and ingredient/cuisine ratings.
+Small label "STAGE 4 OF 4 · REFINED PICKS". Heading "More your\nkind of thing." Subtitle "A little closer to what you're craving."
+One large playing card, same photo-to-text balance and silhouette as reference, one offset rear card edge. Upper photo: a warm ceramic bowl of miso udon soup, thick chewy udon, browned mushrooms, tofu and sliced spring onion, realistic delicious food photo. Small yellow "25 MIN" sticker and small tomato mascot peeking at corner.
+Card title "Miso mushroom\nudon". Metadata chips "Japanese" and "2 servings". Supporting line "Chewy noodles. Savoury broth." Small lime-accented reason "Inspired by your ratings".
+Below: "← Swipe to browse →". Bottom main action row outlined "Not this one" and butter-yellow "Let's cook it".
+A separate clearly visible underlined secondary text action at bottom "What would help?"
+No match percentage, owned pantry ingredients, Maybe state, infinite stack, rating control or explicit AI processing. All controls must fit and be legible.
+
+------------------------------------------------------------
+
+06-recovery-options.png — Recovery · What would help?
+
+Screen: recovery chooser reached manually during Stage 4 or after its dishes run out.
+Top brand and back. Small label "LET'S FIND YOUR WAY IN". Large exact heading "What would\nhelp?" Subtext "No wrong answers. We can try another angle."
+Compact thoughtful tomato mascot holding a little fork near the heading.
+Five large rounded selection rows stacked vertically, each with a distinct simple icon and clear arrow. Use these EXACT titles, no additional option:
+1. "Something different" — smaller description "A fresh direction."
+2. "Something easier" — "Less effort. Still delicious."
+3. "Help me choose" — "One best pick for you."
+4. "Something familiar" — "Back to comforting favourites."
+5. "I’ll do it myself" — "Open the recipe hub."
+Third row may have butter-yellow emphasis; other rows dark outlined. Keep all five completely visible. First, second and fourth actions each lead to one extra batch; Help me choose leads to one dish, not a batch; last opens the same JustCookIt! hub. Convey these in the concise listed descriptions rather than implementation explanations. Do not add Retry, Maybe, Surprise me, endless-reroll language or commitment buttons here.
+
+------------------------------------------------------------
+
+07-recovery-single-choice.png — Recovery · One best choice
+
+Screen: result of "Help me choose", exactly ONE best dish; this is not a multi-choice batch.
+Top brand and back. Small label "HELP ME CHOOSE". Headline "One good\ncall." Supporting text "Here's our pick for tonight."
+One SINGLE standalone playing card in the reference's established style, with NO rear stacked cards and NO swipe arrow or browse cue. Food photo: warm garlic-butter mushroom rice with spring onion in a rustic shallow bowl. Yellow "25 MIN" sticker, small tomato mascot pointing proudly at dish.
+Card title "Garlic mushroom\nrice". Metadata "Simple prep" and "2 servings". Short copy "Warm, savoury, and easy to love."
+Below exactly two choice buttons: outlined "Not this one" and yellow "Let's cook it".
+No Try another, shuffle icon, more picks, Maybe, retry route, ratings or extra suggestions. The screen shows the one best recommendation. Rejection will lead to the separate apology and manual-hub option, not another batch.
+
+------------------------------------------------------------
+
+08-recovery-exhausted.png — Recovery · Manual choice handoff
+
+Screen: assisted recovery did not resolve the choice, after a recovery batch is exhausted or the single best choice was rejected.
+Brand header and small label "NO PRESSURE". Large empathetic heading "Sorry, we\nmissed the spot."
+One modest, expressive tomato mascot with an apologetic gentle smile, holding an open recipe book; no shame or disappointment aimed at user. Warm cream/coral illustration, cozy dark screen.
+Supporting text "You can pick something yourself in the recipe hub."
+One large butter-yellow explicit action "I’ll do it myself" with arrow.
+Keep the rest airy and calm. No automatic redirect indicator, no countdown, no Try again, no renewed recovery options, no second assisted route, no guided cooking. The user stays on this screen until choosing the manual hub action.
+
+------------------------------------------------------------
+
+09-manual-recipe-hub.png — JustCookIt! · Recipe hub
+
+Screen: shared manual recipe hub reached from JustCookIt! or recovery. Unlike discovery, this is a searchable categorized recipe collection.
+Top app brand and Home/back icon. Large heading "JustCookIt!" Subheading "Your call. Browse something good."
+Prominent accessible search field with search icon and exact placeholder "Search for a dish".
+Horizontal category chips "All", "Pasta", "Rice", "Soups", "Sides"; All selected yellow.
+Below clear section title "All recipes". A tasteful TWO-COLUMN grid with four compact recipe cards, readable names and appetizing photos:
+"Tomato & garlic pasta" / "20 min" / spaghetti in tomato sauce;
+"Miso mushroom udon" / "25 min" / mushroom noodle soup;
+"Garlic mushroom rice" / "25 min" / golden mushroom rice;
+"Crunchy cucumber salad" / "10 min" / sliced cucumber with dressing.
+Each card has a small descriptive action "Preview" or a small forward arrow only, NOT Let's cook it or selection check marks. The hub opens previews for inspection and has no committed state.
+Keep brand typography and charcoal/yellow style from reference. No personalized match scores, owned ingredients, stars, favorites, fake user reviews, nutrient dashboard, timers or bottom navigation clutter. Allow a subtle next row edge at bottom only if comfortable.
+
+------------------------------------------------------------
+
+10-manual-recipe-preview.png — Manual recipe preview
+
+Screen: preview opened from the manual hub; inspection only, not yet committed.
+Brand header. Clear back link "Back to recipe hub". Small eyebrow "RECIPE PREVIEW". Title "Tomato &\ngarlic pasta".
+Beautiful medium-large photo of tomato-garlic spaghetti with basil, same dish as Stage 1. Compact facts "20 min" and "2 servings".
+Short description "A simple tomato sauce, plenty of garlic, and a bowl of comfort."
+Small section "What you'll need" with readable ingredient chips or short text: "Pasta", "Tomatoes", "Garlic", "Olive oil", "Basil". No claims that user owns these.
+Another compact section "The idea" with text "Cook the pasta, make a quick tomato sauce, and toss it all together."
+Bottom explicit butter-yellow action "Let's cook it". Secondary outlined/text action "Back to recipe hub". This is not yet the Full Recipe View.
+No Dinner decided celebration, no selected/liked state, no preference saved message, no Done button, no Start cooking timer or guided-step controls. Tapping Let's cook it commits and opens the shared full recipe immediately.
+
+------------------------------------------------------------
+
+11-full-recipe.png — Full Recipe View · Recipe and nutrition
+
+Screen: shared Full Recipe View immediately after commitment to "Tomato & garlic pasta". Show a SINGLE LONG MOBILE PAGE concept, portrait 1024x2048 (taller than reference), so the recipe, nutrition, optional side and Done can ALL be legible. Do not split into phones or panels. Preserve reference brand and visual system; use smaller headings and compact spacing for this content-dense page.
+Header brand. Small lime confirmation "GOOD CHOICE". Title "Tomato & garlic pasta", compact facts "20 min · 2 servings". Small panoramic crop of realistic spaghetti with tomato sauce and basil; photo no more than 15% of total image height.
+Section "Ingredients" with six clean rows:
+"200 g pasta"
+"400 g chopped tomatoes"
+"2 garlic cloves"
+"1 tbsp olive oil"
+"A handful of basil"
+"Salt and pepper"
+Section "Method" with THREE numbered concise paragraphs, all visible:
+"1. Cook the pasta in salted boiling water following the packet instructions. Save a little pasta water, then drain."
+"2. Gently cook the sliced garlic in the olive oil. Add the tomatoes and simmer for 10 minutes."
+"3. Toss in the pasta and a splash of pasta water. Finish with basil, salt and pepper."
+Section "Nutrition" with small sublabel "Illustrative values · per serving" and a compact row of four metrics: "470 kcal", "Protein 14 g", "Carbs 82 g", "Fat 9 g". These are explicitly illustrative concept values, not verified nutrition facts.
+Section "Fancy a side?" with small "Optional" tag and ONE compact recommendation card with small cucumber-salad photo, title "Crunchy cucumber salad", "10 min", and explicit small button "Choose this side". Choosing it commits to the side and opens its recipe; no checkbox that merely adds it to a plan.
+Bottom large butter-yellow button with EXACT text "Done". Small supporting text "Finished choosing? Head back Home."
+Do not label Done as meal cooked/eaten. No step-by-step cooking mode, Next step, Start cooking, timer, rating, post-cook celebration or profile-update UI. This is the complete recipe, not a cooking wizard. All sections and Done must be fully visible and readable. Nutrition example label is essential.
