@@ -60,6 +60,8 @@ The three extra-batch routes use **“Let's cook it”** to select a dish and **
 
 The user gets one chosen assisted recovery route. If its extra batch is exhausted, or the single best choice from “Help me choose” is rejected, show a brief apology and an **“I’ll do it myself”** action. Open the manual recipe hub only when the user chooses that action. Do not restart an indefinite cycle of assisted recovery choices.
 
+The apology page also has a top-left Back action that returns to the previous recovery dish. Preserve the chosen route and its current position so the user can reconsider that dish without starting a new assisted recovery route.
+
 Explicitly committing to a dish from discovery, assisted recovery, or the manual hub leads to the same Full Recipe View and triggers the background profile update described above. Inspecting a recipe preview in the manual hub is not a commitment.
 
 ## Recipe and optional pairing scope

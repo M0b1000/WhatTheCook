@@ -24,11 +24,13 @@ The build produces static files in `dist/`. No server API, environment variables
 
 - **WhatTheCook?** opens three initial dish cards. Choose a dish immediately or browse past the last one to reach sensory preferences.
 - Rate any number of cues from 1–5. Continue to cuisine, protein, and ingredient preferences, then view three refined dishes. Ratings remain independent and survive back navigation.
-- **What would help?** opens manually from refined picks or automatically when the batch ends. Different, easier, and familiar each offer one additional three-dish batch. Help me choose offers exactly one dish. Exhaustion waits for an explicit manual-hub action.
+- **What would help?** opens manually from refined picks or automatically when the batch ends. Different, easier, and familiar each offer one additional three-dish batch. Help me choose offers exactly one dish. Exhaustion offers an explicit manual-hub action and a top-left Back action to reconsider the last recovery dish within the same route.
 - **JustCookIt!** and recovery open the same searchable, categorized hub. Opening a preview records no positive preference. Only **Let's cook it** commits to a dish.
 - The full recipe displays ingredients, method, illustrative nutrition, and an optional side. Choosing a side opens its recipe; Back to the main dish returns without another commitment. **Done** explicitly returns Home and means only that choosing has finished.
 
 Swipe left to advance and right to revisit the previous card. Desktop users can drag, use the arrow buttons, or focus the card and press Right/Left. Swiping never commits. Advancing beyond the final dish exhausts that batch. Preference cue navigation cycles within the current stage or category; Continue controls stage progression.
+
+Each discovery stage has one primary footer action. Stages 1 and 4 use **Let's cook it**, Stage 2 uses **Continue**, and Stage 3 uses **Show my dishes**. The separate rejection and next-cue/card buttons remain absent from these footer rows. Assisted recovery retains **Not this one** alongside **Let's cook it**.
 
 ## Demonstration boundaries
 

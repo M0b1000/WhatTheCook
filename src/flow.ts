@@ -206,6 +206,8 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
           return { ...state, screen: 'tastes' };
         case 'recovery':
           return state.recoveryRoute ? state : { ...state, screen: 'refined' };
+        case 'exhausted':
+          return state.recoveryRoute ? { ...state, screen: 'assisted' } : state;
         case 'preview':
           return { ...state, screen: 'hub', previewId: null };
         case 'recipe':

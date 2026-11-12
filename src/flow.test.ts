@@ -127,7 +127,6 @@ for (const route of ['different', 'easier', 'familiar'] as const) {
       state = flowReducer(state, { type: 'REJECT' });
     }
     assert.equal(state.screen, 'exhausted');
-    assert.equal(flowReducer(state, { type: 'BACK' }), state);
     assert.equal(flowReducer(state, { type: 'NEXT' }), state);
     assert.equal(flowReducer(state, { type: 'OPEN_RECOVERY' }), state);
     assert.equal(flowReducer(state, { type: 'CHOOSE_RECOVERY', route: 'choose' }), state);
@@ -144,6 +143,46 @@ test('Help me choose offers exactly one dish and rejection ends assisted recover
   assert.equal(flowReducer(state, { type: 'PREVIOUS' }), state);
   assert.equal(flowReducer(state, { type: 'REJECT' }).screen, 'exhausted');
 });
+
+for (const route of ['different', 'easier', 'familiar', 'choose'] as const) {
+  test(`Back from exhausted ${route} recovery restores the last dish without starting another route`, () => {
+    let state = apply(senses(),
+      { type: 'RATE', cueId: 'chewy', value: 4 },
+      { type: 'CONTINUE' },
+      { type: 'RATE', cueId: 'tofu', value: 5 },
+      { type: 'CONTINUE' },
+    );
+    for (let index = 0; index < DEMO_BATCHES.refined.length; index += 1) {
+      state = flowReducer(state, { type: 'NEXT' });
+    }
+    state = flowReducer(state, { type: 'CHOOSE_RECOVERY', route });
+    for (let index = 0; index < DEMO_BATCHES[route].length; index += 1) {
+      state = flowReducer(state, { type: 'REJECT' });
+    }
+    assert.equal(state.screen, 'exhausted');
+
+    const restored = flowReducer(state, { type: 'BACK' });
+    const lastRecipeId = DEMO_BATCHES[route].at(-1);
+    assert.equal(restored.screen, 'assisted');
+    assert.equal(activeRecipeId(restored), lastRecipeId);
+    assert.equal(restored.indexes.assisted, DEMO_BATCHES[route].length - 1);
+    assert.equal(restored.recoveryRoute, route);
+    assert.deepEqual(restored.ratings, { chewy: 4, tofu: 5 });
+    assert.deepEqual(restored.skippedRecipeIds, [...DEMO_BATCHES.refined]);
+    assert.deepEqual(restored, { ...state, screen: 'assisted' });
+
+    const otherRoute = route === 'choose' ? 'different' : 'choose';
+    assert.equal(flowReducer(restored, { type: 'BACK' }), restored);
+    assert.equal(flowReducer(restored, { type: 'OPEN_RECOVERY' }), restored);
+    assert.equal(flowReducer(restored, { type: 'CHOOSE_RECOVERY', route: otherRoute }), restored);
+    assert.deepEqual(flowReducer(restored, { type: 'REJECT' }), state);
+
+    const committed = flowReducer(restored, { type: 'COMMIT', selectedAt });
+    assert.equal(committed.screen, 'recipe');
+    assert.equal(activeRecipeId(committed), lastRecipeId);
+    assert.deepEqual(committed.selections, [{ recipeId: lastRecipeId, selectedAt, source: 'recovery' }]);
+  });
+}
 
 test('the manual hub preserves search and category when a preview closes without commitment', () => {
   const state = apply(initialState,

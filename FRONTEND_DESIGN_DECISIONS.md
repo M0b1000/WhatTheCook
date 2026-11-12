@@ -31,3 +31,5 @@ The user confirmed the following choices for the first frontend demonstration. B
 - Use three dishes per batch and independent 1–5 ratings. Users may continue from preference stages without rating every cue.
 - A left swipe moves forward; a right swipe revisits the previous card. Only the explicit **Let's cook it** action commits to a dish.
 - Use short slide/tilt transitions and a subtle selection celebration, respecting reduced-motion settings.
+- Keep only the primary action in each discovery stage's bottom action row: **Let's cook it** in Stages 1 and 4, **Continue** in Stage 2, and **Show my dishes** in Stage 3. Remove the separate **Not this one**, **Next cue**, and **Next card** buttons from those rows; swiping handles browsing.
+- Provide a top-left Back action on the **Sorry, we missed the spot** page to return to the previous page.

@@ -105,7 +105,7 @@ export default function App() {
   const allCues = [...sensoryCues, ...tasteCues];
   const ratedCues = allCues.filter(item => state.ratings[item.id] !== undefined);
   const isRecipe = state.screen === 'recipe';
-  const showBack = !['home', 'assisted', 'exhausted', 'recipe'].includes(state.screen);
+  const showBack = !['home', 'assisted', 'recipe'].includes(state.screen);
 
   useEffect(() => {
     document.title = `${state.screen === 'home' ? 'Good food. Zero judgment.' : state.screen === 'hub' ? 'JustCookIt!' : recipe?.name ?? 'Find your next good meal'} | WhatTheCook`;
@@ -168,7 +168,10 @@ export default function App() {
             </div>
           </SwipeCard>
           {!singleChoice && <BrowseHint canPrevious={currentIndex > 0} previous={previous} next={next} />}
-          <div className={`action-row ${singleChoice ? 'single-actions' : ''}`}><Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button><Button icon="check" onClick={commit}>Let's cook it</Button></div>
+          <div className={`action-row ${state.screen !== 'assisted' ? 'action-row-primary' : ''} ${singleChoice ? 'single-actions' : ''}`}>
+            {state.screen === 'assisted' && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
+            <Button icon="check" onClick={commit}>Let's cook it</Button>
+          </div>
           {state.screen === 'refined' && <button className="text-link recovery-link" onClick={() => dispatch({ type: 'OPEN_RECOVERY' })}>What would help?</button>}
           <p className="sr-only" aria-live="polite">{recipe.name}</p>
         </div>
@@ -185,7 +188,7 @@ export default function App() {
           </SwipeCard>
           {ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}
           <BrowseHint cue canPrevious={cueIndex > 0} previous={previous} next={next} />
-          <div className="action-row"><Button secondary icon="arrow-right" onClick={next}>{state.screen === 'senses' ? 'Next cue' : 'Next card'}</Button><Button icon="check" onClick={() => dispatch({ type: 'CONTINUE' })}>{state.screen === 'senses' ? 'Continue' : 'Show my dishes'}</Button></div>
+          <div className="action-row action-row-primary"><Button icon="check" onClick={() => dispatch({ type: 'CONTINUE' })}>{state.screen === 'senses' ? 'Continue' : 'Show my dishes'}</Button></div>
           <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cue.category}: {cue.name}</p>
         </div>
       </section>}
