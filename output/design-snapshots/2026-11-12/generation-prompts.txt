@@ -1,0 +1,66 @@
+WhatTheCook frontend concept snapshots
+
+Generated on 12 November 2026 using the built-in image generation tool.
+These are proposed visual concepts, not implemented frontend screens or agreed product requirements.
+The first image establishes the visual direction. Images 2–4 use that image as a style reference.
+
+01-dinner-kickoff
+
+Use case: ui-mockup. High-fidelity frontend screenshot for WhatTheCook, a witty, empathetic cooking companion that helps exhausted people decide dinner quickly. A proposed design, not an existing implemented product.
+Shared art direction: warm charcoal #1B1C20 page, raised panels #27282D, creamy text #FFF6DF, butter-yellow #FFDA69 primary CTAs, coral #FF7969 and lime #CCEB83 sparingly. Warm dark mode, sharp contrast, generous spacing, tactile flat surfaces, thin quiet borders, 20px rounded corners. Chunky friendly rounded sans headings with subtle quirky letterforms; very clear neutral sans body. A bespoke playful illustrated orange tomato with a tiny green tuft and expressive thick charcoal linework is the recurring mascot; occasional simplified food doodles, editorial vector look rendered as a raster image. Polished, usable, premium but unpretentious. No gradients, no glassmorphism, no neon glow, no giant shadows. All type crisp and spelled correctly. Straight-on screen screenshot, no photography of devices, no hands, no browser chrome, no perspective, no labels outside the app, no watermark. UI text is conversational but complete normal prose. Design actual product screens, not a marketing landing page.
+Asset: landscape desktop home screen, roughly 1536x1024, single full viewport.
+Layout: slim top bar with WhatTheCook wordmark (small tomato mark) left and one subtle circular settings button right. Centered app canvas with generous side margins. A small 3-step progress line "Your mood" (active), "Find dinner", "Get cooking".
+Hero at upper left with small eyebrow "LET'S SORT DINNER", large headline "Long day.\nShort recipe." and supportive sentence "Tell us how much energy you've got. We'll take it from here." At upper right a charismatic sleepy tomato lounging against a chunky butter-yellow pasta bowl, one small sparkle, editorial flat-vector illustration occupying ~25% of canvas, not dominant over the task.
+Below hero a section label "What's your cooking mood?" and exactly three broad selectable cards across a row with simple illustrated icons: "Bare minimum" with subtext "One pan. Very little effort." selected in butter yellow with charcoal type and clear check mark; "A little adventure" with subtext "Familiar, with a twist." dark card with coral icon; "Let's cook" with subtext "I've got some energy." dark card with lime icon.
+Lower row asks "How much time?" with three pill buttons "15 min", "30 min" (selected yellow outline and light fill), "45+ min".
+Large aligned butter-yellow primary button "Find my dinner" with simple right arrow. Below it an understated text action "Use what's in my fridge" with tiny fridge icon.
+Keep screen airy and readable, reasonable 8-point spacing rhythm, one obvious dominant button. No recipe grid, dashboard charts, subscription upsell, calendar, nutrition or grocery shopping features. Use exactly the requested copy, no additional paragraphs.
+
+------------------------------------------------------------
+
+02-fridge-ingredients
+
+Use case: ui-mockup. High-fidelity frontend screenshot for WhatTheCook, a witty, empathetic cooking companion that helps exhausted people decide dinner quickly. A proposed design, not an existing implemented product.
+Shared art direction: warm charcoal #1B1C20 page, raised panels #27282D, creamy text #FFF6DF, butter-yellow #FFDA69 primary CTAs, coral #FF7969 and lime #CCEB83 sparingly. Warm dark mode, sharp contrast, generous spacing, tactile flat surfaces, thin quiet borders, 20px rounded corners. Chunky friendly rounded sans headings with subtle quirky letterforms; very clear neutral sans body. A bespoke playful illustrated orange tomato with a tiny green tuft and expressive thick charcoal linework is the recurring mascot; occasional simplified food doodles, editorial vector look rendered as a raster image. Polished, usable, premium but unpretentious. No gradients, no glassmorphism, no neon glow, no giant shadows. All type crisp and spelled correctly. Straight-on screen screenshot, no photography of devices, no hands, no browser chrome, no perspective, no labels outside the app, no watermark. UI text is conversational but complete normal prose. Design actual product screens, not a marketing landing page.
+Input image: use the supplied desktop screenshot only as the visual design reference for the wordmark, typography, palette, icon line weight, buttons and tomato mascot. Create a NEW companion mobile screen, not a desktop collage.
+Asset: portrait mobile frontend viewport, 1024x1536 composition, edge-to-edge app screen, no physical phone or status bar, one screen only. Comfortable side padding and readable touch targets.
+Screen: user manually enters available ingredients before choosing dinner. Compact top bar has back arrow and WhatTheCook wordmark with small tomato mark. Small progress indicator below: "YOUR FRIDGE".
+Large heading "Fridge confessions." Subheading "What's hanging around? A few ingredients is plenty."
+An expressive vector illustration in the upper third: a friendly butter-yellow open fridge containing a tomato, a garlic bulb and a pasta packet; a small cheeky coral tomato mascot peeks around the door. Simple editorial shapes, charcoal outline. Keep illustration compact enough for all controls to breathe.
+Central form area on warm charcoal: section "I've got..." then input field with plus icon and placeholder "Add an ingredient". Below are three large added-ingredient chips arranged neatly: "Pasta" with small pasta doodle and x icon, "Tomatoes" with tiny tomato and x icon, "Garlic" with tiny garlic and x icon. Distinguish entered chips with soft cream or yellow tint and charcoal type.
+Below, quiet suggestion label "Easy to forget" and smaller outline chips "+ Olive oil", "+ Salt", "+ Pepper", clearly NOT selected.
+Small friendly caption "No perfect pantry required."
+Bottom sticky full-width butter-yellow button "Find my dinner" with right arrow, followed by understated text link "Skip this step".
+No camera scan, automatic inventory claim, shopping lists, dashboard or bottom tab bar. All requested text exact. Visible entire screen, no cropped CTA.
+
+------------------------------------------------------------
+
+03-swipe-discovery
+
+Use case: ui-mockup. High-fidelity frontend screenshot for WhatTheCook, a witty, empathetic cooking companion that helps exhausted people decide dinner quickly. A proposed design, not an existing implemented product.
+Shared art direction: warm charcoal #1B1C20 page, raised panels #27282D, creamy text #FFF6DF, butter-yellow #FFDA69 primary CTAs, coral #FF7969 and lime #CCEB83 sparingly. Warm dark mode, sharp contrast, generous spacing, tactile flat surfaces, thin quiet borders, 20px rounded corners. Chunky friendly rounded sans headings with subtle quirky letterforms; very clear neutral sans body. A bespoke playful illustrated orange tomato with a tiny green tuft and expressive thick charcoal linework is the recurring mascot; occasional simplified food doodles, editorial vector look rendered as a raster image. Polished, usable, premium but unpretentious. No gradients, no glassmorphism, no neon glow, no giant shadows. All type crisp and spelled correctly. Straight-on screen screenshot, no photography of devices, no hands, no browser chrome, no perspective, no labels outside the app, no watermark. UI text is conversational but complete normal prose. Design actual product screens, not a marketing landing page.
+Input image: use supplied desktop screenshot only as the visual design reference. Match its wordmark, rounded friendly typography, warm dark mode, yellow buttons, simple outlined illustration language. Create a NEW companion mobile screen.
+Asset: portrait mobile frontend viewport, 1024x1536 composition, edge-to-edge app screen, no physical phone or status bar, one screen only.
+Compact top bar back arrow and WhatTheCook wordmark with small tomato mark. Small eyebrow "LET'S BREAK THE DINNER LOOP".
+Large heading "Tonight's strong\ncontender." Short secondary line "Low effort. Big comfort."
+Central swipe discovery shows ONE dominant upright card with one slightly rotated dark card edge visible behind to signal a swipe stack. Card occupies most of the central screen. Upper part: generous appetizing close-up food photograph, a real rustic warm ceramic bowl of tomato spaghetti with garlic, herbs and glossy sauce, warm evening lighting, no human hands. Small butter-yellow sticker on image "25 MIN". Tiny coral tomato mascot sticker at a card corner adds continuity without covering food.
+Lower card area charcoal raised panel: chunky title "Monday-survival\npasta". Compact metadata row "One pot" and "2 servings". Small lime icon and sentence "Uses your pasta, tomatoes and garlic". A subtle coral accent line "Tiny twist: add smoked paprika".
+Below card show small horizontal swipe cues: left arrow "Not tonight" and "That's the one" right arrow. Then TWO clear tappable buttons: a smaller charcoal outlined "Try another" button with shuffle icon and a wider butter-yellow primary "Cook this" button with check mark. Make the primary action unmistakable. Footer subtle text "Swipe, or tap. Your call."
+Maintain ample spacing and legible text. No match percentages, nutrition, endless recipe catalogue, bottom navigation bar or distracting metrics. Only the exact text requested. No clipped elements.
+
+------------------------------------------------------------
+
+04-cooking-mode
+
+Use case: ui-mockup. High-fidelity frontend screenshot for WhatTheCook, a witty, empathetic cooking companion that helps exhausted people decide dinner quickly. A proposed design, not an existing implemented product.
+Shared art direction: warm charcoal #1B1C20 page, raised panels #27282D, creamy text #FFF6DF, butter-yellow #FFDA69 primary CTAs, coral #FF7969 and lime #CCEB83 sparingly. Warm dark mode, sharp contrast, generous spacing, tactile flat surfaces, thin quiet borders, 20px rounded corners. Chunky friendly rounded sans headings with subtle quirky letterforms; very clear neutral sans body. A bespoke playful illustrated orange tomato with a tiny green tuft and expressive thick charcoal linework is the recurring mascot; occasional simplified food doodles, editorial vector look rendered as a raster image. Polished, usable, premium but unpretentious. No gradients, no glassmorphism, no neon glow, no giant shadows. All type crisp and spelled correctly. Straight-on screen screenshot, no photography of devices, no hands, no browser chrome, no perspective, no labels outside the app, no watermark. UI text is conversational but complete normal prose. Design actual product screens, not a marketing landing page.
+Input image: use supplied desktop screenshot only as the visual design reference. Match the wordmark, chunky rounded headings, yellow controls, coral/lime accents and tiny expressive tomato mascot. Create a NEW companion mobile screen for guided cooking.
+Asset: portrait mobile frontend viewport, 1024x1536 composition, edge-to-edge app screen, no physical phone or status bar, one screen only.
+Compact top bar with back arrow and WhatTheCook wordmark with small tomato icon.
+Small lime success pill "DINNER, DECIDED" with check. Large warm cream heading "Dinner is\nhappening." Beneath it smaller recipe name "Monday-survival pasta".
+A tidy cooking progress block: label "Step 2 of 4" and four short horizontal progress segments, first two yellow, last two muted charcoal.
+Main instruction card: chunky title "Everything in.\nBig sigh out." Beneath, a clear precisely typeset instruction paragraph at readable size: "Add 200 g pasta, 300 g chopped tomatoes, 2 sliced garlic cloves and 600 ml water to the pot."
+Below the paragraph inside card a charming flat-vector top-down illustration of a coral cooking pot containing spaghetti, red tomato pieces, garlic and water. A small optimistic tomato character beside pot gives a thumbs up. Illustration occupies at most one third of the viewport; focus stays on instructions. No real human hands.
+Below card quiet row with small clock icon "Up next: simmer for 12 minutes".
+At bottom a wide butter-yellow button "Next step" with right arrow. Below button understated secondary text link "View full recipe".
+Limited confetti marks around the success pill, not across the instructions. Cozy clarity, generous padding, precise ingredient copy. No duplicate titles, extra cooking instructions, nutrition claims, video player, shopping features, bottom tab bar or device frame. Render all content fully with no cropped controls.
