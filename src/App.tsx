@@ -1,6 +1,6 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { recipes, recipeById, sensoryCues, tasteCues, type Cue, type Recipe } from './data';
-import { activeRecipeId, flowReducer, initialState, type RecoveryRoute } from './flow';
+import { activeRecipeId, dishBatch, flowReducer, initialState, type RecoveryRoute } from './flow';
 import { HeroArt, Icon, Mascot, Photo, type IconName } from './components/Artwork';
 
 const stageNames = ['First picks', 'Senses', 'Tastes', 'Refined picks'];
@@ -24,12 +24,17 @@ function RecipeFacts({ recipe }: { recipe: Recipe }) {
   return <div className="recipe-facts"><span><Icon name="clock" size={17} />{recipe.minutes} min</span><span><Icon name="people" size={18} />{recipe.servings} servings</span></div>;
 }
 
-function SwipeCard({ children, onNext, onPrevious, canPrevious, single = false, cardKey }: {
-  children: ReactNode; onNext: () => void; onPrevious: () => void; canPrevious: boolean; single?: boolean; cardKey: string;
+function SwipeCard({ children, onNext, onPrevious, canPrevious, remainingCards, single = false, cardKey }: {
+  children: ReactNode; onNext: () => void; onPrevious: () => void; canPrevious: boolean; remainingCards: number; single?: boolean; cardKey: string;
 }) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const [drag, setDrag] = useState(0);
-  return <div className={`card-stack ${single ? 'single-card' : ''}`}>
+  const backCount = Math.min(5, Math.max(1, remainingCards)) - 1;
+  return <div className="card-stack" style={{ '--stack-depth': backCount } as CSSProperties}>
+    {Array.from({ length: backCount }, (_, index) => {
+      const depth = backCount - index;
+      return <div className="card-back" aria-hidden="true" key={depth} style={{ '--depth': depth } as CSSProperties} />;
+    })}
     <article className={`playing-card ${drag ? 'is-dragging' : ''}`} tabIndex={single ? undefined : 0}
       aria-label={single ? undefined : 'Browse cards. Use left and right arrow keys, or swipe.'}
       style={drag ? { transform: `translateX(${drag * .45}px) rotate(${drag * .025}deg)` } : undefined}
@@ -161,7 +166,7 @@ export default function App() {
           : singleChoice ? intro('HELP ME CHOOSE', <>One good<br />call.</>, "Here's our pick for you.")
           : intro(recoveryOptions.find(option => option.route === state.recoveryRoute)!.title.toUpperCase(), state.recoveryRoute === 'easier' ? <>Less fuss.<br />Still delicious.</> : state.recoveryRoute === 'familiar' ? <>A little<br />familiar comfort.</> : <>A fresh<br />direction.</>, 'One more little helping of ideas.')}
         <div className="focus-body">
-          <SwipeCard cardKey={recipe.id} single={singleChoice} onNext={next} onPrevious={previous} canPrevious={currentIndex > 0}>
+          <SwipeCard cardKey={recipe.id} remainingCards={dishBatch(state).length - currentIndex} single={singleChoice} onNext={next} onPrevious={previous} canPrevious={currentIndex > 0}>
             <div className="card-photo"><Photo kind={recipe.photo} /><span className="sticker">{recipe.minutes} MIN</span><Mascot className="card-mascot" /></div>
             <div className="card-copy"><h2>{recipe.name}</h2><div className="tag-row"><span className="tag"><Icon name="chef" size={16} />{state.screen === 'initial' || singleChoice ? 'Simple prep' : recipe.cuisine}</span><span className="tag"><Icon name="people" size={16} />{recipe.servings} servings</span></div><p>{recipe.tagline}</p>
               {state.screen === 'refined' && <p className="refined-note"><Icon name="spark" size={16} />A fresh set to explore.</p>}
@@ -182,7 +187,7 @@ export default function App() {
           : intro('STAGE 3 OF 4 · TASTES', <>Your kind<br />of flavour.</>, 'Rate a few favourites. Mix and match.')}
         <div className="focus-body">
           {state.screen === 'tastes' && <div className="taste-tabs" aria-label="Preference categories">{['Cuisine', 'Protein', 'Ingredients'].map(category => <button key={category} aria-pressed={category === state.tasteCategory} onClick={() => dispatch({ type: 'SET_TASTE_CATEGORY', value: category })}>{category}</button>)}</div>}
-          <SwipeCard cardKey={cue.id} onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}>
+          <SwipeCard cardKey={cue.id} remainingCards={cues.length - cueIndex} onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}>
             <div className="card-photo cue-photo"><Photo kind={cue.photo} /><span className={`sticker ${state.screen === 'senses' ? 'sticker-coral' : 'sticker-lime'}`}>{cue.category.toUpperCase()}</span><Mascot className="card-mascot" /></div>
             <div className="card-copy cue-copy"><h2>{cue.name}</h2><p>{cue.description}</p><Rating cue={cue} value={state.ratings[cue.id]} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} /></div>
           </SwipeCard>

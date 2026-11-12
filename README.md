@@ -30,6 +30,8 @@ The build produces static files in `dist/`. No server API, environment variables
 
 Swipe left to advance and right to revisit the previous card. Desktop users can drag, use the arrow buttons, or focus the card and press Right/Left. Swiping never commits. Advancing beyond the final dish exhausts that batch. Preference cue navigation cycles within the current stage or category; Continue controls stage progression.
 
+Every deck displays the current card plus the cards remaining ahead of it, capped at five visible layers. Two remaining cards show two layers, four show four, and five or more show five. Browsing forward shrinks the stack and browsing backward restores layers. Preference stacks count the active stage or taste category; cycling from the last cue to the first restores that deck's full stack. A final card and the single Help me choose suggestion have no rear layers. This rule applies to initial dishes, refined dishes, assisted recovery, and both preference stages.
+
 Each discovery stage has one primary footer action. Stages 1 and 4 use **Let's cook it**, Stage 2 uses **Continue**, and Stage 3 uses **Show my dishes**. The separate rejection and next-cue/card buttons remain absent from these footer rows. Assisted recovery retains **Not this one** alongside **Let's cook it**.
 
 Top-left Back follows actual page-visit history, including header links. The hub returns to Home, the recovery chooser, or an apology according to its entry point. Previews return to the filtered hub, full recipes return to their selecting page, and sides return to the main recipe. Page positions, categories, and search are restored; ratings, skips, and selection records are not undone by ordinary Back navigation. Card swipes and control edits stay within a page and do not add history entries. Repeated Back presses move through earlier pages instead of toggling between two screens. Home has Back when reached through the logo, but initial Home and Home after Done have no previous page because Done ends the flow.
@@ -53,7 +55,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Unit tests cover the four stages, independent ratings, bounded recovery, retained skips, preview/commit separation, duplicate commit events, selection timestamps, side navigation, and Done semantics. Playwright tests exercise actual controls at mobile and desktop sizes, including touch swipes, keyboard navigation, search, empty results, and horizontal overflow. Browser tests start a local Vite server unless one is already running on port 5173.
+Unit tests cover the four stages, independent ratings, bounded recovery, retained skips, preview/commit separation, duplicate commit events, selection timestamps, side navigation, and Done semantics. Playwright tests exercise actual controls at mobile and desktop sizes, including touch swipes, keyboard navigation, search, empty results, and horizontal overflow. Deck checks cover remaining-card counts across all routes, category changes, cue wrapping, and the five-card cap using an expanded test-only fixture. Browser tests start a local Vite server unless one is already running on port 5173.
 
 ## Source layout
 
@@ -67,4 +69,4 @@ Unit tests cover the four stages, independent ratings, bounded recovery, retaine
 | `src/flow.test.ts` | Flow regression tests |
 | `tests/frontend.spec.ts` | Browser journey and interaction checks |
 
-Implementation is tracked in [issue #7](https://github.com/M0b1000/WhatTheCook/issues/7).
+The first frontend implementation is tracked in [issue #7](https://github.com/M0b1000/WhatTheCook/issues/7). The remaining-card stack refinement is tracked in [issue #9](https://github.com/M0b1000/WhatTheCook/issues/9).

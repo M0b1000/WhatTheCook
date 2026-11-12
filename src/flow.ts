@@ -114,7 +114,7 @@ function goBack(state: FlowState): FlowState {
   };
 }
 
-function dishBatch(state: FlowState): readonly string[] {
+export function dishBatch(state: FlowState): readonly string[] {
   if (state.screen === 'initial') return DEMO_BATCHES.initial;
   if (state.screen === 'refined') return DEMO_BATCHES.refined;
   if (state.screen === 'assisted' && state.recoveryRoute) {
