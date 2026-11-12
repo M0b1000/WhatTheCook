@@ -21,6 +21,12 @@ The product should personalize discovery, narrow choices with little effort, and
 
 The shared recipe hub displays all recipes by category and allows the user to search for a dish. Tapping a recipe opens a preview for inspection only. From the preview, the user can choose **“Let's cook it”** to commit to that dish or return to the hub. Merely viewing a recipe does not record a positive preference or a committed dish selection.
 
+## Return navigation
+
+Every page with a previous page provides a top-left Back button. Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes all four assisted recovery directions, every apology state, the shared recipe hub, recipe previews, and full main- and side-recipe views.
+
+The shared hub must return to its entry point: Home for JustCookIt!, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Done still explicitly ends choosing and returns Home.
+
 ## Automatic context and personalization
 
 Use the current time, the user's usual meal type, usual meal amount, and available history to establish context automatically. The intent is to avoid repeatedly asking the user for information the assistant can infer from their profile and history. The precise inference rules and portion signals remain open; the Stage 1 fallback for limited history is defined below.
@@ -58,7 +64,9 @@ The user can manually open **“What would help?”** during Stage 4. It also op
 
 The three extra-batch routes use **“Let's cook it”** to select a dish and **“Not this one”** to reject it. Do not introduce a “Maybe” state. The exact ranking and context-adjustment algorithms remain open.
 
-The user gets one chosen assisted recovery route. If its extra batch is exhausted, or the single best choice from “Help me choose” is rejected, show a brief apology and an **“I’ll do it myself”** action. Open the manual recipe hub only when the user chooses that action. Do not restart an indefinite cycle of assisted recovery choices.
+The forward flow uses one chosen assisted recovery route. If its extra batch is exhausted, or the single best choice from “Help me choose” is rejected, show a brief apology and an **“I’ll do it myself”** action. Open the manual recipe hub only when the user chooses that action. Do not automatically restart assisted recovery.
+
+The apology page's Back action returns to the previous recovery dish at its current position. Back from any assisted direction returns to “What would help?”, where the user can explicitly choose another direction. These user-directed returns are separate from automatic forward progression.
 
 Explicitly committing to a dish from discovery, assisted recovery, or the manual hub leads to the same Full Recipe View and triggers the background profile update described above. Inspecting a recipe preview in the manual hub is not a commitment.
 
