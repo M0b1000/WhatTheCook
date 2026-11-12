@@ -5,12 +5,35 @@ async function expectNoOverflow(page: Page) {
 }
 
 async function expectDeckLayers(page: Page, total: number) {
+  await expect(page.locator('.card-stack')).not.toHaveAttribute('data-replay', /.+/);
   await expect(page.locator('.card-stack > .playing-card')).toHaveCount(1);
   const backs = page.locator('.card-stack > .card-back');
   await expect(backs).toHaveCount(total - 1);
   for (let index = 0; index < total - 1; index++) {
     await expect(backs.nth(index)).toHaveAttribute('aria-hidden', 'true');
   }
+}
+
+async function pauseDeckAnimations(page: Page) {
+  // Keep native animations and animationend events, but control their completion.
+  await page.addStyleTag({ content: `
+    .card-stack[data-replay='exit'] > .playing-card,
+    .deck-return-card { animation-play-state: paused !important; }
+  ` });
+}
+
+async function finishDeckAnimation(page: Page, selector: string, name: string) {
+  await page.locator(selector).evaluate((element, animationName) => {
+    const animation = element.getAnimations().find(item => item instanceof CSSAnimation && item.animationName === animationName);
+    if (!animation) throw new Error(`Missing native animation: ${animationName}`);
+    animation.finish();
+  }, name);
+}
+
+async function expectNoDeckReplay(page: Page) {
+  await expect(page.locator('.card-stack')).not.toHaveAttribute('data-replay', /.+/);
+  await expect(page.locator('.card-stack')).not.toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('.deck-return-card')).toHaveCount(0);
 }
 
 async function headerBack(page: Page) {
@@ -460,6 +483,155 @@ test('decks cap visible layers at five when more than five cards remain', async 
   await expectDeckLayers(page, 5);
 });
 
+for (const deck of [
+  { name: 'Senses', keys: ['saucy', 'crisp', 'chewy', 'soft', 'savoury'], names: ['Saucy', 'Crisp', 'Chewy', 'Soft', 'Savoury'] },
+  { name: 'Protein', keys: ['cheese', 'tofu'], names: ['Cheese', 'Tofu'] },
+]) {
+  test(`${deck.name} wraps by clearing the deck and returning every cue in reverse order`, async ({ page }) => {
+    await reachSenses(page);
+    if (deck.name === 'Protein') {
+      await page.getByRole('button', { name: 'Continue', exact: true }).click();
+      await page.getByRole('button', { name: 'Protein', exact: true }).click();
+    }
+    for (let index = 1; index < deck.keys.length; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expectDeckLayers(page, 1);
+    await pauseDeckAnimations(page);
+    const stack = page.locator('.card-stack');
+    const front = stack.locator(':scope > .playing-card');
+    await front.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(stack).toHaveAttribute('data-replay', 'exit');
+    await expect(stack).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByRole('button', { name: 'Next card', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Previous card', exact: true })).toBeDisabled();
+    await expect(front.locator('h2')).toHaveText(deck.names[0]);
+    for (let index = 0; index < 3; index++) await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    if (deck.name === 'Protein') await page.getByRole('button', { name: 'Protein', exact: true }).click();
+    await expect(stack).toHaveAttribute('data-replay', 'exit');
+    await expect(front.locator('h2')).toHaveText(deck.names[0]);
+
+    await finishDeckAnimation(page, '.card-stack > .playing-card', 'deck-exit');
+    await expect(stack).toHaveAttribute('data-replay', 'return');
+    const returning = stack.locator(':scope > .deck-return-card');
+    await expect(returning).toHaveCount(deck.keys.length);
+    expect(await returning.evaluateAll(elements => elements.map(element => element.getAttribute('data-card-key')))).toEqual(deck.keys);
+    await expect(returning.locator('h2')).toHaveText(deck.names);
+    await expect(returning.locator('.card-photo')).toHaveCount(deck.keys.length);
+    await expect(front).toHaveCSS('opacity', '0');
+    await expect(front.locator('.card-content')).toHaveAttribute('inert', '');
+    const flights = await returning.evaluateAll(elements => elements.map(element => {
+      const animation = element.getAnimations().find(item => item instanceof CSSAnimation && item.animationName === 'deck-return');
+      if (!animation?.effect) throw new Error('A returning cue is missing its flight animation.');
+      return { delay: animation.effect.getTiming().delay ?? 0, right: element.getBoundingClientRect().right, hidden: element.getAttribute('aria-hidden') };
+    }));
+    const stackBounds = await stack.boundingBox();
+    if (!stackBounds) throw new Error('The rebuilding deck is not visible.');
+    for (let index = 0; index < flights.length; index++) {
+      expect(flights[index].hidden).toBe('true');
+      expect(flights[index].right).toBeLessThan(stackBounds.x);
+      if (index > 0) expect(flights[index].delay).toBeGreaterThan(flights[index - 1].delay);
+    }
+    await front.focus();
+    for (let index = 0; index < 3; index++) await page.keyboard.press('ArrowRight');
+    for (const key of deck.keys.slice(0, -1)) {
+      await finishDeckAnimation(page, `.deck-return-card[data-card-key='${key}']`, 'deck-return');
+      await expect(stack).toHaveAttribute('data-replay', 'return');
+    }
+    await finishDeckAnimation(page, `.deck-return-card[data-card-key='${deck.keys.at(-1)}']`, 'deck-return');
+    await expectNoDeckReplay(page);
+    await expectDeckLayers(page, deck.keys.length);
+    await expect(page.getByRole('heading', { level: 2, name: deck.names.at(-1)!, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next card', exact: true })).toBeEnabled();
+  });
+}
+
+test('Previous, category changes, and page Back do not rebuild a preference deck', async ({ page }) => {
+  await reachSenses(page);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Protein', exact: true }).click();
+  await pauseDeckAnimations(page);
+  await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Cheese', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous card', exact: true }).click();
+  await expectNoDeckReplay(page);
+  await expect(page.getByRole('heading', { level: 2, name: 'Tofu', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cuisine', exact: true }).click();
+  await expectNoDeckReplay(page);
+  await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await page.getByRole('button', { name: 'Show my dishes', exact: true }).click();
+  await headerBack(page);
+  await expectNoDeckReplay(page);
+  await expect(page.getByRole('heading', { level: 2, name: 'Japanese', exact: true })).toBeVisible();
+  await expectDeckLayers(page, 2);
+});
+
+for (const action of ['category', 'Continue', 'Back']) {
+  test(`${action} cancels a rebuilding deck without a late replay callback`, async ({ page }) => {
+    await reachSenses(page);
+    if (action !== 'Continue') {
+      await page.getByRole('button', { name: 'Continue', exact: true }).click();
+      await page.getByRole('button', { name: 'Protein', exact: true }).click();
+    }
+    for (let index = 0; index < (action === 'Continue' ? 4 : 1); index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await pauseDeckAnimations(page);
+    await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expect(page.locator('.card-stack')).toHaveAttribute('data-replay', 'exit');
+    if (action !== 'Continue') {
+      await finishDeckAnimation(page, '.card-stack > .playing-card', 'deck-exit');
+      await expect(page.locator('.card-stack')).toHaveAttribute('data-replay', 'return');
+    }
+    const pendingAnimations = await page.evaluateHandle(() => document.getAnimations().filter(animation =>
+      animation instanceof CSSAnimation && ['deck-exit', 'deck-return'].includes(animation.animationName),
+    ));
+    if (action === 'category') await page.getByRole('button', { name: 'Ingredients', exact: true }).click();
+    else if (action === 'Continue') await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    else await headerBack(page);
+    const expectedCue = action === 'category' ? 'Mushrooms' : action === 'Continue' ? 'Italian' : 'Savoury';
+    await expect(page.getByRole('heading', { level: 2, name: expectedCue, exact: true })).toBeVisible();
+    await expectNoDeckReplay(page);
+    // Finishing detached native animations must not advance the replacement deck.
+    await pendingAnimations.evaluate(animations => animations.forEach(animation => animation.finish()));
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expectNoDeckReplay(page);
+    await expect(page.getByRole('heading', { level: 2, name: expectedCue, exact: true })).toBeVisible();
+    await pendingAnimations.dispose();
+  });
+}
+
+for (const phase of ['exit', 'return']) {
+  test(`enabling reduced motion during ${phase} finishes the wrap exactly once`, async ({ page }) => {
+    await reachSenses(page);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Protein', exact: true }).click();
+    await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await pauseDeckAnimations(page);
+    await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expect(page.locator('.card-stack')).toHaveAttribute('data-replay', 'exit');
+    if (phase === 'return') {
+      await finishDeckAnimation(page, '.card-stack > .playing-card', 'deck-exit');
+      await expect(page.locator('.card-stack')).toHaveAttribute('data-replay', 'return');
+    }
+    const pendingAnimations = await page.evaluateHandle(() => document.getAnimations().filter(animation =>
+      animation instanceof CSSAnimation && ['deck-exit', 'deck-return'].includes(animation.animationName),
+    ));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expectNoDeckReplay(page);
+    await expect(page.getByRole('heading', { level: 2, name: 'Tofu', exact: true })).toBeVisible();
+    await expectDeckLayers(page, 2);
+    await pendingAnimations.evaluate(animations => animations.forEach(animation => animation.finish()));
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expectNoDeckReplay(page);
+    await expect(page.getByRole('heading', { level: 2, name: 'Tofu', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Cheese', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expectNoDeckReplay(page);
+    await expect(page.getByRole('heading', { level: 2, name: 'Tofu', exact: true })).toBeVisible();
+    await pendingAnimations.dispose();
+  });
+}
+
 test('reduced motion disables hero, card, and selection animations', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const heroCards = page.locator('.hero-mini-card');
@@ -470,4 +642,12 @@ test('reduced motion disables hero, card, and selection animations', async ({ pa
   await expect(page.locator('.card-content')).toHaveCSS('animation-name', 'none');
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
   await expect(page.locator('.choice-badge')).toHaveCSS('animation-name', 'none');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await reachSenses(page);
+  for (let index = 0; index < 4; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await pauseDeckAnimations(page);
+  await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await expectNoDeckReplay(page);
+  await expect(page.getByRole('heading', { level: 2, name: 'Savoury', exact: true })).toBeVisible();
+  await expectDeckLayers(page, 5);
 });

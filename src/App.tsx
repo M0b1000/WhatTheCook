@@ -1,7 +1,8 @@
-import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useReducer, useRef, type ReactNode } from 'react';
 import { recipes, recipeById, sensoryCues, tasteCues, type Cue, type Recipe } from './data';
 import { activeRecipeId, dishBatch, flowReducer, initialState, type RecoveryRoute } from './flow';
 import { HeroArt, Icon, Mascot, Photo, type IconName } from './components/Artwork';
+import { SwipeCard } from './components/SwipeCard';
 
 const stageNames = ['First picks', 'Senses', 'Tastes', 'Refined picks'];
 const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; description: string; icon: IconName }[] = [
@@ -24,71 +25,21 @@ function RecipeFacts({ recipe }: { recipe: Recipe }) {
   return <div className="recipe-facts"><span><Icon name="clock" size={17} />{recipe.minutes} min</span><span><Icon name="people" size={18} />{recipe.servings} servings</span></div>;
 }
 
-function SwipeCard({ children, onNext, onPrevious, canPrevious, remainingCards, single = false, cardKey }: {
-  children: ReactNode; onNext: () => void; onPrevious: () => void; canPrevious: boolean; remainingCards: number; single?: boolean; cardKey: string;
-}) {
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const [drag, setDrag] = useState(0);
-  const backCount = Math.min(5, Math.max(1, remainingCards)) - 1;
-  return <div className="card-stack" style={{ '--stack-depth': backCount } as CSSProperties}>
-    {Array.from({ length: backCount }, (_, index) => {
-      const depth = backCount - index;
-      return <div className="card-back" aria-hidden="true" key={depth} style={{ '--depth': depth } as CSSProperties} />;
-    })}
-    <article className={`playing-card ${drag ? 'is-dragging' : ''}`} tabIndex={single ? undefined : 0}
-      aria-label={single ? undefined : 'Browse cards. Use left and right arrow keys, or swipe.'}
-      style={drag ? { transform: `translateX(${drag * .45}px) rotate(${drag * .025}deg)` } : undefined}
-      onKeyDown={(event) => {
-        if (single || event.target !== event.currentTarget) return;
-        if (event.key === 'ArrowRight') { event.preventDefault(); onNext(); }
-        if (event.key === 'ArrowLeft' && canPrevious) { event.preventDefault(); onPrevious(); }
-      }}
-      onPointerDown={(event) => {
-        if (single || (event.target as Element).closest('button,input,a,label,fieldset') || (event.pointerType === 'mouse' && event.button !== 0)) return;
-        start.current = { x: event.clientX, y: event.clientY };
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={(event) => {
-        if (!start.current) return;
-        const x = event.clientX - start.current.x;
-        const y = event.clientY - start.current.y;
-        if (Math.abs(y) > Math.abs(x) && Math.abs(y) > 15) { start.current = null; setDrag(0); return; }
-        if (Math.abs(x) > 8) setDrag(Math.max(-160, Math.min(160, x)));
-      }}
-      onPointerUp={(event) => {
-        if (start.current) {
-          const x = event.clientX - start.current.x;
-          const y = event.clientY - start.current.y;
-          if (Math.abs(x) > 65 && Math.abs(x) > Math.abs(y) * 1.4) {
-            if (x < 0) onNext(); else if (canPrevious) onPrevious();
-          }
-        }
-        start.current = null; setDrag(0);
-      }}
-      onPointerCancel={() => { start.current = null; setDrag(0); }}>
-      <div className="card-content" key={cardKey}>{children}</div>
-    </article>
-  </div>;
-}
-
-function BrowseHint({ canPrevious, previous, next, cue = false }: {
-  canPrevious: boolean; previous: () => void; next: () => void; cue?: boolean;
-}) {
-  return <div className="browse-hint">
-    <button className="icon-button" aria-label="Previous card" onClick={previous} disabled={!canPrevious}><Icon name="arrow-left" size={20} /></button>
-    <span>Swipe to {cue ? 'explore' : 'browse'}</span>
-    <button className="icon-button" aria-label="Next card" onClick={next}><Icon name="arrow-right" size={20} /></button>
-  </div>;
-}
-
-function Rating({ cue, value, onRate }: { cue: Cue; value?: number; onRate: (value: number) => void }) {
+function Rating({ cue, value, onRate }: { cue: Cue; value?: number; onRate?: (value: number) => void }) {
   return <fieldset className="rating-field"><legend>How much do you fancy this?</legend>
     <div className="rating-options">{[1, 2, 3, 4, 5].map((score) => <label key={score} className={`rating-option ${value === score ? 'selected' : ''}`}>
-      <input type="radio" name={`rating-${cue.id}`} value={score} checked={value === score} onChange={() => onRate(score)} aria-label={`${score} out of 5 for ${cue.name}`} />
+      {onRate && <input type="radio" name={`rating-${cue.id}`} value={score} checked={value === score} onChange={() => onRate(score)} aria-label={`${score} out of 5 for ${cue.name}`} />}
       <span>{score}</span>
     </label>)}</div>
     <div className="rating-endpoints"><span>Not for me</span><span>Yes, please</span></div>
   </fieldset>;
+}
+
+function CueContent({ cue, value, sensory, onRate }: { cue: Cue; value?: number; sensory: boolean; onRate?: (value: number) => void }) {
+  return <>
+    <div className="card-photo cue-photo"><Photo kind={cue.photo} /><span className={`sticker ${sensory ? 'sticker-coral' : 'sticker-lime'}`}>{cue.category.toUpperCase()}</span><Mascot className="card-mascot" /></div>
+    <div className="card-copy cue-copy"><h2>{cue.name}</h2><p>{cue.description}</p><Rating cue={cue} value={value} onRate={onRate} /></div>
+  </>;
 }
 
 export default function App() {
@@ -172,7 +123,6 @@ export default function App() {
               {state.screen === 'refined' && <p className="refined-note"><Icon name="spark" size={16} />A fresh set to explore.</p>}
             </div>
           </SwipeCard>
-          {!singleChoice && <BrowseHint canPrevious={currentIndex > 0} previous={previous} next={next} />}
           <div className={`action-row ${state.screen !== 'assisted' ? 'action-row-primary' : ''} ${singleChoice ? 'single-actions' : ''}`}>
             {state.screen === 'assisted' && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
             <Button icon="check" onClick={commit}>Let's cook it</Button>
@@ -186,13 +136,12 @@ export default function App() {
         {state.screen === 'senses' ? intro('STAGE 2 OF 4 · SENSES', <>What feels<br />like a yes?</>, 'Rate each cue. You can like more than one.')
           : intro('STAGE 3 OF 4 · TASTES', <>Your kind<br />of flavour.</>, 'Rate a few favourites. Mix and match.')}
         <div className="focus-body">
-          {state.screen === 'tastes' && <div className="taste-tabs" aria-label="Preference categories">{['Cuisine', 'Protein', 'Ingredients'].map(category => <button key={category} aria-pressed={category === state.tasteCategory} onClick={() => dispatch({ type: 'SET_TASTE_CATEGORY', value: category })}>{category}</button>)}</div>}
-          <SwipeCard cardKey={cue.id} remainingCards={cues.length - cueIndex} onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}>
-            <div className="card-photo cue-photo"><Photo kind={cue.photo} /><span className={`sticker ${state.screen === 'senses' ? 'sticker-coral' : 'sticker-lime'}`}>{cue.category.toUpperCase()}</span><Mascot className="card-mascot" /></div>
-            <div className="card-copy cue-copy"><h2>{cue.name}</h2><p>{cue.description}</p><Rating cue={cue} value={state.ratings[cue.id]} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} /></div>
+          {state.screen === 'tastes' && <div className="taste-tabs" aria-label="Preference categories">{['Cuisine', 'Protein', 'Ingredients'].map(category => <button key={category} aria-pressed={category === state.tasteCategory} onClick={() => { if (category !== state.tasteCategory) dispatch({ type: 'SET_TASTE_CATEGORY', value: category }); }}>{category}</button>)}</div>}
+          <SwipeCard key={`${state.screen}-${state.tasteCategory}`} cardKey={cue.id} remainingCards={cues.length - cueIndex} onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}
+            loopCards={cues.map(item => ({ key: item.id, content: <CueContent cue={item} value={state.ratings[item.id]} sensory={state.screen === 'senses'} /> }))}
+            belowCard={ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}>
+            <CueContent cue={cue} value={state.ratings[cue.id]} sensory={state.screen === 'senses'} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} />
           </SwipeCard>
-          {ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}
-          <BrowseHint cue canPrevious={cueIndex > 0} previous={previous} next={next} />
           <div className="action-row action-row-primary"><Button icon="check" onClick={() => dispatch({ type: 'CONTINUE' })}>{state.screen === 'senses' ? 'Continue' : 'Show my dishes'}</Button></div>
           <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cue.category}: {cue.name}</p>
         </div>
