@@ -1,6 +1,6 @@
 # WhatTheCook Userflow Concept Snapshots
 
-These 11 concept images follow the flow in [PROJECT_CONTEXT.md](../../../PROJECT_CONTEXT.md), the style in [FRONTEND_DESIGN_DECISIONS.md](../../../FRONTEND_DESIGN_DECISIONS.md), and the supplied playing-card reference. Numbered filenames identify their place or role in the flow.
+These 11 concept images follow the flow in [PROJECT_CONTEXT.md](../../../PROJECT_CONTEXT.md), the style in [FRONTEND_DESIGN_DECISIONS.md](../../../FRONTEND_DESIGN_DECISIONS.md), and the supplied playing-card reference. Filenames identify their stage or role in the flow.
 
 | Flow part | Snapshot |
 | --- | --- |
@@ -10,7 +10,7 @@ These 11 concept images follow the flow in [PROJECT_CONTEXT.md](../../../PROJECT
 | Discovery stage 3: cuisine, protein, and ingredient preferences | [04-stage-3-cuisine-ingredients.png](04-stage-3-cuisine-ingredients.png) |
 | Discovery stage 4: refined dishes | [05-stage-4-refined-dishes.png](05-stage-4-refined-dishes.png) |
 | Recovery: What would help? | [06-recovery-options.png](06-recovery-options.png) |
-| Recovery: Help me choose, with one best choice | [07-recovery-single-choice.png](07-recovery-single-choice.png) |
+| Recovery: Help me choose, with one best choice | [recovery-help-me-choose.png](recovery-help-me-choose.png) |
 | Recovery exhausted: explicit handoff to manual choice | [08-recovery-exhausted.png](08-recovery-exhausted.png) |
 | JustCookIt! and recovery: shared manual recipe hub | [09-manual-recipe-hub.png](09-manual-recipe-hub.png) |
 | Manual recipe preview before commitment | [10-manual-recipe-preview.png](10-manual-recipe-preview.png) |

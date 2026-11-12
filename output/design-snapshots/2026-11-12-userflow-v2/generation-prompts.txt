@@ -95,7 +95,7 @@ Third row may have butter-yellow emphasis; other rows dark outlined. Keep all fi
 
 ------------------------------------------------------------
 
-07-recovery-single-choice.png — Recovery · One best choice
+recovery-help-me-choose.png — Recovery · One best choice
 
 Screen: result of "Help me choose", exactly ONE best dish; this is not a multi-choice batch.
 Top brand and back. Small label "HELP ME CHOOSE". Headline "One good\ncall." Supporting text "Here's our pick for tonight."
