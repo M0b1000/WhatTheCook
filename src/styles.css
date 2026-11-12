@@ -22,6 +22,7 @@ button { color: inherit; cursor: pointer; -webkit-tap-highlight-color: transpare
 button, a, input { touch-action: manipulation; }
 button { border: 0; }
 button:disabled { cursor: default; opacity: .28; }
+.browse-hint button[aria-disabled='true'] { cursor: default; opacity: .28; }
 button, a, label { -webkit-user-select: none; user-select: none; }
 a { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, article:focus-visible { outline: 3px solid var(--lime); outline-offset: 5px; }
@@ -31,7 +32,7 @@ h1, h2, h3 { font-weight: 900; letter-spacing: -.035em; }
 h1 { font-size: clamp(36px, 4.8vw, 62px); line-height: 1.08; text-wrap: balance; }
 h2 { font-size: 28px; line-height: 1.15; }
 h3 { font-size: 22px; line-height: 1.2; }
-.app { min-height: 100svh; display: flex; flex-direction: column; background: radial-gradient(ellipse at 85% 20%, #2c292220, transparent 47%); }
+.app { min-height: 100svh; display: flex; flex-direction: column; overflow-x: clip; background: radial-gradient(ellipse at 85% 20%, #2c292220, transparent 47%); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .skip-link { position: fixed; z-index: 20; left: 20px; top: -80px; padding: 14px 20px; border-radius: 12px; background: var(--yellow); color: var(--canvas); }
 .skip-link:not(:focus) { clip-path: inset(50%); }
@@ -95,11 +96,15 @@ h3 { font-size: 22px; line-height: 1.2; }
 .stage-progress { display: flex; gap: 7px; width: 125px; margin-top: 28px; }
 .stage-progress span { display: block; width: 25%; height: 4px; border-radius: 3px; background: #454642; }
 .stage-progress span.complete { background: var(--yellow); }
-.card-stack { position: relative; isolation: isolate; }
-.card-stack:not(.single-card)::before { content: ''; position: absolute; inset: 9px -6px 5px 14px; background: #242529; border: 1.5px solid #4e5050; border-radius: 26px; transform: rotate(3deg); z-index: -1; }
+.card-stack { position: relative; isolation: isolate; margin-bottom: calc(var(--stack-depth) * 7px); }
+.card-back { position: absolute; inset: 0 calc(var(--depth) * 3px); background: #292b2c; border: 1.5px solid #727570; border-radius: 26px; transform: translateY(calc(var(--depth) * 7px)) rotate(calc(var(--depth) * .35deg)); pointer-events: none; }
 .playing-card { position: relative; border: 1.5px solid #92938f; border-radius: 26px; background: var(--surface); overflow: hidden; touch-action: pan-y; }
 .card-content { animation: deal-card 220ms cubic-bezier(.2,.8,.2,1); }
 .playing-card.is-dragging { cursor: grabbing; }
+.card-stack[data-replay='exit'] > .playing-card { animation: deck-exit 180ms ease-in both; }
+.card-stack[data-replay='return'] > .playing-card,
+.card-stack[data-replay] > .card-back { opacity: 0; pointer-events: none; }
+.deck-return-card { position: absolute; inset: 0 calc(var(--depth) * 3px); border: 1.5px solid #92938f; border-radius: 26px; background: var(--surface); overflow: hidden; pointer-events: none; animation: deck-return 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(60ms + var(--return-order) * 150ms); }
 .card-photo { position: relative; height: 238px; background: #3a3024; }
 .card-photo .food-photo { pointer-events: none; }
 .sticker { position: absolute; top: 19px; left: 18px; display: inline-flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--yellow); color: var(--canvas); font-size: 16px; font-weight: 900; padding: 9px 14px; transform: rotate(-8deg); box-shadow: 0 2px 9px #24140018; }
@@ -228,6 +233,14 @@ h3 { font-size: 22px; line-height: 1.2; }
 .recipe-finish .button { width: 100%; font-size: 21px; }
 .recipe-finish p { font-size: 12px; color: var(--muted); margin-top: 12px; }
 @keyframes deal-card { from { opacity: .4; transform: translateX(14px) rotate(1deg); } to { opacity: 1; transform: translateX(0) rotate(0); } }
+@keyframes deck-exit {
+  to { opacity: 0; transform: translateX(-110%) rotate(-8deg); }
+}
+@keyframes deck-return {
+  from { opacity: 0; transform: translate(-110vw, 24px) rotate(-12deg); }
+  18% { opacity: 1; }
+  to { opacity: 1; transform: translateY(calc(var(--depth) * 7px)) rotate(calc(var(--depth) * .35deg)); }
+}
 @keyframes choice-pop { 0% { transform: scale(.88) rotate(-5deg); } 60% { transform: scale(1.05) rotate(2deg); } 100% { transform: scale(1); } }
 @media (min-width: 1440px) {
   .main-content { padding-top: 72px; padding-bottom: 80px; }
@@ -290,8 +303,8 @@ h3 { font-size: 22px; line-height: 1.2; }
   .stage-progress { margin-top: 18px; width: 90px; gap: 5px; }
   .stage-progress span { height: 3px; }
   .focus-body { max-width: none; }
-  .card-stack:not(.single-card)::before { inset: 7px -3px 4px 14px; border-radius: 23px; transform: rotate(2deg); }
-  .playing-card { border-radius: 24px; }
+  .card-back { border-radius: 24px; }
+  .playing-card, .deck-return-card { border-radius: 24px; }
   .card-photo { height: 206px; }
   .sticker { font-size: 13px; padding: 8px 12px; border-radius: 12px; top: 16px; left: 16px; }
   .card-mascot { width: 89px; right: 3px; bottom: -10px; }

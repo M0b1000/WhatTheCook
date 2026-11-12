@@ -50,6 +50,10 @@ When there is little or no favorite-food history, fill the Stage 1 batch with st
 
 Image cues should make preferences easier to express without requiring the user to describe a desired dish upfront. A 1–5 rating scale is proposed for both Stages 2 and 3, but is not a final interface requirement. The exact rating controls, progression rules within the preference stages, and number of items shown remain design decisions.
 
+Every card deck visually represents the number of cards remaining, including the current front card, capped at five visible cards. A single remaining card has no cards behind it. This applies to discovery dishes, preference cues, and assisted recovery decks; the stack updates as the user browses forward or backward.
+
+When a recurring deck advances beyond its last card, it briefly clears before the cards return from the left in sequence. The last card returns first at the back, and the first card returns last on top. This animation explains the return to the beginning instead of abruptly restoring the stack. It does not make finite dish batches recur or change their exhaustion behavior, and it respects reduced-motion settings.
+
 ## Recovery when Stage 4 does not resolve the choice
 
 The user can manually open **“What would help?”** during Stage 4. It also opens automatically when the Stage 4 batch ends without a selection.
