@@ -32,4 +32,4 @@ The user confirmed the following choices for the first frontend demonstration. B
 - A left swipe moves forward; a right swipe revisits the previous card. Only the explicit **Let's cook it** action commits to a dish.
 - Use short slide/tilt transitions and a subtle selection celebration, respecting reduced-motion settings.
 - Keep only the primary action in each discovery stage's bottom action row: **Let's cook it** in Stages 1 and 4, **Continue** in Stage 2, and **Show my dishes** in Stage 3. Remove the separate **Not this one**, **Next cue**, and **Next card** buttons from those rows; swiping handles browsing.
-- Provide a top-left Back action on the **Sorry, we missed the spot** page to return to the previous page.
+- Provide a top-left Back action on every page that has a previous page. Return to the actual previous page, including all four recovery directions, their apology states, and the shared manual recipe hub. The destination must follow the route the user took rather than a fixed Home shortcut.

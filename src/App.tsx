@@ -105,7 +105,7 @@ export default function App() {
   const allCues = [...sensoryCues, ...tasteCues];
   const ratedCues = allCues.filter(item => state.ratings[item.id] !== undefined);
   const isRecipe = state.screen === 'recipe';
-  const showBack = !['home', 'assisted', 'recipe'].includes(state.screen);
+  const showBack = state.history.length > 0;
 
   useEffect(() => {
     document.title = `${state.screen === 'home' ? 'Good food. Zero judgment.' : state.screen === 'hub' ? 'JustCookIt!' : recipe?.name ?? 'Find your next good meal'} | WhatTheCook`;
@@ -127,7 +127,7 @@ export default function App() {
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="site-header">
       <div className="brand-wrap">
-        {showBack && <button className="icon-button header-back" aria-label={state.screen === 'preview' ? 'Back to recipe hub' : 'Back'} onClick={() => dispatch({ type: 'BACK' })}><Icon name="arrow-left" /></button>}
+        {showBack && <button className="icon-button header-back" aria-label="Back" onClick={() => dispatch({ type: 'BACK' })}><Icon name="arrow-left" /></button>}
         {isRecipe ? <div className="brand"><Mascot /><span>WhatTheCook</span></div> : <button className="brand" aria-label="WhatTheCook home" onClick={() => dispatch({ type: 'GO_HOME' })}><Mascot /><span>WhatTheCook</span></button>}
       </div>
       {!isRecipe && <nav className="header-nav" aria-label="Main navigation">

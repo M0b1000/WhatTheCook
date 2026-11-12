@@ -24,13 +24,15 @@ The build produces static files in `dist/`. No server API, environment variables
 
 - **WhatTheCook?** opens three initial dish cards. Choose a dish immediately or browse past the last one to reach sensory preferences.
 - Rate any number of cues from 1–5. Continue to cuisine, protein, and ingredient preferences, then view three refined dishes. Ratings remain independent and survive back navigation.
-- **What would help?** opens manually from refined picks or automatically when the batch ends. Different, easier, and familiar each offer one additional three-dish batch. Help me choose offers exactly one dish. Exhaustion offers an explicit manual-hub action and a top-left Back action to reconsider the last recovery dish within the same route.
+- **What would help?** opens manually from refined picks or automatically when the batch ends. Different, easier, and familiar each offer one additional three-dish batch. Help me choose offers exactly one dish. Exhaustion offers an explicit manual-hub action and a top-left Back action to reconsider the last recovery dish. Back from any assisted direction reopens the chooser, allowing an explicit change of direction; forward progression never restarts recovery automatically.
 - **JustCookIt!** and recovery open the same searchable, categorized hub. Opening a preview records no positive preference. Only **Let's cook it** commits to a dish.
 - The full recipe displays ingredients, method, illustrative nutrition, and an optional side. Choosing a side opens its recipe; Back to the main dish returns without another commitment. **Done** explicitly returns Home and means only that choosing has finished.
 
 Swipe left to advance and right to revisit the previous card. Desktop users can drag, use the arrow buttons, or focus the card and press Right/Left. Swiping never commits. Advancing beyond the final dish exhausts that batch. Preference cue navigation cycles within the current stage or category; Continue controls stage progression.
 
 Each discovery stage has one primary footer action. Stages 1 and 4 use **Let's cook it**, Stage 2 uses **Continue**, and Stage 3 uses **Show my dishes**. The separate rejection and next-cue/card buttons remain absent from these footer rows. Assisted recovery retains **Not this one** alongside **Let's cook it**.
+
+Top-left Back follows actual page-visit history, including header links. The hub returns to Home, the recovery chooser, or an apology according to its entry point. Previews return to the filtered hub, full recipes return to their selecting page, and sides return to the main recipe. Page positions, categories, and search are restored; ratings, skips, and selection records are not undone by ordinary Back navigation. Card swipes and control edits stay within a page and do not add history entries. Repeated Back presses move through earlier pages instead of toggling between two screens. Home has Back when reached through the logo, but initial Home and Home after Done have no previous page because Done ends the flow.
 
 ## Demonstration boundaries
 
@@ -58,7 +60,7 @@ Unit tests cover the four stages, independent ratings, bounded recovery, retaine
 | File | Responsibility |
 | --- | --- |
 | `src/App.tsx` | Screens, accessible controls, swipe handling, and navigation |
-| `src/flow.ts` | Pure flow state and transitions |
+| `src/flow.ts` | Pure flow state, page-visit history, and transitions |
 | `src/data.ts` | Typed demonstration recipes, cues, and fixed batches |
 | `src/styles.css` | Responsive theme, layouts, and reduced-motion behavior |
 | `src/components/Artwork.tsx` | Snapshot photo viewports, SVG mascot, and icons |

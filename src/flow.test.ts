@@ -25,7 +25,13 @@ function assisted(route: RecoveryRoute): FlowState {
   return apply(refined(), { type: 'OPEN_RECOVERY' }, { type: 'CHOOSE_RECOVERY', route });
 }
 
+function exhausted(route: RecoveryRoute): FlowState {
+  return DEMO_BATCHES[route].reduce((state) => flowReducer(state, { type: 'REJECT' }), assisted(route));
+}
+
 test('Home routes separate discovery from the shared manual hub', () => {
+  assert.deepEqual(initialState.history, []);
+  assert.equal(flowReducer(initialState, { type: 'BACK' }), initialState);
   assert.equal(start().screen, 'initial');
   const hub = flowReducer(initialState, { type: 'OPEN_HUB' });
   assert.equal(hub.screen, 'hub');
@@ -120,7 +126,6 @@ for (const route of ['different', 'easier', 'familiar'] as const) {
     let state = assisted(route);
     assert.equal(state.screen, 'assisted');
     assert.equal(activeRecipeId(state), DEMO_BATCHES[route][0]);
-    assert.equal(flowReducer(state, { type: 'BACK' }), state);
     assert.equal(flowReducer(state, { type: 'CHOOSE_RECOVERY', route: 'choose' }), state);
     for (const recipeId of DEMO_BATCHES[route]) {
       assert.equal(activeRecipeId(state), recipeId);
@@ -145,7 +150,7 @@ test('Help me choose offers exactly one dish and rejection ends assisted recover
 });
 
 for (const route of ['different', 'easier', 'familiar', 'choose'] as const) {
-  test(`Back from exhausted ${route} recovery restores the last dish without starting another route`, () => {
+  test(`Back from exhausted ${route} recovery restores the last dish and then its chooser`, () => {
     let state = apply(senses(),
       { type: 'RATE', cueId: 'chewy', value: 4 },
       { type: 'CONTINUE' },
@@ -169,13 +174,23 @@ for (const route of ['different', 'easier', 'familiar', 'choose'] as const) {
     assert.equal(restored.recoveryRoute, route);
     assert.deepEqual(restored.ratings, { chewy: 4, tofu: 5 });
     assert.deepEqual(restored.skippedRecipeIds, [...DEMO_BATCHES.refined]);
-    assert.deepEqual(restored, { ...state, screen: 'assisted' });
+    assert.deepEqual(restored.selections, state.selections);
+    assert.equal(restored.history.length, state.history.length - 1);
 
     const otherRoute = route === 'choose' ? 'different' : 'choose';
-    assert.equal(flowReducer(restored, { type: 'BACK' }), restored);
     assert.equal(flowReducer(restored, { type: 'OPEN_RECOVERY' }), restored);
     assert.equal(flowReducer(restored, { type: 'CHOOSE_RECOVERY', route: otherRoute }), restored);
     assert.deepEqual(flowReducer(restored, { type: 'REJECT' }), state);
+
+    const chooser = flowReducer(restored, { type: 'BACK' });
+    assert.equal(chooser.screen, 'recovery');
+    assert.equal(chooser.recoveryRoute, null);
+    assert.deepEqual(chooser.ratings, restored.ratings);
+    assert.deepEqual(chooser.skippedRecipeIds, restored.skippedRecipeIds);
+    const changedRoute = flowReducer(chooser, { type: 'CHOOSE_RECOVERY', route: otherRoute });
+    assert.equal(changedRoute.screen, 'assisted');
+    assert.equal(changedRoute.recoveryRoute, otherRoute);
+    assert.equal(activeRecipeId(changedRoute), DEMO_BATCHES[otherRoute][0]);
 
     const committed = flowReducer(restored, { type: 'COMMIT', selectedAt });
     assert.equal(committed.screen, 'recipe');
@@ -201,6 +216,102 @@ test('the manual hub preserves search and category when a preview closes without
   assert.deepEqual(hub.selections, []);
 });
 
+test('the manual hub returns to its actual origin, including every recovery and apology', () => {
+  const preview = apply(initialState,
+    { type: 'OPEN_HUB' },
+    { type: 'SET_SEARCH', value: 'pasta' },
+    { type: 'SET_CATEGORY', value: 'Pasta' },
+    { type: 'OPEN_PREVIEW', recipeId: DEMO_BATCHES.initial[0] },
+  );
+  const origins = [
+    initialState,
+    start(),
+    senses(),
+    apply(senses(), { type: 'CONTINUE' }),
+    refined(),
+    apply(refined(), { type: 'NEXT' }, { type: 'OPEN_RECOVERY' }),
+    preview,
+    ...(['different', 'easier', 'familiar', 'choose'] as const).flatMap(route => [assisted(route), exhausted(route)]),
+  ];
+  for (const origin of origins) {
+    const hub = flowReducer(origin, { type: 'OPEN_HUB' });
+    assert.equal(hub.screen, 'hub');
+    assert.equal(hub.history.length, origin.history.length + 1);
+    assert.deepEqual(flowReducer(hub, { type: 'BACK' }), origin, `The hub must return to ${origin.screen}, not a fixed Home destination.`);
+  }
+});
+
+test('the header Home link returns to the page it left when Back is clicked', () => {
+  const origin = apply(senses(),
+    { type: 'NEXT_CUE', count: 3 },
+    { type: 'RATE', cueId: 'soft', value: 4 },
+  );
+  const home = flowReducer(origin, { type: 'GO_HOME' });
+  assert.equal(home.screen, 'home');
+  assert.equal(home.history.length, origin.history.length + 1);
+  assert.deepEqual(flowReducer(home, { type: 'BACK' }), origin);
+  assert.equal(flowReducer(initialState, { type: 'GO_HOME' }), initialState);
+});
+
+test('starting discovery from a header link restores the previous session when navigating Back', () => {
+  const origin = apply(senses(),
+    { type: 'RATE', cueId: 'soft', value: 4 },
+    { type: 'CONTINUE' },
+    { type: 'RATE', cueId: 'tofu', value: 5 },
+    { type: 'CONTINUE' },
+    { type: 'NEXT' },
+    { type: 'OPEN_HUB' },
+    { type: 'SET_SEARCH', value: 'rice' },
+    { type: 'SET_CATEGORY', value: 'Rice' },
+  );
+  const newDiscovery = flowReducer(origin, { type: 'START_DISCOVERY' });
+  assert.equal(newDiscovery.screen, 'initial');
+  assert.deepEqual(newDiscovery.ratings, {});
+  assert.deepEqual(newDiscovery.skippedRecipeIds, []);
+  assert.deepEqual(flowReducer(newDiscovery, { type: 'BACK' }), origin);
+
+  const backToRefined = apply(newDiscovery, { type: 'BACK' }, { type: 'BACK' });
+  assert.equal(backToRefined.screen, 'refined');
+  assert.equal(activeRecipeId(backToRefined), DEMO_BATCHES.refined[1]);
+  assert.deepEqual(backToRefined.ratings, { soft: 4, tofu: 5 });
+  assert.deepEqual(backToRefined.skippedRecipeIds, [DEMO_BATCHES.refined[0]]);
+});
+
+test('card browsing, cue controls, ratings, filters, and duplicate header destinations do not add pages', () => {
+  const initial = start();
+  const browsed = apply(initial, { type: 'NEXT' }, { type: 'PREVIOUS' }, { type: 'NEXT' });
+  assert.deepEqual(browsed.history, initial.history);
+  assert.equal(flowReducer(browsed, { type: 'START_DISCOVERY' }), browsed);
+  assert.equal(flowReducer(browsed, { type: 'BACK' }).screen, 'home');
+
+  const sensory = senses();
+  const rated = apply(sensory,
+    { type: 'NEXT_CUE', count: 3 },
+    { type: 'RATE', cueId: 'soft', value: 4 },
+    { type: 'PREVIOUS' },
+  );
+  assert.deepEqual(rated.history, sensory.history);
+  assert.equal(flowReducer(rated, { type: 'BACK' }).screen, 'initial');
+
+  const tastes = flowReducer(rated, { type: 'CONTINUE' });
+  const category = apply(tastes,
+    { type: 'SET_TASTE_CATEGORY', value: 'Protein' },
+    { type: 'NEXT_CUE', count: 2 },
+    { type: 'RATE', cueId: 'tofu', value: 5 },
+  );
+  assert.deepEqual(category.history, tastes.history);
+  assert.equal(flowReducer(category, { type: 'BACK' }).screen, 'senses');
+
+  const hub = flowReducer(initialState, { type: 'OPEN_HUB' });
+  const filtered = apply(hub,
+    { type: 'SET_SEARCH', value: 'pasta' },
+    { type: 'SET_CATEGORY', value: 'Pasta' },
+  );
+  assert.deepEqual(filtered.history, hub.history);
+  assert.equal(flowReducer(filtered, { type: 'OPEN_HUB' }), filtered);
+  assert.equal(flowReducer(filtered, { type: 'BACK' }).screen, 'home');
+});
+
 test('all explicit dish commitments open the shared recipe immediately and record one selection', () => {
   const preview = apply(initialState,
     { type: 'OPEN_HUB' },
@@ -208,8 +319,11 @@ test('all explicit dish commitments open the shared recipe immediately and recor
   );
   const examples = [
     { state: start(), source: 'discovery' },
-    { state: refined(), source: 'discovery' },
+    { state: apply(start(), { type: 'NEXT' }), source: 'discovery' },
+    { state: apply(refined(), { type: 'NEXT' }), source: 'discovery' },
     { state: assisted('different'), source: 'recovery' },
+    { state: assisted('easier'), source: 'recovery' },
+    { state: assisted('familiar'), source: 'recovery' },
     { state: assisted('choose'), source: 'recovery' },
     { state: preview, source: 'hub' },
   ];
@@ -220,7 +334,10 @@ test('all explicit dish commitments open the shared recipe immediately and recor
     assert.equal(activeRecipeId(recipe), recipeId);
     assert.deepEqual(recipe.selections, [{ recipeId, selectedAt, source: example.source }]);
     assert.equal(flowReducer(recipe, { type: 'COMMIT', selectedAt }), recipe, 'A repeated click cannot duplicate the selection.');
-    assert.equal(flowReducer(recipe, { type: 'BACK' }), recipe, 'The recipe stays open until an explicit exit.');
+    const origin = flowReducer(recipe, { type: 'BACK' });
+    assert.equal(origin.screen, example.state.screen);
+    assert.equal(activeRecipeId(origin), recipeId);
+    assert.deepEqual(origin.selections, recipe.selections, 'Back preserves the recorded choice without adding another.');
   }
 });
 
@@ -238,6 +355,31 @@ test('choosing a side opens its recipe and returning to the main does not record
   assert.equal(activeRecipeId(restored), activeRecipeId(main));
   assert.equal(restored.selections.length, 2);
   assert.equal(flowReducer(side, { type: 'BACK' }).recipePath.length, 1);
+  const origin = flowReducer(restored, { type: 'BACK' });
+  assert.equal(origin.screen, 'initial', 'Returning from the side must pop its entry instead of adding another main recipe entry.');
+  assert.equal(origin.selections.length, 2);
+});
+
+test('selection records survive consecutive Back actions across a new-session boundary', () => {
+  const origin = apply(senses(),
+    { type: 'RATE', cueId: 'soft', value: 4 },
+    { type: 'OPEN_HUB' },
+  );
+  const recipe = apply(origin,
+    { type: 'START_DISCOVERY' },
+    { type: 'COMMIT', selectedAt },
+    { type: 'CHOOSE_SIDE', recipeId: 'demo-side', selectedAt: '2026-11-12T18:31:00.000Z' },
+  );
+  let state = recipe;
+  for (const screen of ['recipe', 'initial', 'hub', 'senses', 'initial', 'home']) {
+    state = flowReducer(state, { type: 'BACK' });
+    assert.equal(state.screen, screen);
+    assert.deepEqual(state.selections, recipe.selections);
+    if (screen === 'hub' || screen === 'senses') assert.deepEqual(state.ratings, { soft: 4 });
+  }
+  assert.deepEqual(state.history, []);
+  assert.equal(flowReducer(state, { type: 'BACK' }), state);
+  assert.deepEqual(state.ratings, {}, 'Returning before the original session restores its empty ratings.');
 });
 
 test('Done ends choosing without requiring a side or recording cooking or consumption', () => {
@@ -245,6 +387,8 @@ test('Done ends choosing without requiring a side or recording cooking or consum
   const home = flowReducer(recipe, { type: 'DONE' });
   assert.equal(home.screen, 'home');
   assert.deepEqual(home.recipePath, []);
+  assert.deepEqual(home.history, []);
+  assert.equal(flowReducer(home, { type: 'BACK' }), home);
   assert.deepEqual(home.selections, recipe.selections);
   assert.deepEqual(Object.keys(home.selections[0]).sort(), ['recipeId', 'selectedAt', 'source']);
 });

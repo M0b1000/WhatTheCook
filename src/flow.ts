@@ -22,18 +22,26 @@ export interface SelectionRecord {
   source: SelectionSource;
 }
 
-export interface FlowState {
+interface PageState {
   screen: Screen;
   indexes: Record<'initial' | 'senses' | 'tastes' | 'refined' | 'assisted', number>;
-  ratings: Record<string, number>;
-  skippedRecipeIds: string[];
   recoveryRoute: RecoveryRoute | null;
-  selections: SelectionRecord[];
   recipePath: string[];
   previewId: string | null;
   search: string;
   category: string;
   tasteCategory: string;
+}
+
+export interface NavigationEntry extends PageState {
+  previousDiscovery?: { ratings: Record<string, number>; skippedRecipeIds: string[] };
+}
+
+export interface FlowState extends PageState {
+  history: NavigationEntry[];
+  ratings: Record<string, number>;
+  skippedRecipeIds: string[];
+  selections: SelectionRecord[];
 }
 
 export type FlowAction =
@@ -60,6 +68,7 @@ export type FlowAction =
 
 export const initialState: FlowState = {
   screen: 'home',
+  history: [],
   indexes: { initial: 0, senses: 0, tastes: 0, refined: 0, assisted: 0 },
   ratings: {},
   skippedRecipeIds: [],
@@ -71,6 +80,39 @@ export const initialState: FlowState = {
   category: 'All',
   tasteCategory: 'Cuisine',
 };
+
+function pageState(state: FlowState): PageState {
+  return {
+    screen: state.screen,
+    indexes: state.indexes,
+    recoveryRoute: state.recoveryRoute,
+    recipePath: state.recipePath,
+    previewId: state.previewId,
+    search: state.search,
+    category: state.category,
+    tasteCategory: state.tasteCategory,
+  };
+}
+
+function navigate(state: FlowState, destination: Partial<PageState>, startsDiscovery = false): FlowState {
+  const previous: NavigationEntry = pageState(state);
+  if (startsDiscovery) {
+    previous.previousDiscovery = { ratings: state.ratings, skippedRecipeIds: state.skippedRecipeIds };
+  }
+  return { ...state, ...destination, history: [...state.history, previous] };
+}
+
+function goBack(state: FlowState): FlowState {
+  const previous = state.history.at(-1);
+  if (!previous) return state;
+  const { previousDiscovery, ...page } = previous;
+  return {
+    ...state,
+    ...page,
+    ...previousDiscovery,
+    history: state.history.slice(0, -1),
+  };
+}
 
 function dishBatch(state: FlowState): readonly string[] {
   if (state.screen === 'initial') return DEMO_BATCHES.initial;
@@ -108,31 +150,32 @@ function nextDish(state: FlowState): FlowState {
   }
 
   // Keep the last valid index so Back can restore the final card.
-  return {
-    ...state,
-    skippedRecipeIds,
+  return navigate({ ...state, skippedRecipeIds }, {
     screen: screen === 'initial' ? 'senses' : screen === 'refined' ? 'recovery' : 'exhausted',
-  };
-}
-
-function returnHome(state: FlowState): FlowState {
-  return { ...state, screen: 'home', previewId: null, recipePath: [] };
+  });
 }
 
 function returnToMain(state: FlowState): FlowState {
   if (state.screen !== 'recipe' || state.recipePath.length < 2) return state;
-  return { ...state, recipePath: [state.recipePath[0]] };
+  return goBack(state);
 }
 
 /** All recommendation batches are fixtures. This reducer makes no inference or network requests. */
 export function flowReducer(state: FlowState, action: FlowAction): FlowState {
   switch (action.type) {
     case 'START_DISCOVERY':
-      return { ...initialState, screen: 'initial', selections: state.selections };
+      if (state.screen === 'initial') return state;
+      return {
+        ...navigate(state, { ...pageState(initialState), screen: 'initial' }, true),
+        ratings: {},
+        skippedRecipeIds: [],
+      };
     case 'OPEN_HUB':
-      return { ...state, screen: 'hub', previewId: null, recipePath: [] };
+      if (state.screen === 'hub') return state;
+      return navigate(state, { screen: 'hub', previewId: null, recipePath: [] });
     case 'GO_HOME':
-      return returnHome(state);
+      if (state.screen === 'home') return state;
+      return navigate(state, { screen: 'home', previewId: null, recipePath: [] });
     case 'NEXT':
     case 'REJECT':
       return nextDish(state);
@@ -154,23 +197,22 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       if ((state.screen !== 'senses' && state.screen !== 'tastes') || !Number.isInteger(action.value) || action.value < 1 || action.value > 5) return state;
       return { ...state, ratings: { ...state.ratings, [action.cueId]: action.value } };
     case 'CONTINUE':
-      if (state.screen === 'senses') return { ...state, screen: 'tastes' };
-      if (state.screen === 'tastes') return { ...state, screen: 'refined' };
+      if (state.screen === 'senses') return navigate(state, { screen: 'tastes' });
+      if (state.screen === 'tastes') return navigate(state, { screen: 'refined' });
       return state;
     case 'OPEN_RECOVERY':
       if (state.screen !== 'refined' || state.recoveryRoute) return state;
-      return { ...state, screen: 'recovery' };
+      return navigate(state, { screen: 'recovery' });
     case 'CHOOSE_RECOVERY':
       if (state.screen !== 'recovery' || state.recoveryRoute) return state;
-      return {
-        ...state,
+      return navigate(state, {
         screen: 'assisted',
         recoveryRoute: action.route,
         indexes: { ...state.indexes, assisted: 0 },
-      };
+      });
     case 'OPEN_PREVIEW':
       if (state.screen !== 'hub') return state;
-      return { ...state, screen: 'preview', previewId: action.recipeId };
+      return navigate(state, { screen: 'preview', previewId: action.recipeId });
     case 'COMMIT': {
       const source: SelectionSource | null = state.screen === 'initial' || state.screen === 'refined'
         ? 'discovery'
@@ -178,46 +220,22 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       const recipeId = activeRecipeId(state);
       if (!source || !recipeId) return state;
       return {
-        ...state,
-        screen: 'recipe',
-        recipePath: [recipeId],
+        ...navigate(state, { screen: 'recipe', recipePath: [recipeId] }),
         selections: [...state.selections, { recipeId, selectedAt: action.selectedAt, source }],
       };
     }
     case 'CHOOSE_SIDE':
       if (state.screen !== 'recipe' || !state.recipePath.length || state.recipePath.includes(action.recipeId)) return state;
       return {
-        ...state,
-        recipePath: [state.recipePath[0], action.recipeId],
+        ...navigate(state, { recipePath: [state.recipePath[0], action.recipeId] }),
         selections: [...state.selections, { recipeId: action.recipeId, selectedAt: action.selectedAt, source: 'side' }],
       };
     case 'BACK_TO_MAIN':
       return returnToMain(state);
     case 'BACK':
-      switch (state.screen) {
-        case 'initial':
-        case 'hub':
-          return returnHome(state);
-        case 'senses':
-          return { ...state, screen: 'initial' };
-        case 'tastes':
-          return { ...state, screen: 'senses' };
-        case 'refined':
-          return { ...state, screen: 'tastes' };
-        case 'recovery':
-          return state.recoveryRoute ? state : { ...state, screen: 'refined' };
-        case 'exhausted':
-          return state.recoveryRoute ? { ...state, screen: 'assisted' } : state;
-        case 'preview':
-          return { ...state, screen: 'hub', previewId: null };
-        case 'recipe':
-          return returnToMain(state);
-        default:
-          // Assisted recovery is a single route. Back cannot offer another attempt.
-          return state;
-      }
+      return goBack(state);
     case 'DONE':
-      return state.screen === 'recipe' ? returnHome(state) : state;
+      return state.screen === 'recipe' ? { ...initialState, selections: state.selections } : state;
     case 'SET_SEARCH':
       return { ...state, search: action.value };
     case 'SET_CATEGORY':
