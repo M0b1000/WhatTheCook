@@ -1,6 +1,8 @@
 # WhatTheCook: Project Context
 
-This document records the founder's initial product idea. Future agents should use it as context when planning, designing, or implementing the project. It describes the intended product, not functionality that has already been built.
+This document records the founder's original idea and the product decisions subsequently confirmed during userflow refinement. Future agents should read it before planning, designing, or implementing the project. It describes intended behavior, not functionality that has already been built.
+
+The confirmed flow and scope below take precedence over older flow assumptions in [FRONTEND_DESIGN_DECISIONS.md](FRONTEND_DESIGN_DECISIONS.md) and concept images. That document remains a visual reference where its guidance is compatible with these decisions. Do not promote unconfirmed suggestions into requirements.
 
 ## Original idea
 
@@ -8,32 +10,94 @@ This document records the founder's initial product idea. Future agents should u
 
 ## Product purpose
 
-WhatTheCook helps people answer “What do I actually want to eat?” and move from indecision to preparing a meal. The central problem is the effort of choosing a meal, not simply a lack of recipes.
+WhatTheCook helps people answer “What do I actually want to eat?” and move from indecision to a usable recipe. The central problem is the effort of choosing a meal, not simply a lack of recipes.
 
-The product should act as a personalized cooking assistant that guides discovery, narrows choices, and helps the user act on the result.
+The product should personalize discovery, narrow choices with little effort, and encourage exploration beyond familiar meals. Ingredient awareness remains part of the broader idea, but a pantry-first journey and weekly meal planning are not the main functions of the current flow.
 
-## Core experience
+## Two entry routes
 
-1. **Discover what appeals to the user.** Use an intelligent, low-friction interaction to understand what they want to eat without requiring them to know the answer upfront.
-2. **Make use of what they have.** Account for available ingredients when helping them choose a meal.
-3. **Encourage culinary exploration.** Help users move beyond familiar meals while keeping suggestions personally relevant.
-4. **Reach a decision quickly.** Refine the choices so the interaction reduces meal-planning fatigue and decision paralysis.
-5. **Help them prepare the meal.** Provide an immediate recipe and preparation assistance once a meal is chosen.
+- **WhatTheCook?** starts personalized discovery for a user who needs help choosing a meal.
+- **JustCookIt!** opens a recipe hub for a user who wants to choose a recipe manually. Recovery from discovery uses this same hub, rather than a separate manual-selection experience.
 
-These describe the intended experience, not a mandated sequence of screens or a fixed interface.
+The shared recipe hub displays all recipes by category and allows the user to search for a dish. Tapping a recipe opens a preview for inspection only. From the preview, the user can choose **“Let's cook it”** to commit to that dish or return to the hub. Merely viewing a recipe does not record a positive preference or a committed dish selection.
+
+## Automatic context and personalization
+
+Use the current time, the user's usual meal type, usual meal amount, and available history to establish context automatically. The intent is to avoid repeatedly asking the user for information the assistant can infer from their profile and history. The precise inference rules and portion signals remain open; the Stage 1 fallback for limited history is defined below.
+
+When the user explicitly commits to a main dish or a recommended side, record the dish and selection time. The AI immediately treats that commitment as a positive preference signal and initiates a profile update in the background. This is an assumption of liking based on selection; it is not confirmation that the user cooked or consumed the dish. Do not label this history as verified consumption.
+
+Keep frontend screens and user actions distinct from background context inference, ranking, and profile work. A profile update is not an extra screen or a prerequisite for displaying the recipe. Show the recipe immediately while the profile write proceeds asynchronously.
+
+## Four-stage discovery flow
+
+The current order places sensory preferences before cuisine preferences. An adaptive Stage 3 was suggested but has not been agreed.
+
+| Stage | Confirmed purpose and behavior |
+| --- | --- |
+| 1. Initial personalized dishes | Present a small batch of personalized dishes with images. The user can select a dish immediately. If the batch ends without a selection, automatically continue to Stage 2. The fixed batch count remains to be decided. |
+| 2. Sensory preferences | Use visual cues to help the user express what appeals to them, including flavour and qualities such as wet, soft, or chewy. Support ratings across multiple cues rather than requiring one exclusive choice. |
+| 3. Cuisine and ingredient preferences | Use pictures and ratings to understand preferences for cuisines, meat or protein, and core ingredients. Multiple items can receive ratings. |
+| 4. Refined dishes | Present specific dishes with images, refined using the user's context and Stage 2–3 inputs. The user can select a dish or skip it. Retain these skips as context for recovery. |
+
+When there is little or no favorite-food history, fill the Stage 1 batch with straightforward, uncomplicated dishes appropriate to the current time. Retain any available personalization and diversify the remaining dishes across texture, cuisine, ingredients, and other traits. The threshold for insufficient history, meal-time heuristics, and ranking rules remain open.
+
+Image cues should make preferences easier to express without requiring the user to describe a desired dish upfront. A 1–5 rating scale is proposed for both Stages 2 and 3, but is not a final interface requirement. The exact rating controls, progression rules within the preference stages, and number of items shown remain design decisions.
+
+## Recovery when Stage 4 does not resolve the choice
+
+The user can manually open **“What would help?”** during Stage 4. It also opens automatically when the Stage 4 batch ends without a selection.
+
+| Option | Confirmed behavior |
+| --- | --- |
+| Something different | Adjust the current context toward a different direction and present one extra batch of dishes. |
+| Something easier | Adjust the current context toward easier options and present one extra batch of dishes. |
+| Help me choose | Offer a single best choice using the current context and the dishes skipped in Stage 4. This is not another multi-choice batch. |
+| Something familiar | Adjust the current context toward familiar options and present one extra batch of dishes. |
+| I’ll do it myself | Open the same manual recipe hub used by JustCookIt!. |
+
+The three extra-batch routes use **“Let's cook it”** to select a dish and **“Not this one”** to reject it. Do not introduce a “Maybe” state. The exact ranking and context-adjustment algorithms remain open.
+
+The user gets one chosen assisted recovery route. If its extra batch is exhausted, or the single best choice from “Help me choose” is rejected, show a brief apology and an **“I’ll do it myself”** action. Open the manual recipe hub only when the user chooses that action. Do not restart an indefinite cycle of assisted recovery choices.
+
+Explicitly committing to a dish from discovery, assisted recovery, or the manual hub leads to the same Full Recipe View and triggers the background profile update described above. Inspecting a recipe preview in the manual hub is not a commitment.
+
+## Recipe and optional pairing scope
+
+The **Full Recipe View** is sufficient for the current preparation experience. It contains the selected dish's ingredients, recipe steps, and nutrition information.
+
+The Full Recipe View also provides quick side-dish recommendations to pair with the chosen main dish. Selecting a side is optional. Explicitly choosing a suggested side commits to that side, opens its recipe, and triggers a positive profile update in the background. As with the main dish, this reflects a selection-based preference assumption, not confirmed cooking or consumption.
+
+An explicit **“Done”** button ends the choosing flow and returns the user Home only when clicked. Do not automatically leave the recipe view when the user does not choose a side. “Done” means the user has finished choosing; it does not confirm that any dish was cooked or consumed.
+
+The current scope does not include a deeper guided cooking mode, timers, spoken steps, live cooking questions and answers, or a post-cook confirmation or rating flow. Do not add these because earlier concepts showed step-by-step cooking screens or a completion state.
 
 ## Principles for future work
 
 - Prioritize the quality and ease of the decision process over the number of recipes displayed.
-- Personalization should help identify what the user wants to eat, rather than produce arbitrary recommendations.
-- Keep discovery lightweight. Each interaction should help the user make progress toward a meal decision.
-- Balance exploration with relevance to the user and the ingredients they already have.
-- Treat recipe delivery and preparation assistance as part of the experience, not an endpoint detached from discovery.
+- Use automatic context, visual cues, and preference feedback to reduce the effort of expressing what the user wants.
+- Keep discovery lightweight and give unsuccessful discovery a bounded, useful route into manual choice.
+- Balance exploration with personal relevance. Preserve the broader ingredient-aware ambition without making pantry entry a prerequisite for this flow.
+- Deliver a complete recipe promptly after selection, with optional pairings that do not obstruct the main result.
+- Distinguish inferred preferences, explicit ratings, and selection history from evidence of actual consumption.
+
+## Userflow reference
+
+The current working diagram is the [WhatTheCook userflow board](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow). Its main flow is at node `2:603`, and the recovery flow is at node `18:166`.
+
+Both diagram sections should distinguish frontend screens and user actions from background work using text labels and a color legend. Dashed profile-update edges represent asynchronous writes, separate from the screen-navigation path.
+
+The board is a design reference, not evidence of implemented behavior. Keep it and this document aligned when the user confirms further product decisions.
 
 ## Decisions still open
 
-The initial idea does not yet specify a target audience beyond people experiencing meal-planning fatigue, an MVP scope, a platform, a technology stack, an AI provider, recipe sources, or a business model.
+- The onboarding template remains provisional, including which profile inputs to request. The Stage 1 behavior for limited history is confirmed; its history threshold and meal-time heuristics remain open.
+- Batch counts, the final rating scale, detailed interface controls, and stage progression details are not settled.
+- Recommendation ranking, context inference and adjustment, interpretation of rating signals, and the mechanics of immediate profile updates remain unspecified.
+- The source and meaning of meal-amount or portion signals remain open.
+- Recipe sources, validation, attribution, image rights, nutrition sources, and nutrition calculation or presentation details require decisions.
+- Dietary needs and allergies, ingredient entry or tracking, and any future pantry-related capabilities are not defined by the current flow.
+- Accounts, storage, persistence, history management, and privacy controls remain open.
+- Platform, technology stack, AI provider, business model, and the scope of later releases remain open.
 
-The discovery interface, personalization data, handling of dietary needs and allergies, ingredient entry or tracking, and the exact form of preparation assistance also remain undefined.
-
-Future agents should distinguish proposed solutions from agreed requirements. Do not assume that chat, automatic pantry tracking, multi-day meal plans, shopping integrations, or nutrition tracking are required merely because they could support this concept. Update this document as product decisions are explicitly made.
+Do not assume that chat, automatic pantry tracking, multi-day meal plans, shopping integrations, or nutrition tracking are required merely because they could support the original concept. Showing nutrition in a recipe does not establish a nutrition-tracking feature. Update this document as product decisions are explicitly made.
