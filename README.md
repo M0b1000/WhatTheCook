@@ -1,0 +1,66 @@
+# WhatTheCook
+
+A responsive frontend demonstration of the meal-discovery flow in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), built with React, TypeScript, and Vite. The latest [userflow-v2 snapshots](output/design-snapshots/2026-11-12-userflow-v2/README.md) provide the visual reference.
+
+## Run locally
+
+Use Node.js 22.12 or later.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the Local URL printed by Vite (normally `http://127.0.0.1:5173`). To check the production output:
+
+```sh
+npm run build
+npm run preview
+```
+
+The build produces static files in `dist/`. No server API, environment variables, account, or external service is required. The development and preview servers bind to loopback by default.
+
+## Try the flow
+
+- **WhatTheCook?** opens three initial dish cards. Choose a dish immediately or browse past the last one to reach sensory preferences.
+- Rate any number of cues from 1–5. Continue to cuisine, protein, and ingredient preferences, then view three refined dishes. Ratings remain independent and survive back navigation.
+- **What would help?** opens manually from refined picks or automatically when the batch ends. Different, easier, and familiar each offer one additional three-dish batch. Help me choose offers exactly one dish. Exhaustion waits for an explicit manual-hub action.
+- **JustCookIt!** and recovery open the same searchable, categorized hub. Opening a preview records no positive preference. Only **Let's cook it** commits to a dish.
+- The full recipe displays ingredients, method, illustrative nutrition, and an optional side. Choosing a side opens its recipe; Back to the main dish returns without another commitment. **Done** explicitly returns Home and means only that choosing has finished.
+
+Swipe left to advance and right to revisit the previous card. Desktop users can drag, use the arrow buttons, or focus the card and press Right/Left. Swiping never commits. Advancing beyond the final dish exhausts that batch. Preference cue navigation cycles within the current stage or category; Continue controls stage progression.
+
+## Demonstration boundaries
+
+The user approved mobile-first responsive React/TypeScript, three-dish batches, optional independent 1–5 ratings, and short swipe/selection animations as **provisional demo choices**. Reduced-motion preferences disable animations. These choices do not settle later recommendation, profile, storage, or recipe-source decisions.
+
+All dishes and recommendation batches are local fixtures in `src/data.ts`. The demo makes no recommendation, context-inference, or AI calls. Ratings and skipped refined dishes are retained in current-session state, but do not rank the fixture batches. Explicit commitments record a recipe ID, ISO selection timestamp, and source in memory. They represent selection-based preference signals, never confirmed cooking or consumption. No background profile service is implemented.
+
+State resets on a page reload. A new discovery clears its ratings and recovery state while retaining selection records for the current page session. There is no authentication, persistence, pantry, guided cooking, timer, or post-cook flow.
+
+Recipe details and nutrition are illustrative. Food photography is displayed through SVG viewports from three existing concept PNGs without changing the source files. Related fixtures share images. The mascot and icons are native SVG, and Nunito fonts are bundled locally. All runtime assets are local; the concept PNGs currently account for approximately 5.9 MB of build output. Dedicated optimized food assets can replace those viewports in a later release.
+
+## Validation
+
+```sh
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Unit tests cover the four stages, independent ratings, bounded recovery, retained skips, preview/commit separation, duplicate commit events, selection timestamps, side navigation, and Done semantics. Playwright tests exercise actual controls at mobile and desktop sizes, including touch swipes, keyboard navigation, search, empty results, and horizontal overflow. Browser tests start a local Vite server unless one is already running on port 5173.
+
+## Source layout
+
+| File | Responsibility |
+| --- | --- |
+| `src/App.tsx` | Screens, accessible controls, swipe handling, and navigation |
+| `src/flow.ts` | Pure flow state and transitions |
+| `src/data.ts` | Typed demonstration recipes, cues, and fixed batches |
+| `src/styles.css` | Responsive theme, layouts, and reduced-motion behavior |
+| `src/components/Artwork.tsx` | Snapshot photo viewports, SVG mascot, and icons |
+| `src/flow.test.ts` | Flow regression tests |
+| `tests/frontend.spec.ts` | Browser journey and interaction checks |
+
+Implementation is tracked in [issue #7](https://github.com/M0b1000/WhatTheCook/issues/7).

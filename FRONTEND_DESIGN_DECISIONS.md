@@ -22,3 +22,12 @@ A witty, high-energy, and ultra-relatable culinary companion. It replaces clinic
 - **Gamified & Snappy:** Interactive, swipe-based discovery or quick-choice flows that feel like a game rather than scrolling through endless lists.
 - **Anti-Routine:** Algorithms designed to actively break users out of their culinary comfort zones and food fatigue.
 - **Visuals:** Bold vector illustrations with a humorous edge (e.g., expressive food characters) and celebratory micro-interactions when a meal choice is locked in.
+
+## First frontend demonstration: user-confirmed choices (12 November 2026)
+
+The user confirmed the following choices for the first frontend demonstration. Batch counts and rating controls remain provisional demo defaults rather than final product requirements.
+
+- Build a mobile-first responsive web app using React and TypeScript, supporting mobile and desktop.
+- Use three dishes per batch and independent 1–5 ratings. Users may continue from preference stages without rating every cue.
+- A left swipe moves forward; a right swipe revisits the previous card. Only the explicit **Let's cook it** action commits to a dish.
+- Use short slide/tilt transitions and a subtle selection celebration, respecting reduced-motion settings.
