@@ -241,7 +241,7 @@ test('the manual hub returns to its actual origin, including every recovery and 
   }
 });
 
-test('the header Home link returns to the page it left when Back is clicked', () => {
+test('the Home link preserves session state and new routes return to Home', () => {
   const origin = apply(senses(),
     { type: 'NEXT_CUE', count: 3 },
     { type: 'RATE', cueId: 'soft', value: 4 },
@@ -249,7 +249,9 @@ test('the header Home link returns to the page it left when Back is clicked', ()
   const home = flowReducer(origin, { type: 'GO_HOME' });
   assert.equal(home.screen, 'home');
   assert.equal(home.history.length, origin.history.length + 1);
-  assert.deepEqual(flowReducer(home, { type: 'BACK' }), origin);
+  assert.deepEqual(home.ratings, origin.ratings);
+  const hub = flowReducer(home, { type: 'OPEN_HUB' });
+  assert.deepEqual(flowReducer(hub, { type: 'BACK' }), home);
   assert.equal(flowReducer(initialState, { type: 'GO_HOME' }), initialState);
 });
 

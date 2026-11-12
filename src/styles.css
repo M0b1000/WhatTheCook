@@ -232,6 +232,14 @@ h3 { font-size: 22px; line-height: 1.2; }
 .recipe-finish { max-width: 450px; margin: 35px auto 0; text-align: center; }
 .recipe-finish .button { width: 100%; font-size: 21px; }
 .recipe-finish p { font-size: 12px; color: var(--muted); margin-top: 12px; }
+.done-dialog { width: min(460px, calc(100vw - 40px)); max-height: calc(100svh - 48px); margin: auto; padding: 28px; color: var(--cream); background: var(--surface); border: 1.5px solid #92938f; border-radius: 26px; box-shadow: 0 24px 90px #0008; overflow-y: auto; }
+.done-dialog::backdrop { background: #08090bcc; backdrop-filter: blur(4px); }
+.done-dialog h2 { font-size: 32px; }
+.done-dialog > p { margin-top: 20px; color: var(--muted); line-height: 1.5; }
+.done-dialog .dialog-pick { display: flex; align-items: center; gap: 10px; color: var(--cream); }
+.dialog-pick .icon { color: var(--lime); flex-shrink: 0; }
+.dialog-actions { display: grid; gap: 12px; margin-top: 28px; }
+.dialog-actions .button { width: 100%; font-size: 16px; }
 @keyframes deal-card { from { opacity: .4; transform: translateX(14px) rotate(1deg); } to { opacity: 1; transform: translateX(0) rotate(0); } }
 @keyframes deck-exit {
   to { opacity: 0; transform: translateX(-110%) rotate(-8deg); }

@@ -36,6 +36,17 @@ async function expectNoDeckReplay(page: Page) {
   await expect(page.locator('.deck-return-card')).toHaveCount(0);
 }
 
+async function confirmDone(page: Page) {
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Confirm your selection?', exact: true });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Confirming will take you back to the main dashboard.');
+  await dialog.getByRole('button', { name: 'Confirm & go home', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.locator('.header-back')).toHaveCount(0);
+}
+
 async function headerBack(page: Page) {
   const header = page.getByRole('banner');
   const back = header.locator('.header-back');
@@ -145,7 +156,7 @@ test('manual browsing stays a preview until commitment; side recipes return to t
   await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
   await page.getByRole('button', { name: 'Back to Tomato & garlic pasta', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tomato & garlic pasta' })).toBeVisible();
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await confirmDone(page);
   await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
 });
 
@@ -160,8 +171,75 @@ test('the first discovery dish can open the full recipe immediately', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: /Your next/ })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Tomato & garlic pasta', exact: true })).toBeVisible();
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await confirmDone(page);
   await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+});
+
+for (const view of ['main', 'side']) {
+  test(`Done on the ${view} recipe asks before leaving and supports modal keyboard navigation and cancellation`, async ({ page }) => {
+    await startDiscovery(page);
+    await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+    if (view === 'side') await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
+    const recipeName = view === 'side' ? 'Crunchy cucumber salad' : 'Tomato & garlic pasta';
+    const done = page.getByRole('button', { name: 'Done', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Confirm your selection?', exact: true });
+
+    await done.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Confirming will take you back to the main dashboard.');
+    expect(await dialog.evaluate(element => element instanceof HTMLDialogElement && element.open && element.matches(':modal'))).toBe(true);
+    const bounds = await dialog.boundingBox();
+    const viewport = page.viewportSize();
+    if (!bounds || !viewport) throw new Error('The confirmation dialog must fit in the viewport.');
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.y).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
+
+    const cancel = dialog.getByRole('button', { name: 'Keep viewing recipe', exact: true });
+    await expect(cancel).toBeFocused();
+    for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key);
+      const focus = await dialog.evaluate(element => ({
+        inside: element.contains(document.activeElement),
+        browserChrome: !document.hasFocus() && document.activeElement === document.body,
+      }));
+      expect(focus.inside || focus.browserChrome).toBe(true);
+      // Native dialogs may visit browser chrome; the next Tab returns to the modal.
+      if (focus.browserChrome) await page.keyboard.press(key);
+      await expect.poll(() => dialog.evaluate(element => element.contains(document.activeElement))).toBe(true);
+    }
+    await cancel.focus();
+    await page.locator('.header-back').evaluate(element => (element as HTMLButtonElement).focus());
+    await expect(cancel).toBeFocused();
+    await cancel.click();
+    await expect(dialog).toBeHidden();
+    await expect(done).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: recipeName, exact: true })).toBeVisible();
+
+    await done.click();
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(done).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: recipeName, exact: true })).toBeVisible();
+    await confirmDone(page);
+  });
+}
+
+test('the dashboard never shows Back after logo entry from discovery or the recipe hub', async ({ page }) => {
+  await startDiscovery(page);
+  await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.locator('.header-back')).toHaveCount(0);
+  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.locator('.header-back')).toHaveCount(0);
+  await startDiscovery(page);
+  await headerBack(page);
+  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.locator('.header-back')).toHaveCount(0);
 });
 
 test('ratings remain independent across cards, categories, and stage navigation', async ({ page }) => {
@@ -642,7 +720,7 @@ test('reduced motion disables hero, card, and selection animations', async ({ pa
   await expect(page.locator('.card-content')).toHaveCSS('animation-name', 'none');
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
   await expect(page.locator('.choice-badge')).toHaveCSS('animation-name', 'none');
-  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await confirmDone(page);
   await reachSenses(page);
   for (let index = 0; index < 4; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
   await pauseDeckAnimations(page);

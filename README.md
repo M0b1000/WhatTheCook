@@ -26,7 +26,7 @@ The build produces static files in `dist/`. No server API, environment variables
 - Rate any number of cues from 1–5. Continue to cuisine, protein, and ingredient preferences, then view three refined dishes. Ratings remain independent and survive back navigation.
 - **What would help?** opens manually from refined picks or automatically when the batch ends. Different, easier, and familiar each offer one additional three-dish batch. Help me choose offers exactly one dish. Exhaustion offers an explicit manual-hub action and a top-left Back action to reconsider the last recovery dish. Back from any assisted direction reopens the chooser, allowing an explicit change of direction; forward progression never restarts recovery automatically.
 - **JustCookIt!** and recovery open the same searchable, categorized hub. Opening a preview records no positive preference. Only **Let's cook it** commits to a dish.
-- The full recipe displays ingredients, method, illustrative nutrition, and an optional side. Choosing a side opens its recipe; Back to the main dish returns without another commitment. **Done** explicitly returns Home and means only that choosing has finished.
+- The full recipe displays ingredients, method, illustrative nutrition, and an optional side. Choosing a side opens its recipe; Back to the main dish returns without another commitment. **Done** opens a confirmation dialog explaining that confirming the selection returns to the main dashboard. **Keep viewing recipe** or Escape closes the dialog and keeps the recipe open; **Confirm & go home** ends choosing and returns Home. This applies to main and side recipes and does not record another selection.
 
 Swipe left to advance and right to revisit the previous card. Desktop users can drag, use the arrow buttons, or focus the card and press Right/Left. Swiping never commits. Advancing beyond the final dish exhausts that batch. Preference cue navigation cycles within the current stage or category; Continue controls stage progression.
 
@@ -36,7 +36,7 @@ Recurring preference decks rebuild visibly when advancing beyond the last cue: t
 
 Each discovery stage has one primary footer action. Stages 1 and 4 use **Let's cook it**, Stage 2 uses **Continue**, and Stage 3 uses **Show my dishes**. The separate rejection and next-cue/card buttons remain absent from these footer rows. Assisted recovery retains **Not this one** alongside **Let's cook it**.
 
-Top-left Back follows actual page-visit history, including header links. The hub returns to Home, the recovery chooser, or an apology according to its entry point. Previews return to the filtered hub, full recipes return to their selecting page, and sides return to the main recipe. Page positions, categories, and search are restored; ratings, skips, and selection records are not undone by ordinary Back navigation. Card swipes and control edits stay within a page and do not add history entries. Repeated Back presses move through earlier pages instead of toggling between two screens. Home has Back when reached through the logo, but initial Home and Home after Done have no previous page because Done ends the flow.
+Top-left Back follows actual page-visit history, including header links, on every applicable page except the main dashboard. The dashboard never shows Back. The hub returns to Home, the recovery chooser, or an apology according to its entry point. Previews return to the filtered hub, full recipes return to their selecting page, and sides return to the main recipe. Page positions, categories, and search are restored; ratings, skips, and selection records are not undone by ordinary Back navigation. Card swipes and control edits stay within a page and do not add history entries. Repeated Back presses move through earlier pages instead of toggling between two screens. This dashboard exception applies on initial load, after using the logo, after returning from another page, and after confirming Done. Confirmed Done ends the flow and clears navigation history.
 
 ## Demonstration boundaries
 
@@ -57,7 +57,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Unit tests cover the four stages, independent ratings, bounded recovery, retained skips, preview/commit separation, duplicate commit events, selection timestamps, side navigation, and Done semantics. Playwright tests exercise actual controls at mobile and desktop sizes, including touch swipes, keyboard navigation, search, empty results, and horizontal overflow. Deck checks cover remaining-card counts across all routes, category changes, cue wrapping, and the five-card cap using an expanded test-only fixture. Animation checks cover reverse return order, staggered left entry, repeated input, navigation cancellation, and reduced-motion handling. Browser tests start a local Vite server unless one is already running on port 5173.
+Unit tests cover the four stages, independent ratings, bounded recovery, retained skips, preview/commit separation, duplicate commit events, selection timestamps, side navigation, and Done semantics. Playwright tests exercise actual controls at mobile and desktop sizes, including touch swipes, keyboard navigation, search, empty results, and horizontal overflow. Deck checks cover remaining-card counts across all routes, category changes, cue wrapping, and the five-card cap using an expanded test-only fixture. Animation checks cover reverse return order, staggered left entry, repeated input, navigation cancellation, and reduced-motion handling. Navigation checks include dashboard Back visibility and main/side Done confirmation, cancellation, and keyboard focus. Browser tests start a local Vite server unless one is already running on port 5173.
 
 ## Source layout
 
@@ -73,3 +73,5 @@ Unit tests cover the four stages, independent ratings, bounded recovery, retaine
 | `tests/frontend.spec.ts` | Browser journey and interaction checks |
 
 The first frontend implementation is tracked in [issue #7](https://github.com/M0b1000/WhatTheCook/issues/7). The remaining-card stack refinement is tracked in [issue #9](https://github.com/M0b1000/WhatTheCook/issues/9).
+
+Dashboard navigation and Done confirmation are tracked in [issue #11](https://github.com/M0b1000/WhatTheCook/issues/11).

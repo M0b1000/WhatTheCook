@@ -23,9 +23,9 @@ The shared recipe hub displays all recipes by category and allows the user to se
 
 ## Return navigation
 
-Every page with a previous page provides a top-left Back button. Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes all four assisted recovery directions, every apology state, the shared recipe hub, recipe previews, and full main- and side-recipe views.
+Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes all four assisted recovery directions, every apology state, the shared recipe hub, recipe previews, and full main- and side-recipe views.
 
-The shared hub must return to its entry point: Home for JustCookIt!, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Done still explicitly ends choosing and returns Home.
+The shared hub must return to its entry point: Home for JustCookIt!, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done explicitly ends choosing and returns Home.
 
 ## Automatic context and personalization
 
@@ -80,7 +80,7 @@ The **Full Recipe View** is sufficient for the current preparation experience. I
 
 The Full Recipe View also provides quick side-dish recommendations to pair with the chosen main dish. Selecting a side is optional. Explicitly choosing a suggested side commits to that side, opens its recipe, and triggers a positive profile update in the background. As with the main dish, this reflects a selection-based preference assumption, not confirmed cooking or consumption.
 
-An explicit **“Done”** button ends the choosing flow and returns the user Home only when clicked. Do not automatically leave the recipe view when the user does not choose a side. “Done” means the user has finished choosing; it does not confirm that any dish was cooked or consumed.
+An explicit **“Done”** button opens a confirmation dialog for the selected dish and explains that confirmation will return the user to the main dashboard. Confirming ends the choosing flow and returns Home; cancelling keeps the current recipe open. This applies to both main- and side-recipe views. Confirmation does not create another selection record: the dish was already selected through **“Let's cook it”** or the side-selection action. Do not automatically leave the recipe view when the user does not choose a side. “Done” means the user has finished choosing; it does not confirm that any dish was cooked or consumed.
 
 The current scope does not include a deeper guided cooking mode, timers, spoken steps, live cooking questions and answers, or a post-cook confirmation or rating flow. Do not add these because earlier concepts showed step-by-step cooking screens or a completion state.
 
