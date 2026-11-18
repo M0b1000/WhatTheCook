@@ -3,6 +3,7 @@ import test from 'node:test';
 import { DEMO_BATCHES } from './data';
 import { activeRecipeId, flowReducer, initialState, type FlowAction, type FlowState, type RecoveryRoute } from './flow';
 
+const id = 'demo-selection';
 const selectedAt = '2026-11-12T18:30:00.000Z';
 
 function apply(state: FlowState, ...actions: FlowAction[]): FlowState {
@@ -40,7 +41,7 @@ test('Home routes separate discovery from the shared manual hub', () => {
 });
 
 test('Settings and Loved Food return through their actual entry pages without recording selections', () => {
-  const selections = [{ recipeId: 'tomato-pasta', selectedAt, source: 'discovery' as const }];
+  const selections = [{ id, recipeId: 'tomato-pasta', selectedAt, source: 'discovery' as const }];
   const home = { ...initialState, selections };
   const settings = flowReducer(home, { type: 'OPEN_SETTINGS' });
   assert.equal(settings.screen, 'settings');
@@ -220,10 +221,10 @@ for (const route of ['different', 'easier', 'familiar', 'choose'] as const) {
     assert.equal(changedRoute.recoveryRoute, otherRoute);
     assert.equal(activeRecipeId(changedRoute), DEMO_BATCHES[otherRoute][0]);
 
-    const committed = flowReducer(restored, { type: 'COMMIT', selectedAt });
+    const committed = flowReducer(restored, { type: 'COMMIT', id, selectedAt });
     assert.equal(committed.screen, 'recipe');
     assert.equal(activeRecipeId(committed), lastRecipeId);
-    assert.deepEqual(committed.selections, [{ recipeId: lastRecipeId, selectedAt, source: 'recovery' }]);
+    assert.deepEqual(committed.selections, [{ id, recipeId: lastRecipeId, selectedAt, source: 'recovery' }]);
   });
 }
 
@@ -359,11 +360,11 @@ test('all explicit dish commitments open the shared recipe immediately and recor
   ];
   for (const example of examples) {
     const recipeId = activeRecipeId(example.state);
-    const recipe = flowReducer(example.state, { type: 'COMMIT', selectedAt });
+    const recipe = flowReducer(example.state, { type: 'COMMIT', id, selectedAt });
     assert.equal(recipe.screen, 'recipe');
     assert.equal(activeRecipeId(recipe), recipeId);
-    assert.deepEqual(recipe.selections, [{ recipeId, selectedAt, source: example.source }]);
-    assert.equal(flowReducer(recipe, { type: 'COMMIT', selectedAt }), recipe, 'A repeated click cannot duplicate the selection.');
+    assert.deepEqual(recipe.selections, [{ id, recipeId, selectedAt, source: example.source }]);
+    assert.equal(flowReducer(recipe, { type: 'COMMIT', id, selectedAt }), recipe, 'A repeated click cannot duplicate the selection.');
     const origin = flowReducer(recipe, { type: 'BACK' });
     assert.equal(origin.screen, example.state.screen);
     assert.equal(activeRecipeId(origin), recipeId);
@@ -372,14 +373,14 @@ test('all explicit dish commitments open the shared recipe immediately and recor
 });
 
 test('choosing a side opens its recipe and returning to the main does not record another selection', () => {
-  const main = flowReducer(start(), { type: 'COMMIT', selectedAt });
+  const main = flowReducer(start(), { type: 'COMMIT', id, selectedAt });
   const sideId = 'demo-side';
-  const sideAction: FlowAction = { type: 'CHOOSE_SIDE', recipeId: sideId, selectedAt: '2026-11-12T18:31:00.000Z' };
+  const sideAction: FlowAction = { type: 'CHOOSE_SIDE', id: 'side-selection', recipeId: sideId, selectedAt: '2026-11-12T18:31:00.000Z' };
   const side = flowReducer(main, sideAction);
   assert.equal(side.screen, 'recipe');
   assert.equal(activeRecipeId(side), sideId);
   assert.deepEqual(side.recipePath, [activeRecipeId(main), sideId]);
-  assert.deepEqual(side.selections[1], { recipeId: sideId, selectedAt: sideAction.selectedAt, source: 'side' });
+  assert.deepEqual(side.selections[1], { id: 'side-selection', recipeId: sideId, selectedAt: sideAction.selectedAt, source: 'side' });
   assert.equal(flowReducer(side, sideAction), side);
   const restored = flowReducer(side, { type: 'BACK_TO_MAIN' });
   assert.equal(activeRecipeId(restored), activeRecipeId(main));
@@ -397,8 +398,8 @@ test('selection records survive consecutive Back actions across a new-session bo
   );
   const recipe = apply(origin,
     { type: 'START_DISCOVERY' },
-    { type: 'COMMIT', selectedAt },
-    { type: 'CHOOSE_SIDE', recipeId: 'demo-side', selectedAt: '2026-11-12T18:31:00.000Z' },
+    { type: 'COMMIT', id, selectedAt },
+    { type: 'CHOOSE_SIDE', id: 'side-selection', recipeId: 'demo-side', selectedAt: '2026-11-12T18:31:00.000Z' },
   );
   let state = recipe;
   for (const screen of ['recipe', 'initial', 'hub', 'senses', 'initial', 'home']) {
@@ -413,18 +414,18 @@ test('selection records survive consecutive Back actions across a new-session bo
 });
 
 test('Done ends choosing without requiring a side or recording cooking or consumption', () => {
-  const recipe = flowReducer(start(), { type: 'COMMIT', selectedAt });
+  const recipe = flowReducer(start(), { type: 'COMMIT', id, selectedAt });
   const home = flowReducer(recipe, { type: 'DONE' });
   assert.equal(home.screen, 'home');
   assert.deepEqual(home.recipePath, []);
   assert.deepEqual(home.history, []);
   assert.equal(flowReducer(home, { type: 'BACK' }), home);
   assert.deepEqual(home.selections, recipe.selections);
-  assert.deepEqual(Object.keys(home.selections[0]).sort(), ['recipeId', 'selectedAt', 'source']);
+  assert.deepEqual(Object.keys(home.selections[0]).sort(), ['id', 'recipeId', 'selectedAt', 'source']);
 });
 
 test('a new discovery resets its session while preserving previous selection records', () => {
-  const previous = apply(assisted('easier'), { type: 'COMMIT', selectedAt }, { type: 'DONE' });
+  const previous = apply(assisted('easier'), { type: 'COMMIT', id, selectedAt }, { type: 'DONE' });
   const state = flowReducer(previous, { type: 'START_DISCOVERY' });
   assert.equal(state.screen, 'initial');
   assert.equal(state.recoveryRoute, null);
@@ -434,4 +435,14 @@ test('a new discovery resets its session while preserving previous selection rec
   assert.deepEqual(state.selections, previous.selections);
   assert.equal(initialState.screen, 'home');
   assert.deepEqual(initialState.selections, []);
+});
+
+test('deleting one choice preserves identical picks through navigation and later commits', () => {
+  const first = flowReducer(start(), { type: 'COMMIT', id: 'first', selectedAt });
+  const again = apply(first, { type: 'DONE' }, { type: 'START_DISCOVERY' }, { type: 'COMMIT', id: 'second', selectedAt });
+  const gallery = apply(again, { type: 'DONE' }, { type: 'OPEN_SETTINGS' }, { type: 'OPEN_LOVED_FOOD' });
+  const updated = apply(gallery, { type: 'REMOVE_SELECTION', id: 'first' }, { type: 'BACK' }, { type: 'BACK' });
+  assert.deepEqual(updated.selections, [again.selections[1]]);
+  const next = apply(updated, { type: 'START_DISCOVERY' }, { type: 'COMMIT', id: 'third', selectedAt });
+  assert.deepEqual(next.selections.map(record => record.id), ['second', 'third']);
 });

@@ -24,6 +24,8 @@ The build produces static files in `dist/`. No server API, environment variables
 
 Open **Settings** from the dashboard header to see the local demo account. **Loved food** opens a two-column gallery based on the [approved gallery design](output/design-snapshots/2026-11-18-loved-food/loved-food-gallery-v2.png). Four example dishes appear on the first visit. After you choose a main or side, **Your choices** shows your selections above the examples, most recent first. Choosing a dish twice creates two entries. Back returns to Settings, then the dashboard.
 
+Under **Your choices**, press and hold a saved card until it settles and shows a minus button in the top-left corner. Tap the minus to remove that occurrence, including from the history restored on reload. With a keyboard, focus the card and press Enter or Space to reveal and focus its delete button. Tap outside or press Escape to dismiss it. The four example dishes are always available to browse.
+
 - **WhatTheCook?** opens three initial dish cards. Choose a dish immediately or browse past the last one to reach sensory preferences.
 - Rate any number of cues from 1–5. Continue to cuisine, protein, and ingredient preferences, then view three refined dishes. Ratings remain independent and survive back navigation.
 - **What would help?** opens manually from refined picks or automatically when the batch ends. Different, easier, and familiar each offer one additional three-dish batch. Help me choose offers exactly one dish. Exhaustion offers an explicit manual-hub action and a top-left Back action to reconsider the last recovery dish. Back from any assisted direction reopens the chooser, allowing an explicit change of direction; forward progression never restarts recovery automatically.
