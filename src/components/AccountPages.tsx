@@ -12,7 +12,7 @@ type PageHeadingProps = {
   headingRef: RefObject<HTMLHeadingElement | null>;
 };
 
-const examplePhotos: Record<string, string> = {
+const galleryPhotos: Record<string, string> = {
   'tomato-pasta': tomatoPasta,
   'mushroom-udon': mushroomUdon,
   'mushroom-rice': mushroomRice,
@@ -37,7 +37,7 @@ export function SettingsPage({ headingRef, onOpenGallery }: PageHeadingProps & {
 
 function DishContent({ recipeId }: { recipeId: string }) {
   const recipe = recipeById(recipeId);
-  const photo = examplePhotos[recipeId];
+  const photo = galleryPhotos[recipeId];
 
   return <>
     <div className="loved-food-photo">
@@ -171,7 +171,7 @@ export function LovedFoodPage({ headingRef, selections, onDelete }: PageHeadingP
   const [selectedId, setSelectedId] = useState<string | null>(null);
   return <section className="account-page loved-food-page">
     <h1 ref={headingRef} tabIndex={-1}>Loved food</h1>
-    {selections.length > 0 && <section>
+    {selections.length > 0 ? <section>
       <h2 className="gallery-section-title">Your choices</h2>
       <p className="gallery-edit-hint">Press and hold a dish to remove it.</p>
       <ul className="loved-food-grid" aria-label="Loved dishes">
@@ -180,12 +180,6 @@ export function LovedFoodPage({ headingRef, selections, onDelete }: PageHeadingP
             onSelect={setSelectedId} onDelete={onDelete} headingRef={headingRef} />
         )}
       </ul>
-    </section>}
-    <section>
-      <h2 className="gallery-section-title" id="example-dishes">Example dishes</h2>
-      <ul className="loved-food-grid" aria-labelledby="example-dishes">
-        {Object.keys(examplePhotos).map(id => <li key={id} className="loved-food-card"><DishContent recipeId={id} /></li>)}
-      </ul>
-    </section>
+    </section> : <p className="empty-state">Choose a dish to cook and it will appear here.</p>}
   </section>;
 }
