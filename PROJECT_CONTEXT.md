@@ -23,7 +23,7 @@ The shared recipe hub displays all recipes by category and allows the user to se
 
 ## Return navigation
 
-The dashboard also opens Settings. Users can see their account there and open **Loved food** to see their history of selected dishes. Each explicit main or side choice belongs in that history. Back from Loved food returns to Settings, and Back from Settings returns to the dashboard.
+The dashboard also opens Settings. Users can see their account there and open **Loved food** to see their history of selected dishes. Each explicit main or side choice belongs in that history. The frontend demo also displays example dishes from the recipe fixtures. Back from Loved food returns to Settings, and Back from Settings returns to the dashboard.
 
 Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes all four assisted recovery directions, every apology state, the shared recipe hub, recipe previews, and full main- and side-recipe views.
 

@@ -40,3 +40,5 @@ The user confirmed the following choices for the first frontend demonstration. B
 ## Settings and Loved food (18 November 2026)
 
 Use the current visual style for Settings, with an account view and one option to open Loved food. Follow the [approved Loved food gallery snapshot](output/design-snapshots/2026-11-18-loved-food/loved-food-gallery-v2.png) for the history view. It shows a two-column grid with rounded cream borders, food photographs, and dark panels bearing the dish names.
+
+The gallery includes example dishes from the existing demo recipes.

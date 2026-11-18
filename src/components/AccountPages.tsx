@@ -12,7 +12,7 @@ type PageHeadingProps = {
   headingRef: RefObject<HTMLHeadingElement | null>;
 };
 
-const galleryPhotos: Record<string, string> = {
+const examplePhotos: Record<string, string> = {
   'tomato-pasta': tomatoPasta,
   'mushroom-udon': mushroomUdon,
   'mushroom-rice': mushroomRice,
@@ -35,25 +35,34 @@ export function SettingsPage({ headingRef, onOpenGallery }: PageHeadingProps & {
   </section>;
 }
 
-export function LovedFoodPage({ headingRef, selections }: PageHeadingProps & { selections: SelectionRecord[] }) {
-  const newestFirst = [...selections].reverse();
+function DishCard({ recipeId }: { recipeId: string }) {
+  const recipe = recipeById(recipeId);
+  const photo = examplePhotos[recipeId];
 
+  return <li className="loved-food-card">
+    <div className="loved-food-photo">
+      {photo ? <img src={photo} alt="" width="440" height="440" loading="lazy" decoding="async" /> : <Photo kind={recipe.photo} />}
+    </div>
+    <h3>{recipe.name}</h3>
+  </li>;
+}
+
+export function LovedFoodPage({ headingRef, selections }: PageHeadingProps & { selections: SelectionRecord[] }) {
   return <section className="account-page loved-food-page">
     <h1 ref={headingRef} tabIndex={-1}>Loved food</h1>
-    {newestFirst.length > 0 ? <ul className="loved-food-grid" aria-label="Loved dishes">
-      {newestFirst.map((selection, index) => {
-        const recipe = recipeById(selection.recipeId);
-        const photo = galleryPhotos[recipe.id];
-        return <li key={`${selection.recipeId}-${selection.selectedAt}-${index}`} className="loved-food-card">
-          <div className="loved-food-photo">
-            {photo ? <img src={photo} alt="" width="440" height="440" loading="lazy" decoding="async" /> : <Photo kind={recipe.photo} />}
-          </div>
-          <h2>{recipe.name}</h2>
-        </li>;
-      })}
-    </ul> : <div className="loved-food-empty">
-      <h2>No loved food yet</h2>
-      <p>Dishes you choose, including sides, will appear here.</p>
-    </div>}
+    {selections.length > 0 && <section>
+      <h2 className="gallery-section-title">Your choices</h2>
+      <ul className="loved-food-grid" aria-label="Loved dishes">
+        {[...selections].reverse().map((selection, index) =>
+          <DishCard key={`${selection.recipeId}-${selection.selectedAt}-${index}`} recipeId={selection.recipeId} />
+        )}
+      </ul>
+    </section>}
+    <section>
+      <h2 className="gallery-section-title" id="example-dishes">Example dishes</h2>
+      <ul className="loved-food-grid" aria-labelledby="example-dishes">
+        {Object.keys(examplePhotos).map(id => <DishCard key={id} recipeId={id} />)}
+      </ul>
+    </section>
   </section>;
 }

@@ -22,7 +22,7 @@ The build produces static files in `dist/`. No server API, environment variables
 
 ## Try the flow
 
-Open **Settings** from the dashboard header to see the local demo account. **Loved food** opens a two-column gallery based on the [approved gallery design](output/design-snapshots/2026-11-18-loved-food/loved-food-gallery-v2.png). It starts empty and shows one photo and name per explicit main or side selection, most recent first. Choosing a dish twice creates two entries. Back returns to Settings, then the dashboard.
+Open **Settings** from the dashboard header to see the local demo account. **Loved food** opens a two-column gallery based on the [approved gallery design](output/design-snapshots/2026-11-18-loved-food/loved-food-gallery-v2.png). Four example dishes appear on the first visit. After you choose a main or side, **Your choices** shows your selections above the examples, most recent first. Choosing a dish twice creates two entries. Back returns to Settings, then the dashboard.
 
 - **WhatTheCook?** opens three initial dish cards. Choose a dish immediately or browse past the last one to reach sensory preferences.
 - Rate any number of cues from 1–5. Continue to cuisine, protein, and ingredient preferences, then view three refined dishes. Ratings remain independent and survive back navigation.
