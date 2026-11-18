@@ -2,6 +2,8 @@ import { DEMO_BATCHES } from './data';
 
 export type Screen =
   | 'home'
+  | 'settings'
+  | 'loved-food'
   | 'initial'
   | 'senses'
   | 'tastes'
@@ -46,6 +48,8 @@ export interface FlowState extends PageState {
 
 export type FlowAction =
   | { type: 'START_DISCOVERY' }
+  | { type: 'OPEN_SETTINGS' }
+  | { type: 'OPEN_LOVED_FOOD' }
   | { type: 'OPEN_HUB' }
   | { type: 'GO_HOME' }
   | { type: 'NEXT' }
@@ -163,6 +167,10 @@ function returnToMain(state: FlowState): FlowState {
 /** All recommendation batches are fixtures. This reducer makes no inference or network requests. */
 export function flowReducer(state: FlowState, action: FlowAction): FlowState {
   switch (action.type) {
+    case 'OPEN_SETTINGS':
+      return state.screen === 'home' ? navigate(state, { screen: 'settings' }) : state;
+    case 'OPEN_LOVED_FOOD':
+      return state.screen === 'settings' ? navigate(state, { screen: 'loved-food' }) : state;
     case 'START_DISCOVERY':
       if (state.screen === 'initial') return state;
       return {

@@ -36,3 +36,9 @@ The user confirmed the following choices for the first frontend demonstration. B
 - Clicking **Done** after selecting a dish opens a confirmation window that confirms the selection and explains that continuing returns to the main dashboard. Cancelling keeps the recipe open; confirming returns Home. Apply this to main and side recipes.
 - Every card deck shows the actual number of remaining cards, including the current front card, with a maximum of five visible cards. Two remaining cards show two layers, four show four, and five or more show five. Apply this consistently to dish and preference decks, updating the stack as the user browses.
 - When a recurring deck advances past its final card, briefly clear the deck and rebuild it with cards flying in from the left one by one. Use last-out, first-in order: the last card returns to the back first, and the first card returns last to finish on top. Preserve the five-card visible stack cap and respect reduced-motion settings.
+
+## Settings and Loved food (18 November 2026)
+
+Use the current visual style for Settings, with an account view and one option to open Loved food. Follow the [approved Loved food gallery snapshot](output/design-snapshots/2026-11-18-loved-food/loved-food-gallery-v2.png) for the history view. It shows a two-column grid with rounded cream borders, food photographs, and dark panels bearing the dish names.
+
+The gallery includes example dishes from the existing demo recipes.

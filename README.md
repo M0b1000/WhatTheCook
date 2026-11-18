@@ -22,6 +22,8 @@ The build produces static files in `dist/`. No server API, environment variables
 
 ## Try the flow
 
+Open **Settings** from the dashboard header to see the local demo account. **Loved food** opens a two-column gallery based on the [approved gallery design](output/design-snapshots/2026-11-18-loved-food/loved-food-gallery-v2.png). Four example dishes appear on the first visit. After you choose a main or side, **Your choices** shows your selections above the examples, most recent first. Choosing a dish twice creates two entries. Back returns to Settings, then the dashboard.
+
 - **WhatTheCook?** opens three initial dish cards. Choose a dish immediately or browse past the last one to reach sensory preferences.
 - Rate any number of cues from 1–5. Continue to cuisine, protein, and ingredient preferences, then view three refined dishes. Ratings remain independent and survive back navigation.
 - **What would help?** opens manually from refined picks or automatically when the batch ends. Different, easier, and familiar each offer one additional three-dish batch. Help me choose offers exactly one dish. Exhaustion offers an explicit manual-hub action and a top-left Back action to reconsider the last recovery dish. Back from any assisted direction reopens the chooser, allowing an explicit change of direction; forward progression never restarts recovery automatically.
@@ -36,17 +38,19 @@ Recurring preference decks rebuild visibly when advancing beyond the last cue: t
 
 Each discovery stage has one primary footer action. Stages 1 and 4 use **Let's cook it**, Stage 2 uses **Continue**, and Stage 3 uses **Show my dishes**. The separate rejection and next-cue/card buttons remain absent from these footer rows. Assisted recovery retains **Not this one** alongside **Let's cook it**.
 
+On short phones, the dashboard scales its illustration to keep both entry choices visible. Discovery cards also size their photos to the available height. Longer content, including rating history and full recipes, scrolls vertically. The gallery retains two columns on narrow screens and wraps dish names below each photo.
+
 Top-left Back follows actual page-visit history, including header links, on every applicable page except the main dashboard. The dashboard never shows Back. The hub returns to Home, the recovery chooser, or an apology according to its entry point. Previews return to the filtered hub, full recipes return to their selecting page, and sides return to the main recipe. Page positions, categories, and search are restored; ratings, skips, and selection records are not undone by ordinary Back navigation. Card swipes and control edits stay within a page and do not add history entries. Repeated Back presses move through earlier pages instead of toggling between two screens. This dashboard exception applies on initial load, after using the logo, after returning from another page, and after confirming Done. Confirmed Done ends the flow and clears navigation history.
 
 ## Demonstration boundaries
 
 The user approved mobile-first responsive React/TypeScript, three-dish batches, optional independent 1–5 ratings, and short swipe/selection animations as **provisional demo choices**. Reduced-motion preferences disable animations. These choices do not settle later recommendation, profile, storage, or recipe-source decisions.
 
-All dishes and recommendation batches are local fixtures in `src/data.ts`. The demo makes no recommendation, context-inference, or AI calls. Ratings and skipped refined dishes are retained in current-session state, but do not rank the fixture batches. Explicit commitments record a recipe ID, ISO selection timestamp, and source in memory. They represent selection-based preference signals, never confirmed cooking or consumption. No background profile service is implemented.
+All dishes and recommendation batches are local fixtures in `src/data.ts`. The demo makes no recommendation, context-inference, or AI calls. Ratings and skipped refined dishes are retained in current-session state, but do not rank the fixture batches. Explicit commitments record a recipe ID, ISO selection timestamp, and source. The gallery displays these choices. A preview, rating, or Done confirmation adds no entry.
 
-State resets on a page reload. A new discovery clears its ratings and recovery state while retaining selection records for the current page session. There is no authentication, persistence, pantry, guided cooking, timer, or post-cook flow.
+The demo stores selection history in this browser's local storage so it survives reloads. When browser storage is unavailable, the gallery uses the current page's in-memory choices. Navigation and ratings reset on reload. The read-only account represents the local demo profile.
 
-Recipe details and nutrition are illustrative. Food photography is displayed through SVG viewports from three existing concept PNGs without changing the source files. Related fixtures share images. The mascot and icons are native SVG, and Nunito fonts are bundled locally. All runtime assets are local; the concept PNGs currently account for approximately 5.9 MB of build output. Dedicated optimized food assets can replace those viewports in a later release.
+Recipe details and nutrition are illustrative. The gallery uses four cropped photographs from its approved design snapshot. Other dish images reuse SVG viewports from three existing concept PNGs. Related fixtures share images. The mascot and icons are native SVG, and Nunito fonts are bundled locally. All runtime assets are local.
 
 ## Validation
 
@@ -58,6 +62,8 @@ npm run test:e2e
 ```
 
 Unit tests cover the four stages, independent ratings, bounded recovery, retained skips, preview/commit separation, duplicate commit events, selection timestamps, side navigation, and Done semantics. Playwright tests exercise actual controls at mobile and desktop sizes, including touch swipes, keyboard navigation, search, empty results, and horizontal overflow. Deck checks cover remaining-card counts across all routes, category changes, cue wrapping, and the five-card cap using an expanded test-only fixture. Animation checks cover reverse return order, staggered left entry, repeated input, navigation cancellation, and reduced-motion handling. Navigation checks include dashboard Back visibility and main/side Done confirmation, cancellation, and keyboard focus. Browser tests start a local Vite server unless one is already running on port 5173.
+
+The narrow-screen browser checks follow a journey at 280 CSS pixels wide and measure rendered text and controls for clipping. At 320 × 568 and 360 × 640, they also check that both dashboard choices fit before scrolling and that the recovery illustration leaves its heading clear.
 
 ## Source layout
 

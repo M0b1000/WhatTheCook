@@ -87,9 +87,10 @@ export function HeroArt() {
   );
 }
 
-export type IconName = 'arrow-right' | 'arrow-left' | 'check' | 'close' | 'clock' | 'people' | 'search' | 'shuffle' | 'chef' | 'book' | 'bowl' | 'spark' | 'target' | 'home';
+export type IconName = 'arrow-right' | 'arrow-left' | 'check' | 'close' | 'clock' | 'people' | 'search' | 'shuffle' | 'chef' | 'book' | 'bowl' | 'spark' | 'target' | 'home' | 'settings';
 
 const iconShapes: Record<IconName, ReactNode> = {
+  settings: <><path d="m10 3-.6 2.2-1.8 1L5.4 5.6l-2 3.5L5 10.7v2.6l-1.6 1.6 2 3.5 2.2-.6 1.8 1L10 21h4l.6-2.2 1.8-1 2.2.6 2-3.5-1.6-1.6v-2.6l1.6-1.6-2-3.5-2.2.6-1.8-1L14 3z" /><circle cx="12" cy="12" r="3" /></>,
   'arrow-right': <path d="M4 12H20M13 5L20 12L13 19" />,
   'arrow-left': <path d="M20 12H4M11 5L4 12L11 19" />,
   check: <path d="M4 12L9 17L20 6" />,

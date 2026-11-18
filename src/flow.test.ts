@@ -39,6 +39,34 @@ test('Home routes separate discovery from the shared manual hub', () => {
   assert.equal(activeRecipeId(hub), null);
 });
 
+test('Settings and Loved Food return through their actual entry pages without recording selections', () => {
+  const selections = [{ recipeId: 'tomato-pasta', selectedAt, source: 'discovery' as const }];
+  const home = { ...initialState, selections };
+  const settings = flowReducer(home, { type: 'OPEN_SETTINGS' });
+  assert.equal(settings.screen, 'settings');
+  assert.equal(settings.history.length, 1);
+  const lovedFood = flowReducer(settings, { type: 'OPEN_LOVED_FOOD' });
+  assert.equal(lovedFood.screen, 'loved-food');
+  assert.equal(lovedFood.history.length, 2);
+  assert.equal(activeRecipeId(lovedFood), null);
+  assert.equal(lovedFood.selections, selections);
+  assert.deepEqual(flowReducer(lovedFood, { type: 'BACK' }), settings);
+  assert.deepEqual(apply(lovedFood, { type: 'BACK' }, { type: 'BACK' }), home);
+});
+
+test('Settings opens only from Home and Loved Food opens only from Settings', () => {
+  assert.equal(flowReducer(initialState, { type: 'OPEN_LOVED_FOOD' }), initialState);
+  const discovery = start();
+  assert.equal(flowReducer(discovery, { type: 'OPEN_SETTINGS' }), discovery);
+  const settings = flowReducer(initialState, { type: 'OPEN_SETTINGS' });
+  assert.equal(flowReducer(settings, { type: 'OPEN_SETTINGS' }), settings);
+  const lovedFood = flowReducer(settings, { type: 'OPEN_LOVED_FOOD' });
+  assert.equal(flowReducer(lovedFood, { type: 'OPEN_LOVED_FOOD' }), lovedFood);
+  assert.equal(flowReducer(lovedFood, { type: 'OPEN_SETTINGS' }), lovedFood);
+  const hub = flowReducer(lovedFood, { type: 'OPEN_HUB' });
+  assert.deepEqual(flowReducer(hub, { type: 'BACK' }), lovedFood);
+});
+
 test('initial browsing never commits and exhaustion advances to sensory preferences', () => {
   let state = start();
   assert.equal(activeRecipeId(state), DEMO_BATCHES.initial[0]);

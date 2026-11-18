@@ -1,0 +1,222 @@
+.account-page {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.settings-page {
+  max-width: 720px;
+}
+
+.account-details {
+  margin-top: 36px;
+  padding: 28px;
+  border: 1.5px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+}
+
+.account-details h2 {
+  font-size: 26px;
+}
+
+.account-details dl {
+  margin: 24px 0 0;
+}
+
+.account-details dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding-block: 18px;
+  border-top: 1px solid #fff8e821;
+}
+
+.account-details dt {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.account-details dd {
+  margin: 0;
+  text-align: right;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.settings-gallery-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  min-height: 82px;
+  margin-top: 22px;
+  padding: 22px 28px;
+  border: 1.5px solid #8e8e89;
+  border-radius: 23px;
+  background: var(--surface);
+  text-align: left;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -.025em;
+}
+
+.settings-gallery-link:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.loved-food-page {
+  max-width: 920px;
+}
+
+.loved-food-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loved-food-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 2px solid var(--cream);
+  border-radius: 28px;
+  background: var(--surface);
+}
+
+.loved-food-photo {
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #423126;
+}
+
+.loved-food-photo img,
+.loved-food-photo .food-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.loved-food-card h3 {
+  position: relative;
+  min-height: calc(2.2em + 36px);
+  margin-top: -8px;
+  padding: 18px 24px;
+  border-top: 1px solid #fff8e866;
+  border-radius: 21px 21px 0 0;
+  background: linear-gradient(115deg, #282a2d, #202225);
+  font-size: clamp(23px, 3.1vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+
+.gallery-section-title {
+  margin: 24px 0 12px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+@media (max-width: 760px) {
+  .screen-loved-food .site-header {
+    min-height: 62px;
+  }
+
+  .screen-loved-food .main-content {
+    width: calc(100% - 20px);
+    padding-top: 4px;
+  }
+
+  .loved-food-page h1 {
+    margin-inline: 8px;
+  }
+
+  .account-page h1 {
+    font-size: 42px;
+  }
+
+  .account-details {
+    margin-top: 26px;
+    padding: 22px 20px;
+    border-radius: 21px;
+  }
+
+  .account-details dl {
+    margin-top: 20px;
+  }
+
+  .account-details dl > div {
+    gap: 18px;
+    padding-block: 16px;
+  }
+
+  .account-details dt {
+    font-size: 13px;
+  }
+
+  .account-details dd {
+    font-size: 15px;
+  }
+
+  .settings-gallery-link {
+    min-height: 76px;
+    margin-top: 18px;
+    padding: 20px;
+    border-radius: 21px;
+    font-size: 23px;
+  }
+
+  .loved-food-grid {
+    gap: 10px 8px;
+  }
+
+  .loved-food-card {
+    border-width: 1.5px;
+    border-radius: 19px;
+  }
+
+  .loved-food-card h3 {
+    min-height: calc(2.3em + 24px);
+    margin-top: -6px;
+    padding: 12px 13px;
+    border-radius: 16px 16px 0 0;
+    font-size: clamp(17px, 4.5vw, 23px);
+    line-height: 1.15;
+  }
+
+  .gallery-section-title {
+    margin: 16px 8px 8px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 360px) {
+  .account-page h1 {
+    font-size: 38px;
+  }
+
+  .account-details dl > div {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .account-details dd {
+    max-width: 138px;
+  }
+
+  .loved-food-grid {
+    gap: 12px 10px;
+  }
+
+  .loved-food-card h3 {
+    padding-inline: 10px;
+    font-size: 16px;
+  }
+}

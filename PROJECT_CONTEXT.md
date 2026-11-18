@@ -23,6 +23,8 @@ The shared recipe hub displays all recipes by category and allows the user to se
 
 ## Return navigation
 
+The dashboard also opens Settings. Users can see their account there and open **Loved food** to see their history of selected dishes. Each explicit main or side choice belongs in that history. The frontend demo also displays example dishes from the recipe fixtures. Back from Loved food returns to Settings, and Back from Settings returns to the dashboard.
+
 Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes all four assisted recovery directions, every apology state, the shared recipe hub, recipe previews, and full main- and side-recipe views.
 
 The shared hub must return to its entry point: Home for JustCookIt!, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done explicitly ends choosing and returns Home.
@@ -109,7 +111,7 @@ The board is a design reference, not evidence of implemented behavior. Keep it a
 - The source and meaning of meal-amount or portion signals remain open.
 - Recipe sources, validation, attribution, image rights, nutrition sources, and nutrition calculation or presentation details require decisions.
 - Dietary needs and allergies, ingredient entry or tracking, and any future pantry-related capabilities are not defined by the current flow.
-- Accounts, storage, persistence, history management, and privacy controls remain open.
+- Settings and the selection history gallery are confirmed. Production account identity, storage, history management, and privacy controls remain open.
 - Platform, technology stack, AI provider, business model, and the scope of later releases remain open.
 
 Do not assume that chat, automatic pantry tracking, multi-day meal plans, shopping integrations, or nutrition tracking are required merely because they could support the original concept. Showing nutrition in a recipe does not establish a nutrition-tracking feature. Update this document as product decisions are explicitly made.

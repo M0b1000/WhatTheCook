@@ -4,6 +4,54 @@ async function expectNoOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 }
 
+async function expectReadableLayout(page: Page) {
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.evaluate(() => {
+    const failures: string[] = [];
+    const excluded = '.sr-only, .skip-link, [aria-hidden="true"], script, style';
+    function check(element: Element, rect: DOMRect, label: string) {
+      if (!rect.width || !rect.height) return;
+      if (rect.left < -1 || rect.right > innerWidth + 1) failures.push(`${label}: outside viewport`);
+      for (let parent: Element | null = element; parent && parent !== document.body; parent = parent.parentElement) {
+        if (!['hidden', 'clip'].includes(getComputedStyle(parent).overflowX)
+          && !parent.matches('button, h1, h2, h3, .main-content, .site-header')) continue;
+        const bounds = parent.getBoundingClientRect();
+        if (rect.left < bounds.left - 1 || rect.right > bounds.right + 1) {
+          failures.push(`${label}: outside ${parent.className || parent.tagName}`);
+          break;
+        }
+      }
+    }
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const parent = node.parentElement;
+      if (!parent || !node.textContent?.trim() || parent.closest(excluded)
+        || !parent.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) check(parent, rect, node.textContent.trim());
+    }
+    for (const element of document.querySelectorAll('button, input, select, textarea, a[href]')) {
+      if (element.closest(excluded) || !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      check(element, element.getBoundingClientRect(), element.getAttribute('aria-label') || element.textContent?.trim() || element.tagName);
+    }
+    return failures;
+  })).toEqual([]);
+}
+
+async function expectRecoveryHeadingClear(page: Page) {
+  await expect(page.locator('.recovery-mascot')).toBeVisible();
+  await expect.poll(() => page.locator('.recovery-layout h1').evaluate(heading => {
+    const mascot = document.querySelector('.recovery-mascot')!.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(heading);
+    return [...range.getClientRects()].filter(rect => rect.width > 0
+      && Math.min(rect.right, mascot.right) - Math.max(rect.left, mascot.left) > 1
+      && Math.min(rect.bottom, mascot.bottom) - Math.max(rect.top, mascot.top) > 1).length;
+  })).toBe(0);
+}
+
 async function expectDeckLayers(page: Page, total: number) {
   await expect(page.locator('.card-stack')).not.toHaveAttribute('data-replay', /.+/);
   await expect(page.locator('.card-stack > .playing-card')).toHaveCount(1);
@@ -45,6 +93,12 @@ async function confirmDone(page: Page) {
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
+}
+
+async function openLovedFood(page: Page) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Loved food', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Loved food', exact: true })).toBeVisible();
 }
 
 async function headerBack(page: Page) {
@@ -121,6 +175,166 @@ async function reachRefined(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+});
+
+test('narrow screens keep readable text and controls inside their visible containers', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'This journey explicitly uses a narrow mobile viewport.');
+  await page.setViewportSize({ width: 280, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const check = (screen: string) => test.step(screen, () => expectReadableLayout(page));
+  await check('dashboard and Settings control');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await check('Settings');
+  await page.getByRole('button', { name: 'Loved food', exact: true }).click();
+  await check('example gallery');
+  await headerBack(page);
+  await headerBack(page);
+
+  await startDiscovery(page);
+  await check('initial dish');
+  for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await check('sensory preferences');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await check('taste preferences and category controls');
+  await page.getByRole('button', { name: 'Show my dishes', exact: true }).click();
+  await check('refined dishes');
+  await page.getByRole('button', { name: 'What would help?', exact: true }).click();
+  await check('recovery choices');
+  await expectRecoveryHeadingClear(page);
+  await page.getByRole('button', { name: /^Something different/ }).click();
+  await check('assisted dishes');
+  for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Not this one', exact: true }).click();
+  await check('apology');
+  await page.getByRole('button', { name: "I'll do it myself", exact: true }).click();
+  await check('recipe hub and category controls');
+  await page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true }).click();
+  await check('recipe preview');
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await check('main recipe and pairing');
+  await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
+  await check('side recipe');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await check('Done confirmation');
+  await page.getByRole('button', { name: 'Confirm & go home', exact: true }).click();
+  await openLovedFood(page);
+  await check('selected dishes and example gallery');
+});
+
+test('short phone screens expose both dashboard routes and keep recovery art clear of the heading', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'This journey explicitly uses short mobile viewports.');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const viewport of [{ width: 320, height: 568 }, { width: 360, height: 640 }]) {
+    await test.step(`${viewport.width} by ${viewport.height}`, async () => {
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      await expect(page.getByRole('button', { name: /WhatTheCook\? Help me find/ })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('button', { name: /JustCookIt! I'll pick/ })).toBeInViewport({ ratio: 1 });
+      await expectReadableLayout(page);
+      await reachRefined(page);
+      await page.getByRole('button', { name: 'What would help?', exact: true }).click();
+      await expectRecoveryHeadingClear(page);
+      await expectReadableLayout(page);
+    });
+  }
+});
+
+test('Settings shows a read-only demo account and Loved food keeps examples separate from recipe previews', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+  await expect(main.getByText('Demo cook', { exact: true })).toBeVisible();
+  await expect(main.getByText('Local demo profile', { exact: true })).toBeVisible();
+  await expect(main.locator('input, textarea, select, [contenteditable="true"]')).toHaveCount(0);
+  await expect(main.getByRole('button')).toHaveCount(1);
+  await expectNoOverflow(page);
+  await main.getByRole('button', { name: 'Loved food', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Loved food', exact: true })).toBeVisible();
+  const examples = main.getByRole('list', { name: 'Example dishes', exact: true });
+  const exampleNames = ['Tomato & garlic pasta', 'Miso mushroom udon', 'Garlic mushroom rice', 'Crunchy cucumber salad'];
+  await expect(main.getByRole('heading', { name: 'Example dishes', exact: true })).toBeVisible();
+  await expect(examples.getByRole('listitem')).toHaveText(exampleNames);
+  await expect(main.getByRole('list', { name: 'Loved dishes', exact: true })).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Your choices', exact: true })).toHaveCount(0);
+  await expect(examples.locator('img')).toHaveCount(4);
+  for (const photo of await examples.locator('img').all()) {
+    await expect(photo).toBeVisible();
+    await expect.poll(() => photo.evaluate(element => element instanceof HTMLImageElement
+      && element.complete && element.naturalWidth > 0)).toBe(true);
+  }
+  await expectNoOverflow(page);
+  await headerBack(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+  await headerBack(page);
+  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.locator('.header-back')).toHaveCount(0);
+
+  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await page.getByRole('button', { name: 'Preview Miso mushroom udon', exact: true }).click();
+  await expect(page.getByText('RECIPE PREVIEW', { exact: true })).toBeVisible();
+  await headerBack(page);
+  await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
+  await openLovedFood(page);
+  await expect(examples.getByRole('listitem')).toHaveText(exampleNames);
+  await expect(main.getByRole('list', { name: 'Loved dishes', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
+  await page.reload();
+  await openLovedFood(page);
+  await expect(examples.getByRole('listitem')).toHaveText(exampleNames);
+  await expect(main.getByRole('list', { name: 'Loved dishes', exact: true })).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'Your choices', exact: true })).toHaveCount(0);
+});
+
+test('Loved food keeps each main and side choice newest first in a persistent two-column gallery', async ({ page }) => {
+  await startDiscovery(page);
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
+  await confirmDone(page);
+  await openLovedFood(page);
+  await expect(page.getByRole('heading', { name: 'Your choices', exact: true })).toBeVisible();
+  const examples = page.getByRole('list', { name: 'Example dishes', exact: true }).getByRole('listitem');
+  await expect(examples).toHaveCount(4);
+  const dishes = page.getByRole('list', { name: 'Loved dishes', exact: true }).getByRole('listitem');
+  await expect(dishes).toHaveText(['Crunchy cucumber salad', 'Tomato & garlic pasta']);
+
+  await headerBack(page);
+  await headerBack(page);
+  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true }).click();
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await confirmDone(page);
+  await openLovedFood(page);
+  const expectedNames = ['Tomato & garlic pasta', 'Crunchy cucumber salad', 'Tomato & garlic pasta'];
+  await expect(dishes).toHaveText(expectedNames);
+  for (let index = 0; index < expectedNames.length; index++) {
+    const dish = dishes.nth(index);
+    const photo = dish.locator('img, svg[role="img"]');
+    await expect(photo).toHaveCount(1);
+    await expect(photo).toBeVisible();
+    await expect.poll(() => photo.evaluate(element => !(element instanceof HTMLImageElement)
+      || (element.complete && element.naturalWidth > 0))).toBe(true);
+    await expect(dish.getByRole('heading', { name: expectedNames[index], exact: true })).toBeVisible();
+    await expect(dish.locator('button, a, input')).toHaveCount(0);
+  }
+  const bounds = await Promise.all([0, 1, 2].map(index => dishes.nth(index).boundingBox()));
+  const [first, second, third] = bounds;
+  if (!first || !second || !third) throw new Error('All three history cards must be visible.');
+  expect(Math.abs(first.y - second.y)).toBeLessThanOrEqual(1);
+  expect(second.x).toBeGreaterThan(first.x + first.width);
+  expect(Math.abs(third.x - first.x)).toBeLessThanOrEqual(1);
+  expect(third.y).toBeGreaterThan(first.y + first.height);
+  await expectNoOverflow(page);
+
+  await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
+  await page.reload();
+  await openLovedFood(page);
+  await expect(dishes).toHaveText(expectedNames);
+  await expect(examples).toHaveCount(4);
+  await headerBack(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+  await headerBack(page);
+  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.locator('.header-back')).toHaveCount(0);
 });
 
 test('manual browsing stays a preview until commitment; side recipes return to the main dish', async ({ page }) => {
