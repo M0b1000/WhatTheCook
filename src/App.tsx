@@ -91,7 +91,7 @@ export default function App() {
   }, [state.screen, isRecipe ? recipeId : null]);
 
   const title = (text: ReactNode, className = '') => <h1 ref={heading} tabIndex={-1} className={className}>{text}</h1>;
-  const intro = (label: string, text: ReactNode, description: string) => <div className="focus-intro">
+  const intro = (label: string, text: ReactNode, description: string) => <div className={stage ? 'focus-intro stage-intro' : 'focus-intro'}>
     <div className="eyebrow"><span className="little-spark" aria-hidden="true">✳</span>{label}</div>
     {title(text)}<p className="intro-copy">{description}</p>
     {stage > 0 && <div className="stage-progress" aria-label={`Stage ${stage} of 4: ${stageNames[stage - 1]}`}>
@@ -173,7 +173,7 @@ export default function App() {
       </section>}
 
       {state.screen === 'recovery' && <section className="focus-layout recovery-layout">
-        <div>{intro("LET'S FIND YOUR WAY IN", <>What would<br />help?</>, 'No wrong answers. We can try another angle.')}<Mascot pose="thinking" className="recovery-mascot" /></div>
+        <div className="recovery-heading">{intro("LET'S FIND YOUR WAY IN", <>What would<br />help?</>, 'No wrong answers. We can try another angle.')}<Mascot pose="thinking" className="recovery-mascot" /></div>
         <div className="recovery-options">{recoveryOptions.map(option => <button key={option.route} className={`recovery-option ${option.route === 'choose' ? 'featured' : ''}`} onClick={() => option.route === 'manual' ? dispatch({ type: 'OPEN_HUB' }) : dispatch({ type: 'CHOOSE_RECOVERY', route: option.route })}>
           <span className="recovery-icon"><Icon name={option.icon} size={32} /></span><span><strong>{option.title}</strong><small>{option.description}</small></span><Icon name="arrow-right" size={23} />
         </button>)}</div>
