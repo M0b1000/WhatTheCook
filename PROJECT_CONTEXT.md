@@ -23,7 +23,7 @@ The shared recipe hub displays all recipes by category and allows the user to se
 
 ## Return navigation
 
-The dashboard also opens Settings. Users can see their account there and open **Loved food** to see their history of selected dishes. Each explicit main or side choice belongs in that history. The frontend demo also displays example dishes from the recipe fixtures. Back from Loved food returns to Settings, and Back from Settings returns to the dashboard.
+The dashboard also opens Settings. Users can see their account there and open **Loved food** to see their history of selected dishes. Each explicit main or side choice belongs in that history. The gallery displays only saved choices. Back from Loved food returns to Settings, and Back from Settings returns to the dashboard.
 
 Users can remove an individual choice from Loved food. Pressing and holding a saved card reveals its top-left delete button. Activating that button removes that occurrence from selection history. A repeat choice of the same dish has its own card.
 

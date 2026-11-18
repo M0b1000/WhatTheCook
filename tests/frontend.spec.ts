@@ -186,7 +186,7 @@ test('narrow screens keep readable text and controls inside their visible contai
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await check('Settings');
   await page.getByRole('button', { name: 'Loved food', exact: true }).click();
-  await check('example gallery');
+  await check('empty gallery');
   await headerBack(page);
   await headerBack(page);
 
@@ -217,7 +217,7 @@ test('narrow screens keep readable text and controls inside their visible contai
   await check('Done confirmation');
   await page.getByRole('button', { name: 'Confirm & go home', exact: true }).click();
   await openLovedFood(page);
-  await check('selected dishes and example gallery');
+  await check('saved dish gallery');
 });
 
 test('short phone screens expose both dashboard routes and keep recovery art clear of the heading', async ({ page }, testInfo) => {
@@ -238,7 +238,7 @@ test('short phone screens expose both dashboard routes and keep recovery art cle
   }
 });
 
-test('Settings shows a read-only demo account and Loved food keeps examples separate from recipe previews', async ({ page }) => {
+test('Settings shows a read-only demo account and Loved food stays empty after a recipe preview', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
   const main = page.getByRole('main');
@@ -250,18 +250,9 @@ test('Settings shows a read-only demo account and Loved food keeps examples sepa
   await expectNoOverflow(page);
   await main.getByRole('button', { name: 'Loved food', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Loved food', exact: true })).toBeVisible();
-  const examples = main.getByRole('list', { name: 'Example dishes', exact: true });
-  const exampleNames = ['Tomato & garlic pasta', 'Miso mushroom udon', 'Garlic mushroom rice', 'Crunchy cucumber salad'];
-  await expect(main.getByRole('heading', { name: 'Example dishes', exact: true })).toBeVisible();
-  await expect(examples.getByRole('listitem')).toHaveText(exampleNames);
-  await expect(main.getByRole('list', { name: 'Loved dishes', exact: true })).toHaveCount(0);
-  await expect(main.getByRole('heading', { name: 'Your choices', exact: true })).toHaveCount(0);
-  await expect(examples.locator('img')).toHaveCount(4);
-  for (const photo of await examples.locator('img').all()) {
-    await expect(photo).toBeVisible();
-    await expect.poll(() => photo.evaluate(element => element instanceof HTMLImageElement
-      && element.complete && element.naturalWidth > 0)).toBe(true);
-  }
+  const emptyGallery = main.getByText('Choose a dish to cook and it will appear here.', { exact: true });
+  await expect(emptyGallery).toBeVisible();
+  await expect(main.getByRole('listitem')).toHaveCount(0);
   await expectNoOverflow(page);
   await headerBack(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
@@ -275,12 +266,12 @@ test('Settings shows a read-only demo account and Loved food keeps examples sepa
   await headerBack(page);
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
   await openLovedFood(page);
-  await expect(examples.getByRole('listitem')).toHaveText(exampleNames);
+  await expect(emptyGallery).toBeVisible();
   await expect(main.getByRole('list', { name: 'Loved dishes', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
   await page.reload();
   await openLovedFood(page);
-  await expect(examples.getByRole('listitem')).toHaveText(exampleNames);
+  await expect(emptyGallery).toBeVisible();
   await expect(main.getByRole('list', { name: 'Loved dishes', exact: true })).toHaveCount(0);
   await expect(main.getByRole('heading', { name: 'Your choices', exact: true })).toHaveCount(0);
 });
@@ -292,8 +283,7 @@ test('Loved food keeps each main and side choice newest first in a persistent tw
   await confirmDone(page);
   await openLovedFood(page);
   await expect(page.getByRole('heading', { name: 'Your choices', exact: true })).toBeVisible();
-  const examples = page.getByRole('list', { name: 'Example dishes', exact: true }).getByRole('listitem');
-  await expect(examples).toHaveCount(4);
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2);
   const dishes = page.getByRole('list', { name: 'Loved dishes', exact: true }).getByRole('listitem');
   await expect(dishes).toHaveText(['Crunchy cucumber salad', 'Tomato & garlic pasta']);
 
@@ -329,7 +319,7 @@ test('Loved food keeps each main and side choice newest first in a persistent tw
   await page.reload();
   await openLovedFood(page);
   await expect(dishes).toHaveText(expectedNames);
-  await expect(examples).toHaveCount(4);
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(expectedNames.length);
   await headerBack(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
   await headerBack(page);
@@ -392,9 +382,8 @@ test('holding a Loved food card reveals its delete button while a tap or drag le
   expect(deleteBounds.y + deleteBounds.height / 2).toBeLessThan(cardBounds.y + cardBounds.height / 2);
   await remove.click();
   await expect(dishes).toHaveCount(0);
-  const examples = page.getByRole('list', { name: 'Example dishes', exact: true });
-  await expect(examples.getByRole('listitem')).toHaveCount(4);
-  await expect(examples.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(0);
+  await expect(page.getByText('Choose a dish to cook and it will appear here.', { exact: true })).toBeVisible();
   await touch?.detach();
 });
 
