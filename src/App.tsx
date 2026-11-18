@@ -3,6 +3,8 @@ import { recipes, recipeById, sensoryCues, tasteCues, type Cue, type Recipe } fr
 import { activeRecipeId, dishBatch, flowReducer, initialState, type RecoveryRoute } from './flow';
 import { HeroArt, Icon, Mascot, Photo, type IconName } from './components/Artwork';
 import { SwipeCard } from './components/SwipeCard';
+import { LovedFoodPage, SettingsPage } from './components/AccountPages';
+import { appendSelectionHistory, loadSelectionHistory } from './selectionHistory';
 
 const stageNames = ['First picks', 'Senses', 'Tastes', 'Refined picks'];
 const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; description: string; icon: IconName }[] = [
@@ -43,7 +45,11 @@ function CueContent({ cue, value, sensory, onRate }: { cue: Cue; value?: number;
 }
 
 export default function App() {
-  const [state, dispatch] = useReducer(flowReducer, initialState);
+  const [state, dispatch] = useReducer(flowReducer, initialState, state => ({
+    ...state,
+    selections: loadSelectionHistory(),
+  }));
+  const savedSelectionCount = useRef(state.selections.length);
   const heading = useRef<HTMLHeadingElement>(null);
   const doneDialog = useRef<HTMLDialogElement>(null);
   const keepViewing = useRef<HTMLButtonElement>(null);
@@ -63,10 +69,22 @@ export default function App() {
   const allCues = [...sensoryCues, ...tasteCues];
   const ratedCues = allCues.filter(item => state.ratings[item.id] !== undefined);
   const isRecipe = state.screen === 'recipe';
+  const isAccountPage = state.screen === 'settings' || state.screen === 'loved-food';
   const showBack = state.screen !== 'home' && state.history.length > 0;
 
   useEffect(() => {
-    document.title = `${state.screen === 'home' ? 'Good food. Zero judgment.' : state.screen === 'hub' ? 'JustCookIt!' : recipe?.name ?? 'Find your next good meal'} | WhatTheCook`;
+    const newSelections = state.selections.slice(savedSelectionCount.current);
+    if (newSelections.length > 0) {
+      appendSelectionHistory(newSelections);
+      savedSelectionCount.current = state.selections.length;
+    }
+  }, [state.selections]);
+
+  useEffect(() => {
+    const pageTitles: Partial<Record<typeof state.screen, string>> = {
+      home: 'Good food. Zero judgment.', hub: 'JustCookIt!', settings: 'Settings', 'loved-food': 'Loved food',
+    };
+    document.title = `${pageTitles[state.screen] ?? recipe?.name ?? 'Find your next good meal'} | WhatTheCook`;
     if (isFirstRender.current) { isFirstRender.current = false; return; }
     heading.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -88,14 +106,19 @@ export default function App() {
         {showBack && <button className="icon-button header-back" aria-label="Back" onClick={() => dispatch({ type: 'BACK' })}><Icon name="arrow-left" /></button>}
         {isRecipe ? <div className="brand"><Mascot /><span>WhatTheCook</span></div> : <button className="brand" aria-label="WhatTheCook home" onClick={() => dispatch({ type: 'GO_HOME' })}><Mascot /><span>WhatTheCook</span></button>}
       </div>
-      {!isRecipe && <nav className="header-nav" aria-label="Main navigation">
+      {!isRecipe && !isAccountPage && <nav className="header-nav" aria-label="Main navigation">
         {!['assisted', 'exhausted'].includes(state.screen) && <button className={stage > 0 ? 'active' : ''} onClick={() => dispatch({ type: 'START_DISCOVERY' })}>Find my food</button>}
         <button className={['hub', 'preview'].includes(state.screen) ? 'active' : ''} onClick={() => dispatch({ type: 'OPEN_HUB' })}>Recipe hub<Icon name="arrow-right" size={16} /></button>
+        {state.screen === 'home' && <button className="settings-link" aria-label="Settings" onClick={() => dispatch({ type: 'OPEN_SETTINGS' })}>
+          <Icon name="settings" size={21} /><span>Settings</span>
+        </button>}
       </nav>}
       {isRecipe && <span className="header-note"><Icon name="check" size={17} />A good choice.</span>}
     </header>
 
     <main id="main" className="main-content">
+      {state.screen === 'settings' && <SettingsPage headingRef={heading} onOpenGallery={() => dispatch({ type: 'OPEN_LOVED_FOOD' })} />}
+      {state.screen === 'loved-food' && <LovedFoodPage headingRef={heading} selections={state.selections} />}
       {state.screen === 'home' && <section className="home-layout">
         <div className="home-intro"><div className="eyebrow"><span className="little-spark" aria-hidden="true">✳</span>LESS DECIDING. MORE DELICIOUS.</div>
           {title(<>Hungry.<br />Not inspired<span className="yellow-text">?</span></>)}

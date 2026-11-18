@@ -282,6 +282,10 @@ h3 { font-size: 22px; line-height: 1.2; }
   .brand .mascot { width: 39px; }
   .brand span { font-size: 25px; }
   .header-nav { display: none; }
+  .screen-home .header-nav { display: flex; }
+  .screen-home .header-nav button:not(.settings-link) { display: none; }
+  .header-nav .settings-link { width: 44px; height: 44px; justify-content: center; padding: 0; background: var(--surface); }
+  .settings-link span { display: none; }
   .header-note { display: none; }
   .main-content { width: calc(100% - 40px); max-width: 490px; padding: 18px 0 40px; }
   .site-footer { width: calc(100% - 40px); max-width: 490px; padding: 18px 0; gap: 12px; font-size: 10px; }

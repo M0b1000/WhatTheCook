@@ -47,6 +47,12 @@ async function confirmDone(page: Page) {
   await expect(page.locator('.header-back')).toHaveCount(0);
 }
 
+async function openLovedFood(page: Page) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Loved food', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Loved food', exact: true })).toBeVisible();
+}
+
 async function headerBack(page: Page) {
   const header = page.getByRole('banner');
   const back = header.locator('.header-back');
@@ -121,6 +127,85 @@ async function reachRefined(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+});
+
+test('Settings shows a read-only demo account and Loved food excludes recipe previews', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+  await expect(main.getByText('Demo cook', { exact: true })).toBeVisible();
+  await expect(main.getByText('Local demo profile', { exact: true })).toBeVisible();
+  await expect(main.locator('input, textarea, select, [contenteditable="true"]')).toHaveCount(0);
+  await expect(main.getByRole('button')).toHaveCount(1);
+  await expectNoOverflow(page);
+  await main.getByRole('button', { name: 'Loved food', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Loved food', exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'No loved food yet', exact: true })).toBeVisible();
+  await expect(main.getByRole('listitem')).toHaveCount(0);
+  await expectNoOverflow(page);
+  await headerBack(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+  await headerBack(page);
+  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.locator('.header-back')).toHaveCount(0);
+
+  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await page.getByRole('button', { name: 'Preview Miso mushroom udon', exact: true }).click();
+  await expect(page.getByText('RECIPE PREVIEW', { exact: true })).toBeVisible();
+  await headerBack(page);
+  await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
+  await openLovedFood(page);
+  await expect(main.getByRole('heading', { name: 'No loved food yet', exact: true })).toBeVisible();
+  await expect(main.getByRole('listitem')).toHaveCount(0);
+});
+
+test('Loved food keeps each main and side choice newest first in a persistent two-column gallery', async ({ page }) => {
+  await startDiscovery(page);
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
+  await confirmDone(page);
+  await openLovedFood(page);
+  const dishes = page.getByRole('list', { name: 'Loved dishes', exact: true }).getByRole('listitem');
+  await expect(dishes).toHaveText(['Crunchy cucumber salad', 'Tomato & garlic pasta']);
+
+  await headerBack(page);
+  await headerBack(page);
+  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true }).click();
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await confirmDone(page);
+  await openLovedFood(page);
+  const expectedNames = ['Tomato & garlic pasta', 'Crunchy cucumber salad', 'Tomato & garlic pasta'];
+  await expect(dishes).toHaveText(expectedNames);
+  for (let index = 0; index < expectedNames.length; index++) {
+    const dish = dishes.nth(index);
+    const photo = dish.locator('img, svg[role="img"]');
+    await expect(photo).toHaveCount(1);
+    await expect(photo).toBeVisible();
+    await expect.poll(() => photo.evaluate(element => !(element instanceof HTMLImageElement)
+      || (element.complete && element.naturalWidth > 0))).toBe(true);
+    await expect(dish.getByRole('heading', { name: expectedNames[index], exact: true })).toBeVisible();
+    await expect(dish.locator('button, a, input')).toHaveCount(0);
+  }
+  const bounds = await Promise.all([0, 1, 2].map(index => dishes.nth(index).boundingBox()));
+  const [first, second, third] = bounds;
+  if (!first || !second || !third) throw new Error('All three history cards must be visible.');
+  expect(Math.abs(first.y - second.y)).toBeLessThanOrEqual(1);
+  expect(second.x).toBeGreaterThan(first.x + first.width);
+  expect(Math.abs(third.x - first.x)).toBeLessThanOrEqual(1);
+  expect(third.y).toBeGreaterThan(first.y + first.height);
+  await expectNoOverflow(page);
+
+  await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
+  await page.reload();
+  await openLovedFood(page);
+  await expect(dishes).toHaveText(expectedNames);
+  await headerBack(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
+  await headerBack(page);
+  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.locator('.header-back')).toHaveCount(0);
 });
 
 test('manual browsing stays a preview until commitment; side recipes return to the main dish', async ({ page }) => {
