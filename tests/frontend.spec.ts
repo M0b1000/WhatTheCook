@@ -314,7 +314,7 @@ test('Loved food keeps each main and side choice newest first in a persistent tw
     await expect.poll(() => photo.evaluate(element => !(element instanceof HTMLImageElement)
       || (element.complete && element.naturalWidth > 0))).toBe(true);
     await expect(dish.getByRole('heading', { name: expectedNames[index], exact: true })).toBeVisible();
-    await expect(dish.locator('button, a, input')).toHaveCount(0);
+    await expect(dish.getByRole('button', { name: `Edit ${expectedNames[index]}`, exact: true })).toBeVisible();
   }
   const bounds = await Promise.all([0, 1, 2].map(index => dishes.nth(index).boundingBox()));
   const [first, second, third] = bounds;
@@ -335,6 +335,105 @@ test('Loved food keeps each main and side choice newest first in a persistent tw
   await headerBack(page);
   await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
+});
+
+test('holding a Loved food card reveals its delete button while a tap or drag leaves it alone', async ({ page }, testInfo) => {
+  await startDiscovery(page);
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await confirmDone(page);
+  await openLovedFood(page);
+
+  const dishes = page.getByRole('list', { name: 'Loved dishes', exact: true });
+  const card = dishes.getByRole('listitem');
+  const edit = card.getByRole('button', { name: 'Edit Tomato & garlic pasta', exact: true });
+  const remove = card.getByRole('button', { name: 'Delete Tomato & garlic pasta', exact: true });
+  await page.clock.install();
+  await edit.click();
+  await page.clock.fastForward(1000);
+  await expect(remove).toHaveCount(0);
+
+  const touch = testInfo.project.use.hasTouch ? await page.context().newCDPSession(page) : null;
+  async function pressCard() {
+    await edit.scrollIntoViewIfNeeded();
+    const bounds = await edit.boundingBox();
+    if (!bounds) throw new Error('The saved dish must be visible.');
+    const point = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    else {
+      await page.mouse.move(point.x, point.y);
+      await page.mouse.down();
+    }
+    return point;
+  }
+  async function releaseCard() {
+    if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    else await page.mouse.up();
+  }
+  const start = await pressCard();
+  if (touch) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start.x, y: start.y - 40 }] });
+  else await page.mouse.move(start.x, start.y - 40);
+  await page.clock.fastForward(1000);
+  await expect(remove).toHaveCount(0);
+  await releaseCard();
+
+  // Re-enter after scrolling so the new hold starts on a stationary card.
+  await headerBack(page);
+  await page.getByRole('button', { name: 'Loved food', exact: true }).click();
+  const width = (await card.boundingBox())!.width;
+  await pressCard();
+  await expect.poll(async () => (await card.boundingBox())!.width, { intervals: [16, 32] }).toBeGreaterThan(width + 1);
+  await expect(remove).toBeVisible();
+  await expect(card).toHaveCSS('animation-name', 'loved-food-settle');
+  await releaseCard();
+  await expect(dishes.getByRole('listitem')).toHaveCount(1);
+  const [cardBounds, deleteBounds] = await Promise.all([card.boundingBox(), remove.boundingBox()]);
+  if (!cardBounds || !deleteBounds) throw new Error('The saved dish and its delete button must be visible.');
+  expect(deleteBounds.x + deleteBounds.width / 2).toBeLessThan(cardBounds.x + cardBounds.width / 2);
+  expect(deleteBounds.y + deleteBounds.height / 2).toBeLessThan(cardBounds.y + cardBounds.height / 2);
+  await remove.click();
+  await expect(dishes).toHaveCount(0);
+  const examples = page.getByRole('list', { name: 'Example dishes', exact: true });
+  await expect(examples.getByRole('listitem')).toHaveCount(4);
+  await expect(examples.getByRole('button')).toHaveCount(0);
+  await touch?.detach();
+});
+
+test('Loved food keyboard deletion persists for one repeat choice and later picks still save', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Populate the format written by the original gallery to exercise existing browser histories.
+  await page.evaluate(() => {
+    ['tomato-pasta', 'crunchy-cucumber', 'tomato-pasta'].forEach((recipeId, index) => {
+      localStorage.setItem(`whatthecook.selection-history.v1.previous.${index}`, JSON.stringify({
+        recipeId, selectedAt: `2020-11-01T10:00:0${index}.000Z`, source: 'hub',
+      }));
+    });
+  });
+  await page.reload();
+  await openLovedFood(page);
+  const dishes = page.getByRole('list', { name: 'Loved dishes', exact: true });
+  const pasta = 'Tomato & garlic pasta';
+  const cucumber = 'Crunchy cucumber salad';
+  const edit = dishes.getByRole('button', { name: `Edit ${pasta}`, exact: true }).last();
+  const remove = dishes.getByRole('button', { name: `Delete ${pasta}`, exact: true });
+  await edit.press('Enter');
+  await expect(remove).toBeFocused();
+  await expect(dishes.getByRole('listitem').last()).toHaveCSS('animation-name', 'none');
+  await page.keyboard.press('Escape');
+  await expect(remove).toHaveCount(0);
+  await expect(edit).toBeFocused();
+  await edit.press('Space');
+  await expect(remove).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dishes.getByRole('heading')).toHaveText([pasta, cucumber]);
+
+  await headerBack(page);
+  await headerBack(page);
+  await startDiscovery(page);
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await confirmDone(page);
+  await page.reload();
+  await openLovedFood(page);
+  await expect(dishes.getByRole('heading')).toHaveText([pasta, pasta, cucumber]);
 });
 
 test('manual browsing stays a preview until commitment; side recipes return to the main dish', async ({ page }) => {

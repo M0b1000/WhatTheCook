@@ -42,3 +42,5 @@ The user confirmed the following choices for the first frontend demonstration. B
 Use the current visual style for Settings, with an account view and one option to open Loved food. Follow the [approved Loved food gallery snapshot](output/design-snapshots/2026-11-18-loved-food/loved-food-gallery-v2.png) for the history view. It shows a two-column grid with rounded cream borders, food photographs, and dark panels bearing the dish names.
 
 The gallery includes example dishes from the existing demo recipes.
+
+Pressing and holding a saved dish card makes it grow. Once selected, it shrinks back to its original size with a brief shake and shows a delete button in its top-left corner. The button removes the selected choice from Loved food.

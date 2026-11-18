@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { SelectionRecord } from './flow';
-import { appendSelectionHistory, loadSelectionHistory, SELECTION_HISTORY_PREFIX } from './selectionHistory';
+import { deleteSavedSelection, loadSelectionHistory, newSelectionId, saveSelection, SELECTION_HISTORY_PREFIX } from './selectionHistory';
 
 class MemoryStorage {
   values = new Map<string, string>();
@@ -14,32 +14,33 @@ class MemoryStorage {
     return (this.reverseEnumeration ? keys.reverse() : keys)[index] ?? null;
   }
   getItem(key: string) { return this.values.get(key) ?? null; }
+  removeItem(key: string) { this.values.delete(key); }
   setItem(key: string, value: string) {
     this.writes.push(key);
     this.values.set(key, value);
   }
 }
 
-const main: SelectionRecord = { recipeId: 'tomato-pasta', selectedAt: '2026-11-18T18:30:00.000Z', source: 'discovery' };
-const side: SelectionRecord = { recipeId: 'crunchy-cucumber', selectedAt: '2026-11-18T18:31:00.000Z', source: 'side' };
+const main: SelectionRecord = { id: newSelectionId(), recipeId: 'tomato-pasta', selectedAt: '2026-11-18T18:30:00.000Z', source: 'discovery' };
+const side: SelectionRecord = { id: newSelectionId(), recipeId: 'crunchy-cucumber', selectedAt: '2026-11-18T18:31:00.000Z', source: 'side' };
 
 test('selection history persists all commitment sources and loads chronologically', () => {
   const storage = new MemoryStorage();
   const records: SelectionRecord[] = [
     main,
-    { recipeId: 'mushroom-rice', selectedAt: '2026-11-18T18:30:10.000Z', source: 'recovery' },
-    { recipeId: 'mushroom-udon', selectedAt: '2026-11-18T18:30:20.000Z', source: 'hub' },
+    { id: newSelectionId(), recipeId: 'mushroom-rice', selectedAt: '2026-11-18T18:30:10.000Z', source: 'recovery' },
+    { id: newSelectionId(), recipeId: 'mushroom-udon', selectedAt: '2026-11-18T18:30:20.000Z', source: 'hub' },
     side,
   ];
-  assert.equal(appendSelectionHistory([...records].reverse(), storage), true);
+  for (const record of [...records].reverse()) assert.equal(saveSelection(record, storage), true);
   assert.deepEqual(loadSelectionHistory(storage), records);
   assert.equal(storage.writes.length, records.length);
 });
 
 test('repeat picks, identical timestamps, and side selections remain separate records', () => {
   const storage = new MemoryStorage();
-  const records = [main, main, side, side];
-  assert.equal(appendSelectionHistory(records, storage), true);
+  const records = [main, { ...main, id: newSelectionId() }, side, { ...side, id: newSelectionId() }];
+  for (const record of records) assert.equal(saveSelection(record, storage), true);
   assert.equal(storage.length, 4);
   assert.deepEqual(loadSelectionHistory(storage), records);
   assert.equal(new Set(storage.writes).size, 4);
@@ -47,9 +48,8 @@ test('repeat picks, identical timestamps, and side selections remain separate re
 
 test('equal-time entries retain session insertion order regardless of storage enumeration order', () => {
   const storage = new MemoryStorage();
-  const records: SelectionRecord[] = [main, { ...side, selectedAt: main.selectedAt }, { ...main, source: 'hub' }];
-  appendSelectionHistory(records.slice(0, 2), storage);
-  appendSelectionHistory(records.slice(2), storage);
+  const records: SelectionRecord[] = [main, { ...side, selectedAt: main.selectedAt }, { ...main, id: newSelectionId(), source: 'hub' }];
+  for (const record of records) saveSelection(record, storage);
   storage.reverseEnumeration = true;
   assert.deepEqual(loadSelectionHistory(storage), records);
   assert.deepEqual(loadSelectionHistory(storage), records);
@@ -57,16 +57,16 @@ test('equal-time entries retain session insertion order regardless of storage en
 
 test('independent writers append without replacing histories loaded before another write', () => {
   const storage = new MemoryStorage();
-  appendSelectionHistory([main], storage);
+  saveSelection(main, storage);
   const originalKey = storage.key(0)!;
   const originalValue = storage.getItem(originalKey);
   const firstTab = loadSelectionHistory(storage);
   const secondTab = loadSelectionHistory(storage);
   assert.deepEqual(firstTab, secondTab);
 
-  const laterMain = { ...main, selectedAt: '2026-11-18T18:32:00.000Z' };
-  appendSelectionHistory([side], storage);
-  appendSelectionHistory([laterMain], storage);
+  const laterMain = { ...main, id: newSelectionId(), selectedAt: '2026-11-18T18:32:00.000Z' };
+  saveSelection(side, storage);
+  saveSelection(laterMain, storage);
   assert.deepEqual(loadSelectionHistory(storage), [main, side, laterMain]);
   assert.equal(storage.getItem(originalKey), originalValue);
   assert.equal(storage.writes.length, 3, 'Existing records are never rewritten.');
@@ -91,25 +91,28 @@ test('malformed, legacy-shaped, unsupported, and unrelated data is ignored witho
   storage.values.set(`${SELECTION_HISTORY_PREFIX}valid`, JSON.stringify(main));
   const before = new Map(storage.values);
 
-  assert.deepEqual(loadSelectionHistory(storage), [main]);
+  assert.deepEqual(loadSelectionHistory(storage), [{ ...main, id: 'valid' }]);
   assert.deepEqual(storage.values, before);
   assert.deepEqual(storage.writes, []);
-  appendSelectionHistory([side], storage);
+  saveSelection(side, storage);
   for (const [key, value] of before) assert.equal(storage.getItem(key), value);
 });
 
 test('unavailable storage falls back safely without modifying in-memory selections', () => {
   const records = [main, side];
   assert.deepEqual(loadSelectionHistory(null), []);
-  assert.equal(appendSelectionHistory(records, null), false);
+  assert.equal(saveSelection(main, null), false);
+  assert.equal(deleteSavedSelection(main.id, null), false);
   const blocked = {
     get length(): number { throw new Error('Storage is blocked.'); },
     key(): string | null { throw new Error('Storage is blocked.'); },
     getItem(): string | null { throw new Error('Storage is blocked.'); },
     setItem(): void { throw new Error('Storage is blocked.'); },
+    removeItem(): void { throw new Error('Storage is blocked.'); },
   };
   assert.deepEqual(loadSelectionHistory(blocked), []);
-  assert.equal(appendSelectionHistory(records, blocked), false);
+  assert.equal(saveSelection(main, blocked), false);
+  assert.equal(deleteSavedSelection(main.id, blocked), false);
   assert.deepEqual(records, [main, side]);
 });
 
@@ -122,24 +125,43 @@ test('one unreadable stored entry does not hide other valid history', () => {
     if (key.endsWith('unreadable')) throw new Error('Cannot read this entry.');
     return read(key);
   };
-  assert.deepEqual(loadSelectionHistory(storage), [side]);
+  assert.deepEqual(loadSelectionHistory(storage), [{ ...side, id: 'readable' }]);
 });
 
 test('quota failures preserve prior records and report that the new selection was not saved', () => {
   const storage = new MemoryStorage();
-  appendSelectionHistory([main], storage);
+  saveSelection(main, storage);
   const before = new Map(storage.values);
   storage.setItem = () => { throw new Error('Quota exceeded.'); };
-  assert.equal(appendSelectionHistory([side], storage), false);
+  assert.equal(saveSelection(side, storage), false);
   assert.deepEqual(storage.values, before);
   assert.deepEqual(loadSelectionHistory(storage), [main]);
 });
 
-test('empty or invalid append requests never create false selection history', () => {
+test('invalid selections never create false selection history', () => {
   const storage = new MemoryStorage();
-  assert.equal(appendSelectionHistory([], storage), true);
-  assert.equal(appendSelectionHistory([], null), true);
-  assert.equal(appendSelectionHistory([{ ...main, recipeId: 'unknown-dish' }], storage), false);
+  assert.equal(saveSelection({ ...main, recipeId: 'unknown-dish' }, storage), false);
   assert.deepEqual(storage.writes, []);
   assert.deepEqual(loadSelectionHistory(storage), []);
+});
+
+test('old identical choices keep their individual storage identities across reload and deletion', () => {
+  const storage = new MemoryStorage();
+  const legacyValue = JSON.stringify({ recipeId: main.recipeId, selectedAt: main.selectedAt, source: main.source });
+  storage.setItem(SELECTION_HISTORY_PREFIX + 'legacy-a', legacyValue);
+  storage.setItem(SELECTION_HISTORY_PREFIX + 'legacy-b', legacyValue);
+  const stale = loadSelectionHistory(storage);
+  assert.equal(saveSelection(side, storage), true);
+  assert.equal(deleteSavedSelection(stale[1].id, storage), true);
+  assert.equal(deleteSavedSelection(stale[1].id, storage), true);
+  assert.deepEqual(loadSelectionHistory(storage), [stale[0], side]);
+  assert.equal(storage.getItem(SELECTION_HISTORY_PREFIX + 'legacy-a'), legacyValue);
+});
+
+test('a failed persistent deletion reports failure and leaves the selection intact', () => {
+  const storage = new MemoryStorage();
+  saveSelection(main, storage);
+  storage.removeItem = () => { throw new Error('Deletion is blocked.'); };
+  assert.equal(deleteSavedSelection(main.id, storage), false);
+  assert.deepEqual(loadSelectionHistory(storage), [main]);
 });

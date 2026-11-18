@@ -4,7 +4,7 @@ import { activeRecipeId, dishBatch, flowReducer, initialState, type RecoveryRout
 import { HeroArt, Icon, Mascot, Photo, type IconName } from './components/Artwork';
 import { SwipeCard } from './components/SwipeCard';
 import { LovedFoodPage, SettingsPage } from './components/AccountPages';
-import { appendSelectionHistory, loadSelectionHistory } from './selectionHistory';
+import { deleteSavedSelection, loadSelectionHistory, newSelectionId, saveSelection, SELECTION_HISTORY_PREFIX } from './selectionHistory';
 
 const stageNames = ['First picks', 'Senses', 'Tastes', 'Refined picks'];
 const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; description: string; icon: IconName }[] = [
@@ -49,7 +49,8 @@ export default function App() {
     ...state,
     selections: loadSelectionHistory(),
   }));
-  const savedSelectionCount = useRef(state.selections.length);
+  const previousSelections = useRef(state.selections);
+  const memoryOnlyIds = useRef(new Set<string>());
   const heading = useRef<HTMLHeadingElement>(null);
   const doneDialog = useRef<HTMLDialogElement>(null);
   const keepViewing = useRef<HTMLButtonElement>(null);
@@ -65,7 +66,7 @@ export default function App() {
   const singleChoice = state.screen === 'assisted' && state.recoveryRoute === 'choose';
   const next = () => dispatch(cueStage ? { type: 'NEXT_CUE', count: cues.length } : { type: 'NEXT' });
   const previous = () => dispatch({ type: 'PREVIOUS' });
-  const commit = () => dispatch({ type: 'COMMIT', selectedAt: new Date().toISOString() });
+  const commit = () => dispatch({ type: 'COMMIT', id: newSelectionId(), selectedAt: new Date().toISOString() });
   const allCues = [...sensoryCues, ...tasteCues];
   const ratedCues = allCues.filter(item => state.ratings[item.id] !== undefined);
   const isRecipe = state.screen === 'recipe';
@@ -73,12 +74,29 @@ export default function App() {
   const showBack = state.screen !== 'home' && state.history.length > 0;
 
   useEffect(() => {
-    const newSelections = state.selections.slice(savedSelectionCount.current);
-    if (newSelections.length > 0) {
-      appendSelectionHistory(newSelections);
-      savedSelectionCount.current = state.selections.length;
+    const previous = new Set(previousSelections.current.map(record => record.id));
+    for (const record of state.selections) {
+      if (!previous.has(record.id) && !saveSelection(record)) memoryOnlyIds.current.add(record.id);
     }
+    previousSelections.current = state.selections;
   }, [state.selections]);
+
+  useEffect(() => {
+    function removeFromOtherTab(event: StorageEvent) {
+      if (event.newValue === null && event.key?.startsWith(SELECTION_HISTORY_PREFIX)
+        && event.storageArea === window.localStorage) {
+        dispatch({ type: 'REMOVE_SELECTION', id: event.key.slice(SELECTION_HISTORY_PREFIX.length) });
+      }
+    }
+    window.addEventListener('storage', removeFromOtherTab);
+    return () => window.removeEventListener('storage', removeFromOtherTab);
+  }, []);
+
+  function deleteSelection(id: string) {
+    if (!memoryOnlyIds.current.delete(id) && !deleteSavedSelection(id)) return false;
+    dispatch({ type: 'REMOVE_SELECTION', id });
+    return true;
+  }
 
   useEffect(() => {
     const pageTitles: Partial<Record<typeof state.screen, string>> = {
@@ -118,7 +136,7 @@ export default function App() {
 
     <main id="main" className="main-content">
       {state.screen === 'settings' && <SettingsPage headingRef={heading} onOpenGallery={() => dispatch({ type: 'OPEN_LOVED_FOOD' })} />}
-      {state.screen === 'loved-food' && <LovedFoodPage headingRef={heading} selections={state.selections} />}
+      {state.screen === 'loved-food' && <LovedFoodPage headingRef={heading} selections={state.selections} onDelete={deleteSelection} />}
       {state.screen === 'home' && <section className="home-layout">
         <div className="home-intro"><div className="eyebrow"><span className="little-spark" aria-hidden="true">✳</span>LESS DECIDING. MORE DELICIOUS.</div>
           {title(<>Hungry.<br />Not inspired<span className="yellow-text">?</span></>)}
@@ -208,7 +226,7 @@ export default function App() {
         <div className="recipe-sections"><section className="recipe-panel ingredients-panel"><h2>Ingredients</h2><ul>{recipe.ingredients.map(ingredient => <li key={ingredient}><span className="ingredient-dot" />{ingredient}</li>)}</ul></section>
           <section className="recipe-panel method-panel"><h2>Method</h2><ol>{recipe.method.map((step, index) => <li key={step}><span>{index + 1}</span><p>{step}</p></li>)}</ol></section>
           <section className="recipe-panel nutrition-panel"><div><h2>Nutrition</h2><p className="muted">Illustrative values · per serving</p></div><dl className="nutrition-grid"><div><dt>Energy</dt><dd>{recipe.nutrition.kcal}<small>kcal</small></dd></div><div><dt>Protein</dt><dd>{recipe.nutrition.protein}<small>g</small></dd></div><div><dt>Carbs</dt><dd>{recipe.nutrition.carbs}<small>g</small></dd></div><div><dt>Fat</dt><dd>{recipe.nutrition.fat}<small>g</small></dd></div></dl></section>
-          {recipe.sideId && <section className="recipe-panel pairing-panel"><div className="section-heading"><h2>Fancy a side?</h2><span className="optional-tag">Optional</span></div><div className="side-recommendation"><div className="side-photo"><Photo kind={recipeById(recipe.sideId).photo} /></div><div><h3>{recipeById(recipe.sideId).name}</h3><span className="hub-time"><Icon name="clock" size={16} />{recipeById(recipe.sideId).minutes} min</span><Button onClick={() => dispatch({ type: 'CHOOSE_SIDE', recipeId: recipe.sideId!, selectedAt: new Date().toISOString() })}>Choose this side</Button></div></div></section>}
+          {recipe.sideId && <section className="recipe-panel pairing-panel"><div className="section-heading"><h2>Fancy a side?</h2><span className="optional-tag">Optional</span></div><div className="side-recommendation"><div className="side-photo"><Photo kind={recipeById(recipe.sideId).photo} /></div><div><h3>{recipeById(recipe.sideId).name}</h3><span className="hub-time"><Icon name="clock" size={16} />{recipeById(recipe.sideId).minutes} min</span><Button onClick={() => dispatch({ type: 'CHOOSE_SIDE', id: newSelectionId(), recipeId: recipe.sideId!, selectedAt: new Date().toISOString() })}>Choose this side</Button></div></div></section>}
         </div>
         <div className="recipe-finish"><Button onClick={() => { doneDialog.current?.showModal(); keepViewing.current?.focus(); }}>Done</Button><p>Finished choosing? Confirm your pick to head Home.</p></div>
         <dialog ref={doneDialog} className="done-dialog" aria-labelledby="done-dialog-title" aria-describedby="done-dialog-description">

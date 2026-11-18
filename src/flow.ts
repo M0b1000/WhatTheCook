@@ -19,6 +19,7 @@ export type RecoveryRoute = 'different' | 'easier' | 'familiar' | 'choose';
 export type SelectionSource = 'discovery' | 'recovery' | 'hub' | 'side';
 
 export interface SelectionRecord {
+  id: string;
   recipeId: string;
   selectedAt: string;
   source: SelectionSource;
@@ -61,8 +62,9 @@ export type FlowAction =
   | { type: 'OPEN_RECOVERY' }
   | { type: 'CHOOSE_RECOVERY'; route: RecoveryRoute }
   | { type: 'OPEN_PREVIEW'; recipeId: string }
-  | { type: 'COMMIT'; selectedAt: string }
-  | { type: 'CHOOSE_SIDE'; recipeId: string; selectedAt: string }
+  | { type: 'COMMIT'; id: string; selectedAt: string }
+  | { type: 'CHOOSE_SIDE'; id: string; recipeId: string; selectedAt: string }
+  | { type: 'REMOVE_SELECTION'; id: string }
   | { type: 'BACK_TO_MAIN' }
   | { type: 'BACK' }
   | { type: 'DONE' }
@@ -229,15 +231,17 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       if (!source || !recipeId) return state;
       return {
         ...navigate(state, { screen: 'recipe', recipePath: [recipeId] }),
-        selections: [...state.selections, { recipeId, selectedAt: action.selectedAt, source }],
+        selections: [...state.selections, { id: action.id, recipeId, selectedAt: action.selectedAt, source }],
       };
     }
     case 'CHOOSE_SIDE':
       if (state.screen !== 'recipe' || !state.recipePath.length || state.recipePath.includes(action.recipeId)) return state;
       return {
         ...navigate(state, { recipePath: [state.recipePath[0], action.recipeId] }),
-        selections: [...state.selections, { recipeId: action.recipeId, selectedAt: action.selectedAt, source: 'side' }],
+        selections: [...state.selections, { id: action.id, recipeId: action.recipeId, selectedAt: action.selectedAt, source: 'side' }],
       };
+    case 'REMOVE_SELECTION':
+      return { ...state, selections: state.selections.filter(record => record.id !== action.id) };
     case 'BACK_TO_MAIN':
       return returnToMain(state);
     case 'BACK':
