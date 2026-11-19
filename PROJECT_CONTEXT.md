@@ -56,6 +56,8 @@ Image cues should make preferences easier to express without requiring the user 
 
 Every card deck visually represents the number of cards remaining, including the current front card, capped at five visible cards. A single remaining card has no cards behind it. This applies to discovery dishes, preference cues, and assisted recovery decks; the stack updates as the user browses forward or backward.
 
+When a deck is introduced, its cards fly in from the left one by one and build up in the deck position. The current card lands last.
+
 When a recurring deck advances beyond its last card, it briefly clears before the cards return from the left in sequence. The last card returns first at the back, and the first card returns last on top. This animation explains the return to the beginning instead of abruptly restoring the stack. It does not make finite dish batches recur or change their exhaustion behavior, and it respects reduced-motion settings.
 
 ## Recovery when Stage 4 does not resolve the choice

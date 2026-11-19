@@ -35,6 +35,7 @@ The user confirmed the following choices for the first frontend demonstration. B
 - Provide a top-left Back action on every page that has a previous page, except the main dashboard, which must never show Back. Return to the actual previous page, including all four recovery directions, their apology states, and the shared manual recipe hub. The destination must follow the route the user took rather than a fixed Home shortcut.
 - Clicking **Done** after selecting a dish opens a confirmation window that confirms the selection and explains that continuing returns to the main dashboard. Cancelling keeps the recipe open; confirming returns Home. Apply this to main and side recipes.
 - Every card deck shows the actual number of remaining cards, including the current front card, with a maximum of five visible cards. Two remaining cards show two layers, four show four, and five or more show five. Apply this consistently to dish and preference decks, updating the stack as the user browses.
+- Use the same staggered flight from the left when a deck first appears, including Stage 1 from the dashboard. Deal the back cards first and land the current card on top.
 - When a recurring deck advances past its final card, briefly clear the deck and rebuild it with cards flying in from the left one by one. Use last-out, first-in order: the last card returns to the back first, and the first card returns last to finish on top. Preserve the five-card visible stack cap and respect reduced-motion settings.
 
 ## Settings and Loved food (18 November 2026)
