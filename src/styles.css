@@ -102,6 +102,7 @@ h3 { font-size: 22px; line-height: 1.2; }
 .card-content { animation: deal-card 220ms cubic-bezier(.2,.8,.2,1); }
 .playing-card.is-dragging { cursor: grabbing; }
 .card-stack[data-replay='exit'] > .playing-card { animation: deck-exit 180ms ease-in both; }
+.card-stack[data-replay='intro'] > .playing-card,
 .card-stack[data-replay='return'] > .playing-card,
 .card-stack[data-replay] > .card-back { opacity: 0; pointer-events: none; }
 .deck-return-card { position: absolute; inset: 0 calc(var(--depth) * 3px); border: 1.5px solid #92938f; border-radius: 26px; background: var(--surface); overflow: hidden; pointer-events: none; animation: deck-return 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(60ms + var(--return-order) * 150ms); }

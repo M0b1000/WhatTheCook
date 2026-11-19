@@ -66,7 +66,7 @@ async function pauseDeckAnimations(page: Page) {
   // Keep native animations and animationend events, but control their completion.
   await page.addStyleTag({ content: `
     .card-stack[data-replay='exit'] > .playing-card,
-    .deck-return-card { animation-play-state: paused !important; }
+    .card-stack[data-replay='return'] > .deck-return-card { animation-play-state: paused !important; }
   ` });
 }
 
@@ -837,6 +837,31 @@ test('preference decks show remaining cards, restore previous layers, and reset 
   await expectDeckLayers(page, 2);
 });
 
+test('opening discovery deals the actual cards from back to front and browsing keeps the deck in place', async ({ page }) => {
+  await page.addStyleTag({ content: ".card-stack[data-replay='intro'] > .deck-return-card { animation-play-state: paused !important; }" });
+  await page.getByRole('button', { name: /WhatTheCook\? Help me find/ }).click();
+  const stack = page.locator('.card-stack');
+  const arrivals = stack.locator('.deck-return-card');
+  await expect(stack).toHaveAttribute('data-replay', 'intro');
+  await expect(stack.locator('.playing-card')).toHaveCSS('opacity', '0');
+  const keys = ['buttery-noodles', 'mushroom-rice', 'tomato-pasta'];
+  for (const [order, key] of keys.entries()) {
+    await expect(arrivals.nth(order)).toHaveAttribute('data-card-key', key);
+    await expect(arrivals.nth(order)).toHaveCSS('animation-name', 'deck-return');
+    await finishDeckAnimation(page, `.deck-return-card[data-card-key='${key}']`, 'deck-return');
+  }
+  await expectDeckLayers(page, 3);
+  await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await expectDeckLayers(page, 2);
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await headerBack(page);
+  await expect(stack).toHaveAttribute('data-replay', 'intro');
+  await expect(arrivals).toHaveCount(2);
+  await expect(arrivals.last()).toHaveAttribute('data-card-key', 'mushroom-rice');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expectDeckLayers(page, 2);
+});
+
 test('decks cap visible layers at five when more than five cards remain', async ({ page }) => {
   // Extend only this browser's served fixture module; production data stays unchanged.
   await page.route(/\/src\/data\.ts(?:\?.*)?$/, async route => {
@@ -926,7 +951,7 @@ for (const deck of [
   });
 }
 
-test('Previous, category changes, and page Back do not rebuild a preference deck', async ({ page }) => {
+test('Previous stays in the same deck and returning to a category preserves its position', async ({ page }) => {
   await reachSenses(page);
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Protein', exact: true }).click();
