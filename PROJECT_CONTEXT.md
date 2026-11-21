@@ -12,9 +12,13 @@ The confirmed flow and scope below take precedence over older flow assumptions i
 
 WhatTheCook helps people answer “What do I actually want to eat?” and move from indecision to a usable recipe. The central problem is the effort of choosing a meal, not simply a lack of recipes.
 
-The product should personalize discovery, narrow choices with little effort, and encourage exploration beyond familiar meals. Ingredient awareness remains part of the broader idea, but a pantry-first journey and weekly meal planning are not the main functions of the current flow.
+The product should personalize discovery, narrow choices with little effort, and encourage exploration beyond familiar meals. Ingredient awareness remains part of the broader idea, but a pantry-first journey and weekly meal planning are not the main functions of the Free flow.
 
-## Two entry routes
+## Tier scope
+
+The existing meal-choice flow described below is the complete Free tier. Premium includes this flow and adds six features at the points described under [Premium features](#premium-features). Both tiers use the same rules for previewing, selecting, going Back, and confirming Done.
+
+## Two shared entry routes
 
 - **WhatTheCook?** starts personalized discovery for a user who needs help choosing a meal.
 - **JustCookIt!** opens a recipe hub for a user who wants to choose a recipe manually. Recovery from discovery uses this same hub, rather than a separate manual-selection experience.
@@ -62,7 +66,7 @@ When a recurring deck advances beyond its last card, it briefly clears before th
 
 ## Recovery when Stage 4 does not resolve the choice
 
-The user can manually open **“What would help?”** during Stage 4. It also opens automatically when the Stage 4 batch ends without a selection.
+The user can manually open **“What would help?”** during Stage 4. It also opens automatically when the Stage 4 batch ends without a selection. The five choices below are available in both tiers.
 
 | Option | Confirmed behavior |
 | --- | --- |
@@ -84,9 +88,41 @@ Explicitly committing to a dish from discovery, assisted recovery, or the manual
 
 The **Full Recipe View** is sufficient for the current preparation experience. It contains the selected dish's ingredients, recipe steps, and nutrition information.
 
-An explicit **“Done”** button opens a confirmation dialog for the selected dish and explains that confirmation will return the user to the main dashboard. **“Keep viewing recipe”** closes the dialog and keeps the recipe open. **“Confirm & go home”** ends the choosing flow and returns Home. The original **“Let's cook it”** action is the only selection recorded. Finishing the flow does not confirm that the user cooked or ate the dish.
+An explicit **“Done”** button opens a confirmation dialog for the selected dish and explains that confirmation will return the user to the main dashboard. **“Keep viewing recipe”** closes the dialog and keeps the recipe open. **“Confirm & go home”** ends the choosing flow and returns Home. Each dish selection is recorded when the user chooses **“Let's cook it”**. Confirming Done creates no additional selection. Finishing the flow does not confirm that the user cooked or ate the dish.
 
 The current scope does not include a deeper guided cooking mode, timers, spoken steps, live cooking questions and answers, or a post-cook confirmation or rating flow. Do not add these because earlier concepts showed step-by-step cooking screens or a completion state.
+
+## Premium features
+
+### Spice it up
+
+On any dish card, show **“Spice it up”** when the user has picked that dish at least five times in the past seven days and a suggested ingredient swap is available. The user chooses only from the offered swaps. For example, choosing prawn instead of chicken in chicken pad thai opens a preview of the prawn variation. **“Let's cook it”** commits to that variation and opens its full recipe.
+
+### Balance my week
+
+When recent picks suggest that a different meal would balance the week, place one extra **“Balance my week”** card first in the Stage 1 deck. For example, frequent red-meat selections could prompt a vegetable dish. When no balancing suggestion is warranted, Stage 1 starts with its usual batch.
+
+The user can choose **“Let's cook it”**, swipe past the card to the usual recommendations, or tap **“Discover more”** at the bottom of the card. Only **“Discover more”** inserts a few additional balancing dishes immediately behind that card in the same deck. The five-card display cap and automatic progression to Stage 2 on exhaustion still apply.
+
+### Side dishes
+
+After the user chooses a main dish, its Full Recipe View offers one or two optional sides. Tapping a side opens its recipe preview. The user can go Back to the suggestions or choose **“Let's cook it”** to open the full side recipe. This choice records the side, its main dish, and the selection time in the background. Pairing history helps refine future side recommendations for that main dish.
+
+If two sides are offered, the user can choose both. Back from the selected side recipe returns through its preview to the main recipe, where the other suggestion is available. Each side requires its own explicit choice. Done opens the shared confirmation from either full recipe. Free keeps the direct full-recipe-to-Done flow.
+
+### Auto weekly plan
+
+**“Plan the week”** is a third meal-choice route on the Premium dashboard. Generate seven days of breakfast, lunch, and dinner using the user's time preferences, meal-specific preferences, Loved food history, and balance across the week. Dishes may repeat. The user can view the generated plan and export the whole week as one PNG saved locally on their phone. The plan is view-only.
+
+### Budget mode
+
+Every Premium dish recommendation shows the estimated cost of the **whole recipe** beside the dish name. The recipe also shows how many servings it makes. Estimates are always visible, including on Stage 1 and Stage 4 cards, balancing dishes, recovery recommendations, side suggestions, and weekly plan entries.
+
+**“Something cheaper”** is a sixth choice under **“What would help?”**. It produces one extra batch of lower-cost dishes that still fit the user's preferences and current context. **“Let's cook it”** selects a dish. **“Not this one”** advances through the batch. Exhausting it opens the shared apology, where **“I’ll do it myself”** leads to the recipe hub. The existing Back behavior also applies.
+
+### Your cooking stats
+
+From the dashboard, the user opens Settings, taps their profile or account information, and opens **“Your cooking stats”**. Top meals are ranked by the number of times each dish was picked. A variety score reflects the range of distinct dishes and cuisines in those picks. The stats use explicit selections as a proxy for cooking. Previewing a recipe adds no pick, and the flow requires no separate cooking log.
 
 ## Principles for future work
 
@@ -99,7 +135,7 @@ The current scope does not include a deeper guided cooking mode, timers, spoken 
 
 ## Userflow reference
 
-The current working diagram is the [WhatTheCook userflow board](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow). Its main flow is at node `2:603`, and the recovery flow is at node `18:166`.
+The [Free tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=52-223) contains the main flow at node `2:603` and recovery at node `18:166`. The [Premium tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=51-223) shows where each of the six features joins the shared flow.
 
 Both diagram sections should distinguish frontend screens and user actions from background work using text labels and a color legend. Dashed profile-update edges represent asynchronous writes, separate from the screen-navigation path.
 
@@ -114,6 +150,7 @@ The board is a design reference, not evidence of implemented behavior. Keep it a
 - Recipe sources, validation, attribution, image rights, nutrition sources, and nutrition calculation or presentation details require decisions.
 - Dietary needs and allergies, ingredient entry or tracking, and any future pantry-related capabilities are not defined by the current flow.
 - Settings, the selection history gallery, and removal of individual choices are confirmed. Production account identity, storage, and other privacy controls remain open.
-- Platform, technology stack, AI provider, business model, and the scope of later releases remain open.
+- The Free and Premium feature split is confirmed. Pricing, billing, other business model decisions, platform, technology stack, AI provider, and the scope of later releases remain open.
+- Premium cost estimates, the criteria for suggesting a balancing dish, and the variety-score formula still need calculation rules.
 
-Do not assume that chat, automatic pantry tracking, multi-day meal plans, shopping integrations, or nutrition tracking are required merely because they could support the original concept. Showing nutrition in a recipe does not establish a nutrition-tracking feature. Update this document as product decisions are explicitly made.
+Do not assume that chat, automatic pantry tracking, shopping integrations, or nutrition tracking are required merely because they could support the original concept. Multi-day planning is scoped to the Premium weekly plan. Showing nutrition in a recipe does not establish a nutrition-tracking feature. Update this document as product decisions are explicitly made.
