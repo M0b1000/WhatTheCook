@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEMO_BATCHES } from './data';
-import { activeRecipeId, flowReducer, initialState, type FlowAction, type FlowState, type RecoveryRoute } from './flow';
+import { activeRecipeId, dishBatch, flowReducer, initialState, type FlowAction, type FlowState, type RecoveryRoute } from './flow';
+import { getDemoBalanceSuggestion, getDemoCheaperBatch, getDemoSideIds, getDemoSwaps } from './premium';
 
 const id = 'demo-selection';
 const selectedAt = '2026-11-12T18:30:00.000Z';
@@ -27,7 +28,8 @@ function assisted(route: RecoveryRoute): FlowState {
 }
 
 function exhausted(route: RecoveryRoute): FlowState {
-  return DEMO_BATCHES[route].reduce((state) => flowReducer(state, { type: 'REJECT' }), assisted(route));
+  const state = assisted(route);
+  return dishBatch(state).reduce((page) => flowReducer(page, { type: 'REJECT' }), state);
 }
 
 test('Home routes separate discovery from the shared manual hub', () => {
@@ -372,23 +374,43 @@ test('all explicit dish commitments open the shared recipe immediately and recor
   }
 });
 
-test('choosing a side opens its recipe and returning to the main does not record another selection', () => {
-  const main = flowReducer(start(), { type: 'COMMIT', id, selectedAt });
-  const sideId = 'demo-side';
-  const sideAction: FlowAction = { type: 'CHOOSE_SIDE', id: 'side-selection', recipeId: sideId, selectedAt: '2026-11-12T18:31:00.000Z' };
-  const side = flowReducer(main, sideAction);
-  assert.equal(side.screen, 'recipe');
-  assert.equal(activeRecipeId(side), sideId);
-  assert.deepEqual(side.recipePath, [activeRecipeId(main), sideId]);
-  assert.deepEqual(side.selections[1], { id: 'side-selection', recipeId: sideId, selectedAt: sideAction.selectedAt, source: 'side' });
-  assert.equal(flowReducer(side, sideAction), side);
-  const restored = flowReducer(side, { type: 'BACK_TO_MAIN' });
-  assert.equal(activeRecipeId(restored), activeRecipeId(main));
-  assert.equal(restored.selections.length, 2);
-  assert.equal(flowReducer(side, { type: 'BACK' }).recipePath.length, 1);
-  const origin = flowReducer(restored, { type: 'BACK' });
-  assert.equal(origin.screen, 'initial', 'Returning from the side must pop its entry instead of adding another main recipe entry.');
-  assert.equal(origin.selections.length, 2);
+test('each Premium side needs its own commitment and returns through its preview to the same main', () => {
+  const mainId = 'tomato-pasta';
+  const freeMain = apply(initialState, { type: 'OPEN_HUB' }, { type: 'OPEN_PREVIEW', recipeId: mainId }, { type: 'COMMIT', id, selectedAt });
+  const sides = getDemoSideIds(mainId);
+  assert.equal(sides.length, 2);
+  assert.equal(flowReducer(freeMain, { type: 'OPEN_SIDE_PREVIEW', recipeId: sides[0] }), freeMain);
+  const premiumHome: FlowState = { ...initialState, tier: 'premium' };
+  let main = apply(premiumHome, { type: 'OPEN_HUB' }, { type: 'OPEN_PREVIEW', recipeId: mainId }, { type: 'COMMIT', id, selectedAt });
+  assert.equal(flowReducer(main, { type: 'OPEN_SIDE_PREVIEW', recipeId: mainId }), main);
+  for (const [index, sideId] of sides.entries()) {
+    const preview = flowReducer(main, { type: 'OPEN_SIDE_PREVIEW', recipeId: sideId });
+    assert.equal(preview.screen, 'preview');
+    assert.deepEqual(preview.selections, main.selections);
+    assert.deepEqual(flowReducer(preview, { type: 'BACK' }), main);
+    const side = flowReducer(preview, { type: 'COMMIT', id: 'side-' + index, selectedAt });
+    assert.equal(side.screen, 'recipe');
+    assert.deepEqual(side.recipePath, [mainId, sideId]);
+    assert.deepEqual(side.selections.at(-1), { id: 'side-' + index, recipeId: sideId, mainRecipeId: mainId, selectedAt, source: 'side' });
+    assert.equal(flowReducer(side, { type: 'OPEN_SIDE_PREVIEW', recipeId: sides[0] }), side);
+    const restored = flowReducer(side, { type: 'BACK' });
+    assert.equal(restored.screen, 'preview');
+    assert.equal(activeRecipeId(restored), sideId);
+    main = flowReducer(restored, { type: 'BACK' });
+    assert.equal(main.screen, 'recipe');
+    assert.equal(activeRecipeId(main), mainId);
+    assert.equal(main.selections.length, index + 2);
+    assert.deepEqual(main.sideIds, sides, 'Back restores the suggestions from this main choice.');
+    const done = flowReducer(side, { type: 'DONE' });
+    assert.equal(done.screen, 'home');
+    assert.equal(done.tier, 'premium');
+    assert.deepEqual(done.selections, side.selections);
+  }
+  const nextPick = apply(main, { type: 'BACK' }, { type: 'COMMIT', id: 'main-again', selectedAt });
+  assert.deepEqual(nextPick.sideIds, [sides[1], sides[0]]);
+  const otherMain = apply(nextPick, { type: 'DONE' }, { type: 'OPEN_HUB' },
+    { type: 'OPEN_PREVIEW', recipeId: 'mushroom-rice' }, { type: 'COMMIT', id: 'another-main', selectedAt });
+  assert.deepEqual(otherMain.sideIds, getDemoSideIds('mushroom-rice'), 'Only previous pairings with this main affect its suggestions.');
 });
 
 test('selection records survive consecutive Back actions across a new-session boundary', () => {
@@ -399,10 +421,9 @@ test('selection records survive consecutive Back actions across a new-session bo
   const recipe = apply(origin,
     { type: 'START_DISCOVERY' },
     { type: 'COMMIT', id, selectedAt },
-    { type: 'CHOOSE_SIDE', id: 'side-selection', recipeId: 'demo-side', selectedAt: '2026-11-12T18:31:00.000Z' },
   );
   let state = recipe;
-  for (const screen of ['recipe', 'initial', 'hub', 'senses', 'initial', 'home']) {
+  for (const screen of ['initial', 'hub', 'senses', 'initial', 'home']) {
     state = flowReducer(state, { type: 'BACK' });
     assert.equal(state.screen, screen);
     assert.deepEqual(state.selections, recipe.selections);
@@ -445,4 +466,101 @@ test('deleting one choice preserves identical picks through navigation and later
   assert.deepEqual(updated.selections, [again.selections[1]]);
   const next = apply(updated, { type: 'START_DISCOVERY' }, { type: 'COMMIT', id: 'third', selectedAt });
   assert.deepEqual(next.selections.map(record => record.id), ['second', 'third']);
+});
+
+test('switching accounts restores the selected history and resets navigation to Settings above Home', () => {
+  const free = apply(start(), { type: 'COMMIT', id, selectedAt }, { type: 'DONE' }, { type: 'OPEN_SETTINGS' });
+  const premium = flowReducer(free, { type: 'SWITCH_ACCOUNT', tier: 'premium', selections: [] });
+  assert.equal(premium.screen, 'settings');
+  assert.deepEqual(premium.selections, []);
+  const stats = apply(premium, { type: 'OPEN_PROFILE' }, { type: 'OPEN_STATS' });
+  assert.equal(stats.screen, 'stats');
+  assert.deepEqual(apply(stats, { type: 'BACK' }, { type: 'BACK' }), premium);
+  const home = flowReducer(premium, { type: 'BACK' });
+  assert.equal(home.screen, 'home');
+  assert.deepEqual(home.history, []);
+  const week = flowReducer(home, { type: 'OPEN_WEEK_PLAN' });
+  assert.equal(week.screen, 'week-plan');
+  assert.deepEqual(flowReducer(week, { type: 'BACK' }), home);
+  assert.equal(flowReducer(week, { type: 'COMMIT', id, selectedAt }), week);
+  const restoredFree = flowReducer(premium, { type: 'SWITCH_ACCOUNT', tier: 'free', selections: free.selections });
+  assert.deepEqual(restoredFree, free);
+  const profile = flowReducer(restoredFree, { type: 'OPEN_PROFILE' });
+  assert.equal(flowReducer(profile, { type: 'OPEN_STATS' }), profile);
+  assert.equal(flowReducer(initialState, { type: 'OPEN_WEEK_PLAN' }), initialState);
+});
+
+test('every new Premium initial deck starts with just the single balancing suggestion ahead of the usual three', () => {
+  const premiumHome: FlowState = { ...initialState, tier: 'premium' };
+  const discovery = flowReducer(premiumHome, { type: 'START_DISCOVERY' });
+  const balance = getDemoBalanceSuggestion();
+  assert.deepEqual(dishBatch(discovery), [balance.recipeId, ...DEMO_BATCHES.initial]);
+  const standard = flowReducer(discovery, { type: 'NEXT' });
+  assert.equal(activeRecipeId(standard), DEMO_BATCHES.initial[0]);
+  assert.equal(flowReducer(standard, { type: 'DISCOVER_MORE' }), standard);
+  const expanded = flowReducer(discovery, { type: 'DISCOVER_MORE' });
+  assert.deepEqual(dishBatch(expanded), [balance.recipeId, ...balance.moreRecipeIds, ...DEMO_BATCHES.initial]);
+  assert.equal(flowReducer(expanded, { type: 'DISCOVER_MORE' }), expanded);
+  assert.equal(activeRecipeId(flowReducer(expanded, { type: 'NEXT' })), balance.moreRecipeIds[0]);
+  const exhausted = dishBatch(expanded).reduce(state => flowReducer(state, { type: 'NEXT' }), expanded);
+  assert.equal(exhausted.screen, 'senses');
+  assert.equal(flowReducer(exhausted, { type: 'BACK' }).balanceExpanded, true);
+  const fresh = flowReducer(exhausted, { type: 'START_DISCOVERY' });
+  assert.deepEqual(dishBatch(fresh), dishBatch(discovery));
+  const free = start();
+  assert.equal(flowReducer(free, { type: 'DISCOVER_MORE' }), free);
+});
+
+test('the cheaper Premium batch can be selected or exhausted and preserves its route through the hub', () => {
+  const chooser = flowReducer(refined(), { type: 'OPEN_RECOVERY' });
+  const chooseCheaper = { type: 'CHOOSE_RECOVERY', route: 'cheaper' } as const;
+  assert.equal(flowReducer(chooser, chooseCheaper), chooser);
+  const cheaper = flowReducer({ ...chooser, tier: 'premium' }, chooseCheaper);
+  assert.deepEqual(dishBatch(cheaper), getDemoCheaperBatch());
+  const selected = flowReducer(cheaper, { type: 'COMMIT', id, selectedAt });
+  assert.equal(selected.selections[0].recipeId, getDemoCheaperBatch()[0]);
+  assert.equal(selected.selections[0].source, 'recovery');
+  const end = dishBatch(cheaper).reduce(state => flowReducer(state, { type: 'REJECT' }), cheaper);
+  assert.equal(end.screen, 'exhausted');
+  const hub = flowReducer(end, { type: 'OPEN_HUB' });
+  assert.deepEqual(flowReducer(hub, { type: 'BACK' }), end);
+  const last = flowReducer(end, { type: 'BACK' });
+  assert.equal(activeRecipeId(last), getDemoCheaperBatch().at(-1));
+  assert.equal(flowReducer(last, { type: 'BACK' }).screen, 'recovery');
+});
+
+test('eligible dish cards preview offered swaps and record the chosen variation with its original source', () => {
+  const recipeId = 'tomato-pasta';
+  const selection = { id, selectedAt, recipeId, source: 'discovery' as const };
+  const selections = Array.from({ length: 5 }, (_, index) => ({ ...selection, id: String(index) }));
+  const home: FlowState = { ...initialState, tier: 'premium', selections };
+  const card = apply(home, { type: 'START_DISCOVERY' }, { type: 'NEXT' });
+  const hub = flowReducer(home, { type: 'OPEN_HUB' });
+  const preview = flowReducer(hub, { type: 'OPEN_PREVIEW', recipeId });
+  const gallery = apply(home, { type: 'OPEN_SETTINGS' }, { type: 'OPEN_LOVED_FOOD' });
+  const recovery = assisted('familiar');
+  const open = { type: 'OPEN_SWAPS', recipeId, now: Date.parse(selectedAt) } as const;
+  assert.equal(flowReducer(start(), open).screen, 'initial');
+  const tooFew = { ...card, selections: selections.slice(1) };
+  assert.equal(flowReducer(tooFew, open), tooFew);
+  assert.equal(flowReducer(card, { ...open, now: Date.parse(selectedAt) + 8 * 86400000 }), card);
+  assert.equal(flowReducer(card, { ...open, recipeId: 'mushroom-udon' }), card);
+  const variationId = getDemoSwaps(recipeId)[0].recipeId;
+  for (const [origin, source] of [
+    [card, 'discovery'], [hub, 'hub'], [preview, 'hub'], [gallery, 'loved-food'],
+    [{ ...recovery, tier: 'premium', selections }, 'recovery'],
+  ] as const) {
+    const swaps = flowReducer(origin, open);
+    assert.equal(swaps.screen, 'swaps');
+    assert.equal(activeRecipeId(swaps), recipeId);
+    assert.equal(flowReducer(swaps, { type: 'OPEN_VARIATION', recipeId: 'unoffered' }), swaps);
+    const variation = flowReducer(swaps, { type: 'OPEN_VARIATION', recipeId: variationId });
+    assert.equal(variation.screen, 'preview');
+    assert.equal(activeRecipeId(variation), variationId);
+    assert.equal(variation.selections, selections);
+    const committed = flowReducer(variation, { type: 'COMMIT', id, selectedAt });
+    assert.deepEqual(committed.selections.at(-1), { id, recipeId: variationId, selectedAt, source });
+    const restored = apply(committed, { type: 'BACK' }, { type: 'BACK' }, { type: 'BACK' });
+    assert.deepEqual(restored, { ...origin, selections: committed.selections });
+  }
 });

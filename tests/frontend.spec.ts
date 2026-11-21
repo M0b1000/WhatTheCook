@@ -118,6 +118,18 @@ async function headerBack(page: Page) {
   await back.click();
 }
 
+async function switchToPremium(page: Page) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('radio', { name: 'Premium', exact: true }).check();
+  await headerBack(page);
+}
+
+async function choosePastaFromHub(page: Page) {
+  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true }).click();
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+}
+
 async function expectRecoveryChooser(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: /What would/ })).toBeVisible();
   for (const name of ['Something different', 'Something easier', 'Help me choose', 'Something familiar', "I'll do it myself"]) {
@@ -210,8 +222,16 @@ test('narrow screens keep readable text and controls inside their visible contai
   await page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true }).click();
   await check('recipe preview');
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
-  await check('main recipe and pairing');
-  await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
+  await check('Free main recipe');
+  await expect(page.getByRole('heading', { name: 'Fancy a side?' })).toHaveCount(0);
+  await confirmDone(page);
+  await switchToPremium(page);
+  await check('Premium dashboard');
+  await choosePastaFromHub(page);
+  await check('Premium main recipe and pairings');
+  await page.getByRole('button', { name: 'Preview Crunchy cucumber salad', exact: true }).click();
+  await check('side preview');
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
   await check('side recipe');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await check('Done confirmation');
@@ -238,15 +258,19 @@ test('short phone screens expose both dashboard routes and keep recovery art cle
   }
 });
 
-test('Settings shows a read-only demo account and Loved food stays empty after a recipe preview', async ({ page }) => {
+test('Settings shows the active demo account and Free Loved food stays empty after a recipe preview', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
   await expect(main.getByText('Demo cook', { exact: true })).toBeVisible();
   await expect(main.getByText('Local demo profile', { exact: true })).toBeVisible();
-  await expect(main.locator('input, textarea, select, [contenteditable="true"]')).toHaveCount(0);
-  await expect(main.getByRole('button')).toHaveCount(1);
+  await expect(main.getByRole('radio', { name: 'Free', exact: true })).toBeChecked();
+  await expect(main.getByRole('radio', { name: 'Premium', exact: true })).not.toBeChecked();
+  await main.getByRole('button', { name: 'View profile', exact: true }).click();
+  await expect(main.getByRole('heading', { name: 'Your profile', exact: true })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Your cooking stats', exact: true })).toHaveCount(0);
+  await headerBack(page);
   await expectNoOverflow(page);
   await main.getByRole('button', { name: 'Loved food', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Loved food', exact: true })).toBeVisible();
@@ -277,25 +301,27 @@ test('Settings shows a read-only demo account and Loved food stays empty after a
 });
 
 test('Loved food keeps each main and side choice newest first in a persistent two-column gallery', async ({ page }) => {
-  await startDiscovery(page);
+  await switchToPremium(page);
+  await openLovedFood(page);
+  const dishes = page.getByRole('list', { name: 'Loved dishes', exact: true }).getByRole('listitem');
+  const seededNames = await dishes.getByRole('heading').allTextContents();
+  await headerBack(page);
+  await headerBack(page);
+  await choosePastaFromHub(page);
+  await page.getByRole('button', { name: 'Preview Crunchy cucumber salad', exact: true }).click();
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
-  await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
   await confirmDone(page);
   await openLovedFood(page);
   await expect(page.getByRole('heading', { name: 'Your choices', exact: true })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(2);
-  const dishes = page.getByRole('list', { name: 'Loved dishes', exact: true }).getByRole('listitem');
-  await expect(dishes).toHaveText(['Crunchy cucumber salad', 'Tomato & garlic pasta']);
+  await expect(dishes.getByRole('heading')).toHaveText(['Crunchy cucumber salad', 'Tomato & garlic pasta', ...seededNames]);
 
   await headerBack(page);
   await headerBack(page);
-  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
-  await page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true }).click();
-  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await choosePastaFromHub(page);
   await confirmDone(page);
   await openLovedFood(page);
   const expectedNames = ['Tomato & garlic pasta', 'Crunchy cucumber salad', 'Tomato & garlic pasta'];
-  await expect(dishes).toHaveText(expectedNames);
+  await expect(dishes.getByRole('heading')).toHaveText([...expectedNames, ...seededNames]);
   for (let index = 0; index < expectedNames.length; index++) {
     const dish = dishes.nth(index);
     const photo = dish.locator('img, svg[role="img"]');
@@ -318,8 +344,7 @@ test('Loved food keeps each main and side choice newest first in a persistent tw
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
   await page.reload();
   await openLovedFood(page);
-  await expect(dishes).toHaveText(expectedNames);
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(expectedNames.length);
+  await expect(dishes.getByRole('heading')).toHaveText([...expectedNames, ...seededNames]);
   await headerBack(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
   await headerBack(page);
@@ -425,7 +450,8 @@ test('Loved food keyboard deletion persists for one repeat choice and later pick
   await expect(dishes.getByRole('heading')).toHaveText([pasta, pasta, cucumber]);
 });
 
-test('manual browsing stays a preview until commitment; side recipes return to the main dish', async ({ page }) => {
+test('manual browsing stays a preview until commitment and side recipes return through their preview', async ({ page }) => {
+  await switchToPremium(page);
   await expect(page.locator('.header-back')).toHaveCount(0);
   await expectNoOverflow(page);
   await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
@@ -450,13 +476,16 @@ test('manual browsing stays a preview until commitment; side recipes return to t
   await expect(page.getByText('RECIPE PREVIEW', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Method', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
-  await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
+  await page.getByRole('button', { name: 'Preview Crunchy cucumber salad', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Crunchy cucumber salad' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Choose this side', exact: true })).toHaveCount(0);
+  await expect(page.getByText('RECIPE PREVIEW', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Method', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fancy a side?' })).toHaveCount(0);
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'Tomato & garlic pasta' })).toBeVisible();
-  await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
-  await page.getByRole('button', { name: 'Back to Tomato & garlic pasta', exact: true }).click();
+  await expect(page.getByText('RECIPE PREVIEW', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Crunchy cucumber salad' })).toBeVisible();
+  await headerBack(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Tomato & garlic pasta' })).toBeVisible();
   await confirmDone(page);
   await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
@@ -479,9 +508,15 @@ test('the first discovery dish can open the full recipe immediately', async ({ p
 
 for (const view of ['main', 'side']) {
   test(`Done on the ${view} recipe asks before leaving and supports modal keyboard navigation and cancellation`, async ({ page }) => {
-    await startDiscovery(page);
-    await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
-    if (view === 'side') await page.getByRole('button', { name: 'Choose this side', exact: true }).click();
+    if (view === 'side') {
+      await switchToPremium(page);
+      await choosePastaFromHub(page);
+      await page.getByRole('button', { name: 'Preview Crunchy cucumber salad', exact: true }).click();
+      await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+    } else {
+      await startDiscovery(page);
+      await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
+    }
     const recipeName = view === 'side' ? 'Crunchy cucumber salad' : 'Tomato & garlic pasta';
     const done = page.getByRole('button', { name: 'Done', exact: true });
     const dialog = page.getByRole('dialog', { name: 'Confirm your selection?', exact: true });

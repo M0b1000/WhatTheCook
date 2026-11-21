@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { SelectionRecord } from './flow';
-import { deleteSavedSelection, loadSelectionHistory, newSelectionId, saveSelection, SELECTION_HISTORY_PREFIX } from './selectionHistory';
+import { createDemoAccountStore, deleteSavedSelection, loadSelectionHistory, newSelectionId, saveSelection, SELECTION_HISTORY_PREFIX } from './selectionHistory';
+import { getDemoVarietyScore, getTopMeals } from './cookingStats';
 
 class MemoryStorage {
   values = new Map<string, string>();
@@ -164,4 +165,59 @@ test('a failed persistent deletion reports failure and leaves the selection inta
   storage.removeItem = () => { throw new Error('Deletion is blocked.'); };
   assert.equal(deleteSavedSelection(main.id, storage), false);
   assert.deepEqual(loadSelectionHistory(storage), [main]);
+});
+
+test('existing history stays with Free and Premium preserves each new side pairing', () => {
+  const storage = new MemoryStorage();
+  saveSelection(main, storage);
+  const store = createDemoAccountStore(storage);
+  assert.equal(store.tier, 'free');
+  store.switchTier('premium');
+  const pairedSide: SelectionRecord = { ...side, mainRecipeId: 'tomato-pasta' };
+  store.save('premium', pairedSide);
+  const reloaded = createDemoAccountStore(storage);
+  assert.equal(reloaded.tier, 'premium');
+  assert.deepEqual(reloaded.read('free'), [main]);
+  assert.deepEqual(reloaded.read('premium').filter(record => record.source === 'side'), [pairedSide]);
+  assert.equal(reloaded.remove('premium', pairedSide.id), true);
+  assert.deepEqual(reloaded.read('free'), [main]);
+});
+
+test('Premium sample dates stay fixed across visits, and independent deletions survive reload', () => {
+  const storage = new MemoryStorage();
+  let now = Date.parse('2026-11-21T12:00:00.000Z');
+  const firstTab = createDemoAccountStore(storage, () => now);
+  const original = firstTab.read('premium');
+  const pasta = original.filter(record => record.recipeId === 'tomato-pasta');
+  assert.equal(pasta.length, 5);
+  assert.ok(pasta.every(record => now - Date.parse(record.selectedAt) <= 7 * 24 * 3_600_000));
+  now += 9 * 24 * 3_600_000;
+  const secondTab = createDemoAccountStore(storage, () => now);
+  assert.deepEqual(secondTab.read('premium'), original);
+  firstTab.remove('premium', pasta[0].id);
+  secondTab.remove('premium', pasta[1].id);
+  const reloaded = createDemoAccountStore(storage);
+  assert.deepEqual(reloaded.read('premium'), original.filter(record => !pasta.slice(0, 2).some(pick => pick.id === record.id)));
+  for (const record of reloaded.read('premium')) reloaded.remove('premium', record.id);
+  assert.deepEqual(createDemoAccountStore(storage).read('premium'), []);
+});
+
+test('both accounts retain unsaved picks and removals when storage is unavailable', () => {
+  const store = createDemoAccountStore(null);
+  store.save('free', main);
+  store.switchTier('premium');
+  const sample = store.read('premium')[0];
+  store.save('premium', side);
+  assert.equal(store.remove('premium', sample.id), true);
+  store.switchTier('free');
+  assert.deepEqual(store.read('free'), [main]);
+  store.switchTier('premium');
+  assert.ok(store.read('premium').some(record => record.id === side.id));
+  assert.ok(!store.read('premium').some(record => record.id === sample.id || record.id === main.id));
+});
+
+test('top meals count each selection and the demo variety score is fixed', () => {
+  const meals = getTopMeals([side, main, { ...main, id: newSelectionId() }]);
+  assert.deepEqual(meals.map(({ recipe, picks }) => [recipe.id, picks]), [['tomato-pasta', 2], ['crunchy-cucumber', 1]]);
+  assert.equal(getDemoVarietyScore(), 72);
 });

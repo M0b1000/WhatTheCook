@@ -1,10 +1,13 @@
-import { useEffect, useReducer, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { recipes, recipeById, sensoryCues, tasteCues, type Cue, type Recipe } from './data';
-import { activeRecipeId, dishBatch, flowReducer, initialState, type RecoveryRoute } from './flow';
+import { activeRecipeId, dishBatch, type FlowAction, type RecoveryRoute } from './flow';
 import { HeroArt, Icon, Mascot, Photo, type IconName } from './components/Artwork';
 import { SwipeCard } from './components/SwipeCard';
-import { LovedFoodPage, SettingsPage } from './components/AccountPages';
-import { deleteSavedSelection, loadSelectionHistory, newSelectionId, saveSelection, SELECTION_HISTORY_PREFIX } from './selectionHistory';
+import { CookingStatsPage, LovedFoodPage, ProfilePage, SettingsPage } from './components/AccountPages';
+import { newSelectionId } from './selectionHistory';
+import { useDemoAccount } from './useDemoAccount';
+import { getDemoRecipeCost, getDemoSwaps, getEligibleSwaps } from './premium';
+import { WeeklyPlanPage } from './components/WeeklyPlan';
 
 const stageNames = ['First picks', 'Senses', 'Tastes', 'Refined picks'];
 const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; description: string; icon: IconName }[] = [
@@ -12,6 +15,7 @@ const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; descrip
   { route: 'easier', title: 'Something easier', description: 'Less effort. Still delicious.', icon: 'chef' },
   { route: 'choose', title: 'Help me choose', description: 'One best pick for you.', icon: 'target' },
   { route: 'familiar', title: 'Something familiar', description: 'Back to comforting favourites.', icon: 'bowl' },
+  { route: 'cheaper', title: 'Something cheaper', description: 'Good food on a smaller budget.', icon: 'wallet' },
   { route: 'manual', title: "I'll do it myself", description: 'Open the recipe hub.', icon: 'book' },
 ];
 
@@ -37,11 +41,30 @@ function Rating({ cue, value, onRate }: { cue: Cue; value?: number; onRate?: (va
   </fieldset>;
 }
 
-function DishContent({ recipe, simplePrep, refined }: { recipe: Recipe; simplePrep: boolean; refined: boolean }) {
+function RecipePrice({ recipe }: { recipe: Recipe }) {
+  return <span className="recipe-price" title="Estimated cost for the whole recipe">Est. {getDemoRecipeCost(recipe.id)} total</span>;
+}
+
+function DishContent({ recipe, simplePrep, refined, premium, balancing, expanded, onDiscoverMore, spiceButton }: {
+  recipe: Recipe; simplePrep: boolean; refined: boolean; premium: boolean; balancing: boolean;
+  expanded: boolean; onDiscoverMore: () => void; spiceButton: ReactNode;
+}) {
   return <>
-    <div className="card-photo"><Photo kind={recipe.photo} /><span className="sticker">{recipe.minutes} MIN</span><Mascot className="card-mascot" /></div>
-    <div className="card-copy"><h2>{recipe.name}</h2><div className="tag-row"><span className="tag"><Icon name="chef" size={16} />{simplePrep ? 'Simple prep' : recipe.cuisine}</span><span className="tag"><Icon name="people" size={16} />{recipe.servings} servings</span></div><p>{recipe.tagline}</p>
+    <div className="card-photo"><Photo kind={recipe.photo} />
+      <span className={balancing ? 'sticker sticker-lime' : 'sticker'}>{balancing ? 'Balance my week' : `${recipe.minutes} MIN`}</span>
+      <Mascot className="card-mascot" />
+    </div>
+    <div className="card-copy">
+      <div className="priced-title"><h2>{recipe.name}</h2>{premium && <RecipePrice recipe={recipe} />}</div>
+      <div className="tag-row"><span className="tag"><Icon name="chef" size={16} />{simplePrep ? 'Simple prep' : recipe.cuisine}</span><span className="tag"><Icon name="people" size={16} />{recipe.servings} servings</span>{balancing && <span className="tag">{recipe.minutes} min</span>}</div>
+      {balancing ? <>
+        <p><strong>Demo card.</strong> This veggie pick always appears here. Our sample cook has had a few meaty dinners.</p>
+        <button className="card-link" disabled={expanded} onClick={onDiscoverMore}>
+          {expanded ? 'More veggie dishes added' : 'Discover more'}<Icon name={expanded ? 'check' : 'arrow-right'} size={16} />
+        </button>
+      </> : <p>{recipe.tagline}</p>}
       {refined && <p className="refined-note"><Icon name="spark" size={16} />A fresh set to explore.</p>}
+      {spiceButton}
     </div>
   </>;
 }
@@ -54,16 +77,22 @@ function CueContent({ cue, value, sensory, onRate }: { cue: Cue; value?: number;
 }
 
 export default function App() {
-  const [state, dispatch] = useReducer(flowReducer, initialState, state => ({
-    ...state,
-    selections: loadSelectionHistory(),
-  }));
-  const previousSelections = useRef(state.selections);
-  const memoryOnlyIds = useRef(new Set<string>());
+  const { state, dispatch: updateFlow, switchAccount, deleteSelection } = useDemoAccount();
+  const premium = state.tier === 'premium';
   const heading = useRef<HTMLHeadingElement>(null);
   const doneDialog = useRef<HTMLDialogElement>(null);
   const keepViewing = useRef<HTMLButtonElement>(null);
-  const isFirstRender = useRef(true);
+  const scrollByDepth = useRef<number[]>([]);
+  const returnScroll = useRef(0);
+  const previousPage = useRef(state.screen);
+
+  // Measure the outgoing page before a shorter destination can clamp its scroll position.
+  function dispatch(action: FlowAction) {
+    scrollByDepth.current[state.history.length] = window.scrollY;
+    returnScroll.current = action.type === 'BACK' ? scrollByDepth.current[state.history.length - 1] ?? 0 : 0;
+    updateFlow(action);
+  }
+
   const recipeId = activeRecipeId(state);
   const recipe = recipeId ? recipeById(recipeId) : null;
   const stage = ['initial', 'senses', 'tastes', 'refined'].indexOf(state.screen) + 1;
@@ -79,43 +108,37 @@ export default function App() {
   const allCues = [...sensoryCues, ...tasteCues];
   const ratedCues = allCues.filter(item => state.ratings[item.id] !== undefined);
   const isRecipe = state.screen === 'recipe';
-  const isAccountPage = state.screen === 'settings' || state.screen === 'loved-food';
+  const isAccountPage = ['settings', 'loved-food', 'profile', 'stats'].includes(state.screen);
   const showBack = state.screen !== 'home' && state.history.length > 0;
 
-  useEffect(() => {
-    const previous = new Set(previousSelections.current.map(record => record.id));
-    for (const record of state.selections) {
-      if (!previous.has(record.id) && !saveSelection(record)) memoryOnlyIds.current.add(record.id);
-    }
-    previousSelections.current = state.selections;
-  }, [state.selections]);
-
-  useEffect(() => {
-    function removeFromOtherTab(event: StorageEvent) {
-      if (event.newValue === null && event.key?.startsWith(SELECTION_HISTORY_PREFIX)
-        && event.storageArea === window.localStorage) {
-        dispatch({ type: 'REMOVE_SELECTION', id: event.key.slice(SELECTION_HISTORY_PREFIX.length) });
-      }
-    }
-    window.addEventListener('storage', removeFromOtherTab);
-    return () => window.removeEventListener('storage', removeFromOtherTab);
-  }, []);
-
-  function deleteSelection(id: string) {
-    if (!memoryOnlyIds.current.delete(id) && !deleteSavedSelection(id)) return false;
-    dispatch({ type: 'REMOVE_SELECTION', id });
-    return true;
+  function openSwaps(recipeId: string) {
+    dispatch({ type: 'OPEN_SWAPS', recipeId, now: Date.now() });
   }
 
-  useEffect(() => {
+  function spiceButton(recipeId: string) {
+    if (!premium || !getEligibleSwaps(recipeId, state.selections).length) return null;
+    return <button className="card-link spice-link" onClick={() => openSwaps(recipeId)}>
+      <Icon name="spark" size={16} />Spice it up
+    </button>;
+  }
+
+  const visibleRecipes = recipes.filter(item =>
+    (premium || !item.premiumDemoOnly) && (state.category === 'All' || item.category === state.category)
+    && item.name.toLowerCase().includes(state.search.trim().toLowerCase()));
+  const previousScreen = state.history.at(-1)?.screen;
+  const previewBack = previousScreen === 'recipe' ? 'Back to main recipe' : previousScreen === 'swaps' ? 'Back to swaps' : 'Back to recipe hub';
+
+  useLayoutEffect(() => {
     const pageTitles: Partial<Record<typeof state.screen, string>> = {
       home: 'Good food. Zero judgment.', hub: 'JustCookIt!', settings: 'Settings', 'loved-food': 'Loved food',
+      profile: 'Your profile', stats: 'Your cooking stats', 'week-plan': 'Plan the week', swaps: 'Spice it up',
     };
     document.title = `${pageTitles[state.screen] ?? recipe?.name ?? 'Find your next good meal'} | WhatTheCook`;
-    if (isFirstRender.current) { isFirstRender.current = false; return; }
+    if (previousPage.current === state.screen) return;
+    previousPage.current = state.screen;
     heading.current?.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [state.screen, isRecipe ? recipeId : null]);
+    window.scrollTo({ top: returnScroll.current, behavior: 'instant' });
+  }, [state.screen]);
 
   const title = (text: ReactNode, className = '') => <h1 ref={heading} tabIndex={-1} className={className}>{text}</h1>;
   const intro = (label: string, text: ReactNode, description: string) => <div className={stage ? 'focus-intro stage-intro' : 'focus-intro'}>
@@ -144,21 +167,32 @@ export default function App() {
     </header>
 
     <main id="main" className="main-content">
-      {state.screen === 'settings' && <SettingsPage headingRef={heading} onOpenGallery={() => dispatch({ type: 'OPEN_LOVED_FOOD' })} />}
-      {state.screen === 'loved-food' && <LovedFoodPage headingRef={heading} selections={state.selections} onDelete={deleteSelection} />}
+      {state.screen === 'settings' && <SettingsPage headingRef={heading} tier={state.tier} onSwitchAccount={tier => {
+        scrollByDepth.current = [];
+        returnScroll.current = 0;
+        switchAccount(tier);
+      }}
+        onOpenProfile={() => dispatch({ type: 'OPEN_PROFILE' })} onOpenGallery={() => dispatch({ type: 'OPEN_LOVED_FOOD' })} />}
+      {state.screen === 'profile' && <ProfilePage headingRef={heading} tier={state.tier} onOpenStats={() => dispatch({ type: 'OPEN_STATS' })} />}
+      {state.screen === 'stats' && <CookingStatsPage headingRef={heading} selections={state.selections} />}
+      {state.screen === 'week-plan' && <WeeklyPlanPage headingRef={heading} selections={state.selections} />}
+      {state.screen === 'loved-food' && <LovedFoodPage headingRef={heading} selections={state.selections} onDelete={deleteSelection} onOpenSwaps={premium ? openSwaps : undefined} />}
       {state.screen === 'home' && <section className="home-layout">
         <div className="home-intro"><div className="eyebrow"><span className="little-spark" aria-hidden="true">✳</span>LESS DECIDING. MORE DELICIOUS.</div>
           {title(<>Hungry.<br />Not inspired<span className="yellow-text">?</span></>)}
-          <p className="intro-copy">A little help choosing,<br className="desktop-break" /> or straight to the recipes?</p>
+          <p className="intro-copy">{premium ? 'Find tonight’s dish, browse recipes, or plan your week.' : <>A little help choosing,<br className="desktop-break" /> or straight to the recipes?</>}</p>
         </div>
         <div className="home-art"><HeroArt /></div>
-        <div className="home-routes">
+        <div className={premium ? 'home-routes premium-routes' : 'home-routes'}>
           <button className="route-card route-discovery" onClick={() => dispatch({ type: 'START_DISCOVERY' })}>
             <span className="route-illustration"><Icon name="shuffle" size={38} /></span><span className="route-copy"><strong>WhatTheCook?</strong><span>Help me find what I feel like.</span></span><Icon name="arrow-right" size={28} />
           </button>
           <button className="route-card route-manual" onClick={() => dispatch({ type: 'OPEN_HUB' })}>
             <span className="route-illustration"><Icon name="book" size={38} /></span><span className="route-copy"><strong>JustCookIt!</strong><span>I'll pick from the recipe hub.</span></span><Icon name="arrow-right" size={28} />
           </button>
+          {premium && <button className="route-card route-plan" onClick={() => dispatch({ type: 'OPEN_WEEK_PLAN' })}>
+            <span className="route-illustration"><Icon name="calendar" size={38} /></span><span className="route-copy"><strong>Plan the week</strong><span>Seven days of meal ideas.</span></span><Icon name="arrow-right" size={28} />
+          </button>}
         </div>
         <p className="home-signoff">Good food. Zero judgment.<span aria-hidden="true">✦</span></p>
       </section>}
@@ -167,10 +201,12 @@ export default function App() {
         {state.screen === 'initial' ? intro('STAGE 1 OF 4 · FIRST PICKS', <>Your next<br />strong contender.</>, 'A few ideas to get you started.')
           : state.screen === 'refined' ? intro('STAGE 4 OF 4 · REFINED PICKS', <>More your<br />kind of thing.</>, "A little closer to what you're craving.")
           : singleChoice ? intro('HELP ME CHOOSE', <>One good<br />call.</>, "Here's our pick for you.")
-          : intro(recoveryOptions.find(option => option.route === state.recoveryRoute)!.title.toUpperCase(), state.recoveryRoute === 'easier' ? <>Less fuss.<br />Still delicious.</> : state.recoveryRoute === 'familiar' ? <>A little<br />familiar comfort.</> : <>A fresh<br />direction.</>, 'One more little helping of ideas.')}
+          : intro(recoveryOptions.find(option => option.route === state.recoveryRoute)!.title.toUpperCase(), state.recoveryRoute === 'easier' ? <>Less fuss.<br />Still delicious.</> : state.recoveryRoute === 'familiar' ? <>A little<br />familiar comfort.</> : state.recoveryRoute === 'cheaper' ? <>Big flavour.<br />Small spend.</> : <>A fresh<br />direction.</>, 'One more little helping of ideas.')}
         <div className="focus-body">
-          <SwipeCard key={state.screen} cards={dishBatch(state).map(id => ({
-            key: id, content: <DishContent recipe={recipeById(id)} simplePrep={state.screen === 'initial' || singleChoice} refined={state.screen === 'refined'} />,
+          <SwipeCard key={state.screen} cards={dishBatch(state).map((id, index) => ({
+            key: id, content: <DishContent recipe={recipeById(id)} simplePrep={state.screen === 'initial' || singleChoice} refined={state.screen === 'refined'}
+              premium={premium} balancing={premium && state.screen === 'initial' && index === 0} expanded={state.balanceExpanded}
+              onDiscoverMore={() => dispatch({ type: 'DISCOVER_MORE' })} spiceButton={spiceButton(id)} />,
           }))} index={currentIndex} single={singleChoice} onNext={next} onPrevious={previous} canPrevious={currentIndex > 0} />
           <div className={`action-row ${state.screen !== 'assisted' ? 'action-row-primary' : ''} ${singleChoice ? 'single-actions' : ''}`}>
             {state.screen === 'assisted' && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
@@ -198,7 +234,7 @@ export default function App() {
 
       {state.screen === 'recovery' && <section className="focus-layout recovery-layout">
         <div className="recovery-heading">{intro("LET'S FIND YOUR WAY IN", <>What would<br />help?</>, 'No wrong answers. We can try another angle.')}<Mascot pose="thinking" className="recovery-mascot" /></div>
-        <div className="recovery-options">{recoveryOptions.map(option => <button key={option.route} className={`recovery-option ${option.route === 'choose' ? 'featured' : ''}`} onClick={() => option.route === 'manual' ? dispatch({ type: 'OPEN_HUB' }) : dispatch({ type: 'CHOOSE_RECOVERY', route: option.route })}>
+        <div className="recovery-options">{recoveryOptions.filter(option => premium || option.route !== 'cheaper').map(option => <button key={option.route} className={`recovery-option ${option.route === 'choose' ? 'featured' : ''}`} onClick={() => option.route === 'manual' ? dispatch({ type: 'OPEN_HUB' }) : dispatch({ type: 'CHOOSE_RECOVERY', route: option.route })}>
           <span className="recovery-icon"><Icon name={option.icon} size={32} /></span><span><strong>{option.title}</strong><small>{option.description}</small></span><Icon name="arrow-right" size={23} />
         </button>)}</div>
       </section>}
@@ -213,26 +249,55 @@ export default function App() {
           <div className="category-filters" aria-label="Recipe categories">{['All', 'Pasta', 'Rice', 'Soups', 'Sides'].map(category => <button key={category} aria-pressed={state.category === category} onClick={() => dispatch({ type: 'SET_CATEGORY', value: category })}>{category}</button>)}</div>
         </div>
         <h2 className="section-title">{state.search.trim() ? 'Search results' : state.category === 'All' ? 'All recipes' : state.category}</h2>
-        <div className="recipe-grid">{recipes.filter(item => (state.category === 'All' || item.category === state.category) && item.name.toLowerCase().includes(state.search.trim().toLowerCase())).map(item => <button className="hub-card" key={item.id} onClick={() => dispatch({ type: 'OPEN_PREVIEW', recipeId: item.id })} aria-label={`Preview ${item.name}`}>
-          <div className="hub-card-photo"><Photo kind={item.photo} /></div><div className="hub-card-copy"><h3>{item.name}</h3><span className="hub-time"><Icon name="clock" size={16} />{item.minutes} min</span><span className="preview-action">Preview<Icon name="arrow-right" size={21} /></span></div>
-        </button>)}</div>
-        {!recipes.some(item => (state.category === 'All' || item.category === state.category) && item.name.toLowerCase().includes(state.search.trim().toLowerCase())) && <div className="empty-state"><Icon name="search" size={38} /><h2>Nothing in this corner.</h2><p>Try another dish name or browse all recipes.</p><Button onClick={() => { dispatch({ type: 'SET_SEARCH', value: '' }); dispatch({ type: 'SET_CATEGORY', value: 'All' }); }}>Show all recipes</Button></div>}
+        <div className="recipe-grid">{visibleRecipes.map(item => <article className="hub-card" key={item.id}>
+          <div className="hub-card-photo"><Photo kind={item.photo} /></div><div className="hub-card-copy">
+            <div className="priced-title"><h3>{item.name}</h3>{premium && <RecipePrice recipe={item} />}</div>
+            <span className="hub-time"><Icon name="clock" size={16} />{item.minutes} min{premium && ` · ${item.servings} servings`}</span>
+            <button className="preview-action" onClick={() => dispatch({ type: 'OPEN_PREVIEW', recipeId: item.id })} aria-label={`Preview ${item.name}`}>Preview<Icon name="arrow-right" size={21} /></button>
+            {spiceButton(item.id)}
+          </div>
+        </article>)}</div>
+        {visibleRecipes.length === 0 && <div className="empty-state"><Icon name="search" size={38} /><h2>Nothing in this corner.</h2><p>Try another dish name or browse all recipes.</p><Button onClick={() => { dispatch({ type: 'SET_SEARCH', value: '' }); dispatch({ type: 'SET_CATEGORY', value: 'All' }); }}>Show all recipes</Button></div>}
+      </section>}
+
+      {state.screen === 'swaps' && recipe && <section className="focus-layout swap-layout">
+        <div>{intro('INGREDIENT SWAPS', 'Spice it up', `Fancy a twist on ${recipe.name}? Pick a swap to preview the recipe.`)}</div>
+        <div className="swap-list">{getDemoSwaps(recipe.id).map(swap => {
+          const variation = recipeById(swap.recipeId);
+          return <button key={variation.id} className="swap-option" onClick={() => dispatch({ type: 'OPEN_VARIATION', recipeId: variation.id })}>
+            <span className="swap-photo"><Photo kind={variation.photo} /></span>
+            <span className="swap-details"><span className="swap-ingredient">{swap.ingredient}</span>
+              <strong>{variation.name}</strong><RecipePrice recipe={variation} /><span>{variation.servings} servings · {variation.minutes} min</span>
+            </span><Icon name="arrow-right" size={21} />
+          </button>;
+        })}</div>
       </section>}
 
       {state.screen === 'preview' && recipe && <section className="preview-layout">
-        <div className="preview-intro"><button className="text-link back-link" onClick={() => dispatch({ type: 'BACK' })}><Icon name="arrow-left" size={18} />Back to recipe hub</button><div className="eyebrow">RECIPE PREVIEW</div>{title(recipe.name)}<RecipeFacts recipe={recipe} /><p className="intro-copy">{recipe.description}</p></div>
+        <div className="preview-intro"><button className="text-link back-link" onClick={() => dispatch({ type: 'BACK' })}><Icon name="arrow-left" size={18} />{previewBack}</button><div className="eyebrow">RECIPE PREVIEW</div><div className="priced-title">{title(recipe.name)}{premium && <RecipePrice recipe={recipe} />}</div><RecipeFacts recipe={recipe} /><p className="intro-copy">{recipe.description}</p>{spiceButton(recipe.id)}</div>
         <div className="preview-visual"><Photo kind={recipe.photo} /><span className="sticker">{recipe.minutes} MIN</span><Mascot className="card-mascot" /></div>
-        <div className="preview-details"><section><h2><Icon name="chef" />What you'll need</h2><div className="ingredient-preview">{recipe.ingredients.map(ingredient => <span className="tag" key={ingredient}>{ingredient}</span>)}</div></section><section><h2><Icon name="spark" />The idea</h2><p>{recipe.method[0]} {recipe.method.at(-1)}</p></section><div className="action-row"><Button secondary onClick={() => dispatch({ type: 'BACK' })}>Back to recipe hub</Button><Button icon="check" onClick={commit}>Let's cook it</Button></div></div>
+        <div className="preview-details"><section><h2><Icon name="chef" />What you'll need</h2><div className="ingredient-preview">{recipe.ingredients.map(ingredient => <span className="tag" key={ingredient}>{ingredient}</span>)}</div></section><section><h2><Icon name="spark" />The idea</h2><p>{recipe.method[0]} {recipe.method.at(-1)}</p></section><div className="action-row"><Button secondary onClick={() => dispatch({ type: 'BACK' })}>{previewBack}</Button><Button icon="check" onClick={commit}>Let's cook it</Button></div></div>
       </section>}
 
       {isRecipe && recipe && <section className="full-recipe" key={recipe.id}>
-        {state.recipePath.length > 1 && <button className="text-link back-link" onClick={() => dispatch({ type: 'BACK_TO_MAIN' })}><Icon name="arrow-left" size={18} />Back to {recipeById(state.recipePath[0]).name}</button>}
-        <div className="recipe-heading"><span className="choice-badge"><Icon name="check" size={17} />GOOD CHOICE</span>{title(recipe.name)}<RecipeFacts recipe={recipe} /></div>
+        <div className="recipe-heading"><span className="choice-badge"><Icon name="check" size={17} />GOOD CHOICE</span><div className="priced-title">{title(recipe.name)}{premium && <RecipePrice recipe={recipe} />}</div><RecipeFacts recipe={recipe} /></div>
         <div className="recipe-banner"><Photo kind={recipe.photo} /><Mascot className="card-mascot" /></div>
         <div className="recipe-sections"><section className="recipe-panel ingredients-panel"><h2>Ingredients</h2><ul>{recipe.ingredients.map(ingredient => <li key={ingredient}><span className="ingredient-dot" />{ingredient}</li>)}</ul></section>
           <section className="recipe-panel method-panel"><h2>Method</h2><ol>{recipe.method.map((step, index) => <li key={step}><span>{index + 1}</span><p>{step}</p></li>)}</ol></section>
           <section className="recipe-panel nutrition-panel"><div><h2>Nutrition</h2><p className="muted">Illustrative values · per serving</p></div><dl className="nutrition-grid"><div><dt>Energy</dt><dd>{recipe.nutrition.kcal}<small>kcal</small></dd></div><div><dt>Protein</dt><dd>{recipe.nutrition.protein}<small>g</small></dd></div><div><dt>Carbs</dt><dd>{recipe.nutrition.carbs}<small>g</small></dd></div><div><dt>Fat</dt><dd>{recipe.nutrition.fat}<small>g</small></dd></div></dl></section>
-          {recipe.sideId && <section className="recipe-panel pairing-panel"><div className="section-heading"><h2>Fancy a side?</h2><span className="optional-tag">Optional</span></div><div className="side-recommendation"><div className="side-photo"><Photo kind={recipeById(recipe.sideId).photo} /></div><div><h3>{recipeById(recipe.sideId).name}</h3><span className="hub-time"><Icon name="clock" size={16} />{recipeById(recipe.sideId).minutes} min</span><Button onClick={() => dispatch({ type: 'CHOOSE_SIDE', id: newSelectionId(), recipeId: recipe.sideId!, selectedAt: new Date().toISOString() })}>Choose this side</Button></div></div></section>}
+          {state.sideIds.length > 0 && <section className="recipe-panel pairing-panel"><div className="section-heading"><h2>Fancy a side?</h2><span className="optional-tag">Optional</span></div>
+            {state.sideIds.map(id => {
+              const side = recipeById(id);
+              return <div className="side-recommendation" key={id}>
+                <div className="side-photo"><Photo kind={side.photo} /></div>
+                <div className="side-details"><div className="priced-title"><h3>{side.name}</h3><RecipePrice recipe={side} /></div>
+                  <span className="hub-time"><Icon name="clock" size={16} />{side.minutes} min · {side.servings} servings</span>
+                  <button className="button button-secondary" aria-label={`Preview ${side.name}`} onClick={() => dispatch({ type: 'OPEN_SIDE_PREVIEW', recipeId: id })}>Preview side</button>
+                  {spiceButton(id)}
+                </div>
+              </div>;
+            })}
+          </section>}
         </div>
         <div className="recipe-finish"><Button onClick={() => { doneDialog.current?.showModal(); keepViewing.current?.focus(); }}>Done</Button><p>Finished choosing? Confirm your pick to head Home.</p></div>
         <dialog ref={doneDialog} className="done-dialog" aria-labelledby="done-dialog-title" aria-describedby="done-dialog-description">
