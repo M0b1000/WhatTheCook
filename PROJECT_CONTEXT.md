@@ -23,11 +23,11 @@ The shared recipe hub displays all recipes by category and allows the user to se
 
 ## Return navigation
 
-The dashboard also opens Settings. Users can see their account there and open **Loved food** to see their history of selected dishes. Each explicit main or side choice belongs in that history. The gallery displays only saved choices. Back from Loved food returns to Settings, and Back from Settings returns to the dashboard.
+The dashboard also opens Settings. Users can see their account there and open **Loved food** to see their history of selected dishes. Each dish the user selects with **“Let's cook it”** belongs in that history. The gallery displays only saved choices. Back from Loved food returns to Settings, and Back from Settings returns to the dashboard.
 
 Users can remove an individual choice from Loved food. Pressing and holding a saved card reveals its top-left delete button. Activating that button removes that occurrence from selection history. A repeat choice of the same dish has its own card.
 
-Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes all four assisted recovery directions, every apology state, the shared recipe hub, recipe previews, and full main- and side-recipe views.
+Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes all four assisted recovery directions, every apology state, the shared recipe hub, recipe previews, and the Full Recipe View.
 
 The shared hub must return to its entry point: Home for JustCookIt!, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done explicitly ends choosing and returns Home.
 
@@ -35,7 +35,7 @@ The shared hub must return to its entry point: Home for JustCookIt!, “What wou
 
 Use the current time, the user's usual meal type, usual meal amount, and available history to establish context automatically. The intent is to avoid repeatedly asking the user for information the assistant can infer from their profile and history. The precise inference rules and portion signals remain open; the Stage 1 fallback for limited history is defined below.
 
-When the user explicitly commits to a main dish or a recommended side, record the dish and selection time. The AI immediately treats that commitment as a positive preference signal and initiates a profile update in the background. This is an assumption of liking based on selection; it is not confirmation that the user cooked or consumed the dish. Do not label this history as verified consumption.
+When the user explicitly commits to a dish, record the dish and selection time. The AI immediately treats that commitment as a positive preference signal and initiates a profile update in the background. This is an assumption of liking based on selection; it is not confirmation that the user cooked or consumed the dish. Do not label this history as verified consumption.
 
 Keep frontend screens and user actions distinct from background context inference, ranking, and profile work. A profile update is not an extra screen or a prerequisite for displaying the recipe. Show the recipe immediately while the profile write proceeds asynchronously.
 
@@ -80,13 +80,11 @@ The apology page's Back action returns to the previous recovery dish at its curr
 
 Explicitly committing to a dish from discovery, assisted recovery, or the manual hub leads to the same Full Recipe View and triggers the background profile update described above. Inspecting a recipe preview in the manual hub is not a commitment.
 
-## Recipe and optional pairing scope
+## Full Recipe View and completion
 
 The **Full Recipe View** is sufficient for the current preparation experience. It contains the selected dish's ingredients, recipe steps, and nutrition information.
 
-The Full Recipe View also provides quick side-dish recommendations to pair with the chosen main dish. Selecting a side is optional. Explicitly choosing a suggested side commits to that side, opens its recipe, and triggers a positive profile update in the background. As with the main dish, this reflects a selection-based preference assumption, not confirmed cooking or consumption.
-
-An explicit **“Done”** button opens a confirmation dialog for the selected dish and explains that confirmation will return the user to the main dashboard. Confirming ends the choosing flow and returns Home; cancelling keeps the current recipe open. This applies to both main- and side-recipe views. Confirmation does not create another selection record: the dish was already selected through **“Let's cook it”** or the side-selection action. Do not automatically leave the recipe view when the user does not choose a side. “Done” means the user has finished choosing; it does not confirm that any dish was cooked or consumed.
+An explicit **“Done”** button opens a confirmation dialog for the selected dish and explains that confirmation will return the user to the main dashboard. **“Keep viewing recipe”** closes the dialog and keeps the recipe open. **“Confirm & go home”** ends the choosing flow and returns Home. The original **“Let's cook it”** action is the only selection recorded. Finishing the flow does not confirm that the user cooked or ate the dish.
 
 The current scope does not include a deeper guided cooking mode, timers, spoken steps, live cooking questions and answers, or a post-cook confirmation or rating flow. Do not add these because earlier concepts showed step-by-step cooking screens or a completion state.
 
@@ -96,7 +94,7 @@ The current scope does not include a deeper guided cooking mode, timers, spoken 
 - Use automatic context, visual cues, and preference feedback to reduce the effort of expressing what the user wants.
 - Keep discovery lightweight and give unsuccessful discovery a bounded, useful route into manual choice.
 - Balance exploration with personal relevance. Preserve the broader ingredient-aware ambition without making pantry entry a prerequisite for this flow.
-- Deliver a complete recipe promptly after selection, with optional pairings that do not obstruct the main result.
+- Deliver a complete recipe promptly after selection.
 - Distinguish inferred preferences, explicit ratings, and selection history from evidence of actual consumption.
 
 ## Userflow reference
