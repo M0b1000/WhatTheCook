@@ -21,7 +21,9 @@ test('Premium starts every discovery with a labelled sample card and expands it 
   await expect(page.locator('.card-back')).toHaveCount(3);
   await next.click();
   await expect(card.getByRole('heading')).toHaveText('Tomato & garlic pasta');
-  await card.getByRole('button', { name: 'Spice it up' }).click();
+  const spice = card.locator('.card-photo').getByRole('button', { name: 'Spice it up', exact: true });
+  await expect(spice).toBeInViewport({ ratio: 1 });
+  await spice.click();
   await page.getByRole('button', { name: /Swap basil for chilli flakes/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Chilli & tomato pasta');
   await expect(page.getByText('½ tsp chilli flakes', { exact: true })).toBeVisible();

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { recipes, recipeById, sensoryCues, tasteCues, type Cue, type Recipe } from './data';
-import { activeRecipeId, dishBatch, type FlowAction, type RecoveryRoute } from './flow';
+import { activeRecipeId, dishBatch, type FlowAction, type RecoveryRoute, type Screen } from './flow';
 import { HeroArt, Icon, Mascot, Photo, type IconName } from './components/Artwork';
 import { SwipeCard } from './components/SwipeCard';
 import { CookingStatsPage, LovedFoodPage, ProfilePage, SettingsPage } from './components/AccountPages';
@@ -45,13 +45,14 @@ function RecipePrice({ recipe }: { recipe: Recipe }) {
   return <span className="recipe-price" title="Estimated cost for the whole recipe">Est. {getDemoRecipeCost(recipe.id)} total</span>;
 }
 
-function DishContent({ recipe, simplePrep, refined, premium, balancing, expanded, onDiscoverMore, spiceButton }: {
-  recipe: Recipe; simplePrep: boolean; refined: boolean; premium: boolean; balancing: boolean;
+function DishContent({ recipe, simplePrep, screen, premium, balancing, expanded, onDiscoverMore, spiceButton }: {
+  recipe: Recipe; simplePrep: boolean; screen: Screen; premium: boolean; balancing: boolean;
   expanded: boolean; onDiscoverMore: () => void; spiceButton: ReactNode;
 }) {
   return <>
     <div className="card-photo"><Photo kind={recipe.photo} />
       <span className={balancing ? 'sticker sticker-lime' : 'sticker'}>{balancing ? 'Balance my week' : `${recipe.minutes} MIN`}</span>
+      {screen === 'initial' && spiceButton}
       <Mascot className="card-mascot" />
     </div>
     <div className="card-copy">
@@ -63,8 +64,8 @@ function DishContent({ recipe, simplePrep, refined, premium, balancing, expanded
           {expanded ? 'More veggie dishes added' : 'Discover more'}<Icon name={expanded ? 'check' : 'arrow-right'} size={16} />
         </button>
       </> : <p>{recipe.tagline}</p>}
-      {refined && <p className="refined-note"><Icon name="spark" size={16} />A fresh set to explore.</p>}
-      {spiceButton}
+      {screen === 'refined' && <p className="refined-note"><Icon name="spark" size={16} />A fresh set to explore.</p>}
+      {screen !== 'initial' && spiceButton}
     </div>
   </>;
 }
@@ -119,6 +120,7 @@ export default function App() {
     if (!premium || !getEligibleSwaps(recipeId, state.selections).length) return null;
     return <button className="card-link spice-link" onClick={() => openSwaps(recipeId)}>
       <Icon name="spark" size={16} />Spice it up
+      {state.screen === 'initial' && <Icon name="arrow-right" size={16} />}
     </button>;
   }
 
@@ -204,7 +206,7 @@ export default function App() {
           : intro(recoveryOptions.find(option => option.route === state.recoveryRoute)!.title.toUpperCase(), state.recoveryRoute === 'easier' ? <>Less fuss.<br />Still delicious.</> : state.recoveryRoute === 'familiar' ? <>A little<br />familiar comfort.</> : state.recoveryRoute === 'cheaper' ? <>Big flavour.<br />Small spend.</> : <>A fresh<br />direction.</>, 'One more little helping of ideas.')}
         <div className="focus-body">
           <SwipeCard key={state.screen} cards={dishBatch(state).map((id, index) => ({
-            key: id, content: <DishContent recipe={recipeById(id)} simplePrep={state.screen === 'initial' || singleChoice} refined={state.screen === 'refined'}
+            key: id, content: <DishContent recipe={recipeById(id)} simplePrep={state.screen === 'initial' || singleChoice} screen={state.screen}
               premium={premium} balancing={premium && state.screen === 'initial' && index === 0} expanded={state.balanceExpanded}
               onDiscoverMore={() => dispatch({ type: 'DISCOVER_MORE' })} spiceButton={spiceButton(id)} />,
           }))} index={currentIndex} single={singleChoice} onNext={next} onPrevious={previous} canPrevious={currentIndex > 0} />

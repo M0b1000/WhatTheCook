@@ -498,6 +498,18 @@ h3 { font-size: 22px; line-height: 1.2; }
 .card-link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
 .card-link:disabled { color: var(--muted); opacity: 1; font-size: 13px; }
 .spice-link { color: var(--yellow); }
+.card-photo > .spice-link {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px solid var(--yellow);
+  border-radius: 14px;
+  background: var(--canvas);
+  box-shadow: 0 2px 6px #0006;
+}
 .hub-card { position: relative; display: flex; flex-direction: column; }
 .hub-card-photo { flex-shrink: 0; }
 .hub-card-copy { flex: 1; display: flex; flex-direction: column; align-items: stretch; }
