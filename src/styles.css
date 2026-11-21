@@ -476,3 +476,66 @@ h3 { font-size: 22px; line-height: 1.2; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .playing-card.is-dragging { transform: none !important; }
 }
+
+/* Premium routes use the existing dashboard cards and recipe layouts. */
+.route-plan { background: #263128; border: 1.5px solid #96ab7c; }
+.route-plan .route-illustration { color: var(--lime); }
+@media (min-width: 761px) {
+  .premium-routes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .premium-routes .route-card { gap: 12px; min-width: 0; padding: 22px 16px; }
+  .premium-routes .route-illustration { width: 40px; height: 48px; }
+  .premium-routes .route-copy strong { font-size: clamp(22px, 2.2vw, 28px); }
+  .premium-routes .route-card > .icon { flex-shrink: 0; width: 19px; }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .premium-routes .route-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; }
+  .premium-routes .route-copy { grid-row: 2; grid-column: 1 / -1; }
+  .premium-routes .route-card > .icon { grid-area: 1 / 2; }
+}
+.priced-title { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.recipe-price { display: inline-block; color: var(--lime); font-size: 13px; line-height: 1.5; font-weight: 800; }
+.card-link { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 5px 0; margin-top: 6px; background: transparent; color: var(--lime); font-weight: 900; }
+.card-link:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 4px; }
+.card-link:disabled { color: var(--muted); opacity: 1; font-size: 13px; }
+.spice-link { color: var(--yellow); }
+.card-photo > .spice-link {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px solid var(--yellow);
+  border-radius: 14px;
+  background: var(--canvas);
+  box-shadow: 0 2px 6px #0006;
+}
+.hub-card { position: relative; display: flex; flex-direction: column; }
+.hub-card-photo { flex-shrink: 0; }
+.hub-card-copy { flex: 1; display: flex; flex-direction: column; align-items: stretch; }
+.hub-card .hub-time { flex: 1; align-items: end; flex-wrap: wrap; }
+.hub-card .preview-action { width: 100%; }
+.hub-card .preview-action::after { content: ''; position: absolute; inset: 0; }
+.hub-card:has(.preview-action:focus-visible) { outline: 3px solid var(--lime); outline-offset: 3px; }
+.hub-card .spice-link { position: relative; z-index: 1; align-self: start; font-size: 13px; }
+.side-recommendation + .side-recommendation { border-top: 1px solid #fff8e826; padding-top: 18px; }
+.side-details { min-width: 0; }
+.side-details .priced-title { grid-column: 1; }
+.swap-list { display: grid; gap: 16px; }
+.swap-option { display: grid; grid-template-columns: minmax(76px, 30%) 1fr auto; align-items: center; gap: 16px; padding: 14px; text-align: left; background: var(--surface); border: 1.5px solid #8e8d87; border-radius: 23px; }
+.swap-option:hover { border-color: var(--yellow); }
+.swap-photo { display: block; height: 100%; min-height: 115px; border-radius: 14px; overflow: hidden; }
+.swap-details { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+.swap-details strong { color: var(--cream); font-size: 23px; line-height: 1.15; }
+.swap-ingredient { font-weight: 800; color: var(--yellow); }
+@media (max-width: 760px) {
+  .swap-list { width: 100%; }
+  .swap-option { gap: 10px; }
+  .swap-details strong { font-size: 20px; }
+  .premium-routes .route-plan { min-height: 80px; }
+}
+@media (max-width: 360px) {
+  .hub-card .recipe-price { font-size: 11px; }
+  .swap-option { grid-template-columns: 60px minmax(0, 1fr) 18px; padding: 10px; }
+  .swap-photo { min-height: 90px; }
+}

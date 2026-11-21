@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { recipeById } from '../data';
-import type { SelectionRecord } from '../flow';
+import type { DemoTier, SelectionRecord } from '../flow';
+import { getEligibleSwaps } from '../premium';
+import { getDemoVarietyScore, getTopMeals } from '../cookingStats';
 import { Icon, Photo } from './Artwork';
 import tomatoPasta from '../assets/loved-food/tomato-pasta.jpg';
 import mushroomUdon from '../assets/loved-food/mushroom-udon.jpg';
@@ -19,19 +21,75 @@ const galleryPhotos: Record<string, string> = {
   'crunchy-cucumber': crunchyCucumber,
 };
 
-export function SettingsPage({ headingRef, onOpenGallery }: PageHeadingProps & { onOpenGallery: () => void }) {
+const accountNames = { free: 'Demo cook', premium: 'Premium demo cook' };
+
+export function SettingsPage({ headingRef, tier, onSwitchAccount, onOpenProfile, onOpenGallery }: PageHeadingProps & {
+  tier: DemoTier;
+  onSwitchAccount: (tier: DemoTier) => void;
+  onOpenProfile: () => void;
+  onOpenGallery: () => void;
+}) {
   return <section className="account-page settings-page">
     <h1 ref={headingRef} tabIndex={-1}>Settings</h1>
     <section className="account-details" aria-labelledby="account-heading">
       <h2 id="account-heading">Account</h2>
-      <dl>
-        <div><dt>Display name</dt><dd>Demo cook</dd></div>
-        <div><dt>Profile</dt><dd>Local demo profile</dd></div>
-      </dl>
+      <fieldset className="account-switch">
+        <legend>Switch demo account</legend>
+        <div className="account-options">
+          {(['free', 'premium'] as const).map(option => <label key={option}>
+            <input type="radio" name="demo-account" value={option} checked={tier === option}
+              onChange={() => onSwitchAccount(option)} />
+            <span>{option === 'free' ? 'Free' : 'Premium'}</span>
+            {tier === option && <Icon name="check" size={17} />}
+          </label>)}
+        </div>
+      </fieldset>
+      <button className="account-profile-link" aria-label="View profile" onClick={onOpenProfile}>
+        <span><strong>{accountNames[tier]}</strong><small>Local demo profile</small></span>
+        <Icon name="arrow-right" />
+      </button>
     </section>
     <button className="settings-gallery-link" onClick={onOpenGallery}>
       <span>Loved food</span><Icon name="arrow-right" size={24} />
     </button>
+  </section>;
+}
+
+export function ProfilePage({ headingRef, tier, onOpenStats }: PageHeadingProps & {
+  tier: DemoTier;
+  onOpenStats: () => void;
+}) {
+  return <section className="account-page settings-page">
+    <h1 ref={headingRef} tabIndex={-1}>Your profile</h1>
+    <section className="account-details" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">{accountNames[tier]}</h2>
+      <dl>
+        <div><dt>Account</dt><dd>{tier === 'premium' ? 'Premium' : 'Free'}</dd></div>
+        <div><dt>Profile</dt><dd>Local demo profile</dd></div>
+      </dl>
+    </section>
+    {tier === 'premium' && <button className="settings-gallery-link" onClick={onOpenStats}>
+      <span>Your cooking stats</span><Icon name="arrow-right" size={24} />
+    </button>}
+  </section>;
+}
+
+export function CookingStatsPage({ headingRef, selections }: PageHeadingProps & { selections: SelectionRecord[] }) {
+  const meals = getTopMeals(selections);
+  return <section className="account-page settings-page">
+    <h1 ref={headingRef} tabIndex={-1}>Your cooking stats</h1>
+    <p className="intro-copy">Every time you choose “Let’s cook it”, that dish gets a pick.</p>
+    <section className="account-details variety-score" aria-labelledby="variety-heading">
+      <div><h2 id="variety-heading">Variety score</h2><p>Fixed demo score for dishes and cuisines.</p></div>
+      <strong>{getDemoVarietyScore()}<span> / 100</span></strong>
+    </section>
+    <section className="account-details top-meals" aria-labelledby="top-meals-heading">
+      <h2 id="top-meals-heading">Top meals</h2>
+      {meals.length ? <ol>{meals.map(({ recipe, picks }) => <li key={recipe.id}>
+        <span className="top-meal-photo" aria-hidden="true"><Photo kind={recipe.photo} /></span>
+        <strong>{recipe.name}</strong><span className="top-meal-count">{picks} {picks === 1 ? 'pick' : 'picks'}</span>
+      </li>)}</ol> : <p>Choose a dish to see your first pick here.</p>}
+    </section>
   </section>;
 }
 
@@ -52,10 +110,11 @@ type SavedDishProps = {
   selected: boolean;
   onSelect: (id: string | null) => void;
   onDelete: (id: string) => boolean;
+  onOpenSwaps?: (recipeId: string) => void;
   headingRef: PageHeadingProps['headingRef'];
 };
 
-function SavedDishCard({ selection, selected, onSelect, onDelete, headingRef }: SavedDishProps) {
+function SavedDishCard({ selection, selected, onSelect, onDelete, headingRef, onOpenSwaps }: SavedDishProps) {
   const name = recipeById(selection.recipeId).name;
   const row = useRef<HTMLLIElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -135,26 +194,31 @@ function SavedDishCard({ selection, selected, onSelect, onDelete, headingRef }: 
     onBlur={event => {
       if (selected && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) onSelect(null);
     }}>
-    <DishContent recipeId={selection.recipeId} />
-    <button ref={trigger} type="button" className="saved-dish-trigger" aria-label={`Edit ${name}`} aria-expanded={selected}
-      onPointerDown={startHold}
-      onPointerMove={event => {
-        const start = press.current;
-        if (start?.pointerId === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancelHold();
-      }}
-      onPointerUp={cancelHold} onPointerCancel={cancelHold} onLostPointerCapture={cancelHold}
-      onContextMenu={event => event.preventDefault()}
-      onClick={event => {
-        // Native keyboard and assistive activations produce clicks with no pointer click count.
-        if (event.detail !== 0) return;
-        if (selected) {
-          removeButton.current?.focus({ preventScroll: true });
-          return;
-        }
-        setDeleteFailed(false);
-        keyboardEdit.current = true;
-        onSelect(selection.id);
-      }} />
+    <div className="saved-dish-face">
+      <DishContent recipeId={selection.recipeId} />
+      <button ref={trigger} type="button" className="saved-dish-trigger" aria-label={`Edit ${name}`} aria-expanded={selected}
+        onPointerDown={startHold}
+        onPointerMove={event => {
+          const start = press.current;
+          if (start?.pointerId === event.pointerId && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 10) cancelHold();
+        }}
+        onPointerUp={cancelHold} onPointerCancel={cancelHold} onLostPointerCapture={cancelHold}
+        onContextMenu={event => event.preventDefault()}
+        onClick={event => {
+          // Native keyboard and assistive activations produce clicks with no pointer click count.
+          if (event.detail !== 0) return;
+          if (selected) {
+            removeButton.current?.focus({ preventScroll: true });
+            return;
+          }
+          setDeleteFailed(false);
+          keyboardEdit.current = true;
+          onSelect(selection.id);
+        }} />
+    </div>
+    {onOpenSwaps && <button className="saved-dish-swap text-link" onClick={() => onOpenSwaps(selection.recipeId)}>
+      <Icon name="shuffle" size={16} />Spice it up
+    </button>}
     {selected && <button ref={removeButton} type="button" className="saved-dish-delete" aria-label={`Delete ${name}`}
       onKeyDown={event => { if (event.repeat && event.key === 'Enter') event.preventDefault(); }}
       onClick={deleteChoice}>
@@ -164,9 +228,10 @@ function SavedDishCard({ selection, selected, onSelect, onDelete, headingRef }: 
   </li>;
 }
 
-export function LovedFoodPage({ headingRef, selections, onDelete }: PageHeadingProps & {
+export function LovedFoodPage({ headingRef, selections, onDelete, onOpenSwaps }: PageHeadingProps & {
   selections: SelectionRecord[];
   onDelete: (id: string) => boolean;
+  onOpenSwaps?: (recipeId: string) => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   return <section className="account-page loved-food-page">
@@ -177,7 +242,8 @@ export function LovedFoodPage({ headingRef, selections, onDelete }: PageHeadingP
       <ul className="loved-food-grid" aria-label="Loved dishes">
         {[...selections].reverse().map(selection =>
           <SavedDishCard key={selection.id} selection={selection} selected={selectedId === selection.id}
-            onSelect={setSelectedId} onDelete={onDelete} headingRef={headingRef} />
+            onSelect={setSelectedId} onDelete={onDelete} headingRef={headingRef}
+            onOpenSwaps={onOpenSwaps && getEligibleSwaps(selection.recipeId, selections).length ? onOpenSwaps : undefined} />
         )}
       </ul>
     </section> : <p className="empty-state">Choose a dish to cook and it will appear here.</p>}

@@ -1,8 +1,12 @@
 import { DEMO_BATCHES } from './data';
+import { getDemoBalanceSuggestion, getDemoCheaperBatch, getDemoSideIds, getDemoSwaps, getEligibleSwaps } from './premium';
 
 export type Screen =
   | 'home'
   | 'settings'
+  | 'profile'
+  | 'stats'
+  | 'week-plan'
   | 'loved-food'
   | 'initial'
   | 'senses'
@@ -12,17 +16,20 @@ export type Screen =
   | 'assisted'
   | 'exhausted'
   | 'hub'
+  | 'swaps'
   | 'preview'
   | 'recipe';
 
-export type RecoveryRoute = 'different' | 'easier' | 'familiar' | 'choose';
-export type SelectionSource = 'discovery' | 'recovery' | 'hub' | 'side';
+export type DemoTier = 'free' | 'premium';
+export type RecoveryRoute = 'different' | 'easier' | 'familiar' | 'choose' | 'cheaper';
+export type SelectionSource = 'discovery' | 'recovery' | 'hub' | 'side' | 'loved-food';
 
 export interface SelectionRecord {
   id: string;
   recipeId: string;
   selectedAt: string;
   source: SelectionSource;
+  mainRecipeId?: string;
 }
 
 interface PageState {
@@ -30,7 +37,10 @@ interface PageState {
   indexes: Record<'initial' | 'senses' | 'tastes' | 'refined' | 'assisted', number>;
   recoveryRoute: RecoveryRoute | null;
   recipePath: string[];
+  sideIds: string[];
   previewId: string | null;
+  previewSource: SelectionSource;
+  balanceExpanded: boolean;
   search: string;
   category: string;
   tasteCategory: string;
@@ -41,6 +51,7 @@ export interface NavigationEntry extends PageState {
 }
 
 export interface FlowState extends PageState {
+  tier: DemoTier;
   history: NavigationEntry[];
   ratings: Record<string, number>;
   skippedRecipeIds: string[];
@@ -50,6 +61,11 @@ export interface FlowState extends PageState {
 export type FlowAction =
   | { type: 'START_DISCOVERY' }
   | { type: 'OPEN_SETTINGS' }
+  | { type: 'SWITCH_ACCOUNT'; tier: DemoTier; selections: SelectionRecord[] }
+  | { type: 'OPEN_PROFILE' }
+  | { type: 'OPEN_STATS' }
+  | { type: 'OPEN_WEEK_PLAN' }
+  | { type: 'DISCOVER_MORE' }
   | { type: 'OPEN_LOVED_FOOD' }
   | { type: 'OPEN_HUB' }
   | { type: 'GO_HOME' }
@@ -62,10 +78,11 @@ export type FlowAction =
   | { type: 'OPEN_RECOVERY' }
   | { type: 'CHOOSE_RECOVERY'; route: RecoveryRoute }
   | { type: 'OPEN_PREVIEW'; recipeId: string }
+  | { type: 'OPEN_SWAPS'; recipeId: string; now: number }
+  | { type: 'OPEN_VARIATION'; recipeId: string }
+  | { type: 'OPEN_SIDE_PREVIEW'; recipeId: string }
   | { type: 'COMMIT'; id: string; selectedAt: string }
-  | { type: 'CHOOSE_SIDE'; id: string; recipeId: string; selectedAt: string }
   | { type: 'REMOVE_SELECTION'; id: string }
-  | { type: 'BACK_TO_MAIN' }
   | { type: 'BACK' }
   | { type: 'DONE' }
   | { type: 'SET_SEARCH'; value: string }
@@ -73,6 +90,7 @@ export type FlowAction =
   | { type: 'SET_TASTE_CATEGORY'; value: string };
 
 export const initialState: FlowState = {
+  tier: 'free',
   screen: 'home',
   history: [],
   indexes: { initial: 0, senses: 0, tastes: 0, refined: 0, assisted: 0 },
@@ -81,7 +99,10 @@ export const initialState: FlowState = {
   recoveryRoute: null,
   selections: [],
   recipePath: [],
+  sideIds: [],
   previewId: null,
+  previewSource: 'hub',
+  balanceExpanded: false,
   search: '',
   category: 'All',
   tasteCategory: 'Cuisine',
@@ -93,7 +114,10 @@ function pageState(state: FlowState): PageState {
     indexes: state.indexes,
     recoveryRoute: state.recoveryRoute,
     recipePath: state.recipePath,
+    sideIds: state.sideIds,
     previewId: state.previewId,
+    previewSource: state.previewSource,
+    balanceExpanded: state.balanceExpanded,
     search: state.search,
     category: state.category,
     tasteCategory: state.tasteCategory,
@@ -121,16 +145,22 @@ function goBack(state: FlowState): FlowState {
 }
 
 export function dishBatch(state: FlowState): readonly string[] {
+  if (state.screen === 'initial' && state.tier === 'premium') {
+    const balance = getDemoBalanceSuggestion();
+    const extra = state.balanceExpanded ? balance.moreRecipeIds : [];
+    return [balance.recipeId, ...extra, ...DEMO_BATCHES.initial];
+  }
   if (state.screen === 'initial') return DEMO_BATCHES.initial;
   if (state.screen === 'refined') return DEMO_BATCHES.refined;
   if (state.screen === 'assisted' && state.recoveryRoute) {
+    if (state.recoveryRoute === 'cheaper') return getDemoCheaperBatch();
     return DEMO_BATCHES[state.recoveryRoute];
   }
   return [];
 }
 
 export function activeRecipeId(state: FlowState): string | null {
-  if (state.screen === 'preview') return state.previewId;
+  if (state.screen === 'preview' || state.screen === 'swaps') return state.previewId;
   if (state.screen === 'recipe') return state.recipePath.at(-1) ?? null;
   if (state.screen === 'initial' || state.screen === 'refined' || state.screen === 'assisted') {
     return dishBatch(state)[state.indexes[state.screen]] ?? null;
@@ -161,9 +191,15 @@ function nextDish(state: FlowState): FlowState {
   });
 }
 
-function returnToMain(state: FlowState): FlowState {
-  if (state.screen !== 'recipe' || state.recipePath.length < 2) return state;
-  return goBack(state);
+function selectionSource(state: FlowState): SelectionSource | null {
+  if (state.screen === 'initial' || state.screen === 'refined') return 'discovery';
+  if (state.screen === 'assisted') return 'recovery';
+  if (state.screen === 'preview') return state.previewSource;
+  return null;
+}
+
+function offersSide(state: FlowState, recipeId: string): boolean {
+  return state.screen === 'recipe' && state.sideIds.includes(recipeId);
 }
 
 /** All recommendation batches are fixtures. This reducer makes no inference or network requests. */
@@ -171,6 +207,18 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
   switch (action.type) {
     case 'OPEN_SETTINGS':
       return state.screen === 'home' ? navigate(state, { screen: 'settings' }) : state;
+    case 'SWITCH_ACCOUNT':
+      if (state.screen !== 'settings' || state.tier === action.tier) return state;
+      return navigate({ ...initialState, tier: action.tier, selections: action.selections }, { screen: 'settings' });
+    case 'OPEN_PROFILE':
+      return state.screen === 'settings' ? navigate(state, { screen: 'profile' }) : state;
+    case 'OPEN_STATS':
+      return state.tier === 'premium' && state.screen === 'profile' ? navigate(state, { screen: 'stats' }) : state;
+    case 'OPEN_WEEK_PLAN':
+      return state.tier === 'premium' && state.screen === 'home' ? navigate(state, { screen: 'week-plan' }) : state;
+    case 'DISCOVER_MORE':
+      if (state.tier !== 'premium' || state.screen !== 'initial' || state.indexes.initial !== 0 || state.balanceExpanded) return state;
+      return { ...state, balanceExpanded: true };
     case 'OPEN_LOVED_FOOD':
       return state.screen === 'settings' ? navigate(state, { screen: 'loved-food' }) : state;
     case 'START_DISCOVERY':
@@ -215,6 +263,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return navigate(state, { screen: 'recovery' });
     case 'CHOOSE_RECOVERY':
       if (state.screen !== 'recovery' || state.recoveryRoute) return state;
+      if (action.route === 'cheaper' && state.tier !== 'premium') return state;
       return navigate(state, {
         screen: 'assisted',
         recoveryRoute: action.route,
@@ -222,32 +271,42 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       });
     case 'OPEN_PREVIEW':
       if (state.screen !== 'hub') return state;
+      return navigate(state, { screen: 'preview', previewId: action.recipeId, previewSource: 'hub', recipePath: [] });
+    case 'OPEN_SIDE_PREVIEW':
+      if (!offersSide(state, action.recipeId)) return state;
+      return navigate(state, { screen: 'preview', previewId: action.recipeId, previewSource: 'side' });
+    case 'OPEN_SWAPS': {
+      if (state.tier !== 'premium' || !getEligibleSwaps(action.recipeId, state.selections, action.now).length) return state;
+      let source = selectionSource(state);
+      if (state.screen === 'hub') source = 'hub';
+      else if (state.screen === 'loved-food') source = 'loved-food';
+      else if (offersSide(state, action.recipeId)) source = 'side';
+      else if (activeRecipeId(state) !== action.recipeId) return state;
+      if (!source) return state;
+      return navigate(state, { screen: 'swaps', previewId: action.recipeId, previewSource: source });
+    }
+    case 'OPEN_VARIATION':
+      if (state.screen !== 'swaps' || !state.previewId || !getDemoSwaps(state.previewId).some(swap => swap.recipeId === action.recipeId)) return state;
       return navigate(state, { screen: 'preview', previewId: action.recipeId });
     case 'COMMIT': {
-      const source: SelectionSource | null = state.screen === 'initial' || state.screen === 'refined'
-        ? 'discovery'
-        : state.screen === 'assisted' ? 'recovery' : state.screen === 'preview' ? 'hub' : null;
+      const source = selectionSource(state);
       const recipeId = activeRecipeId(state);
       if (!source || !recipeId) return state;
+      const selection: SelectionRecord = { id: action.id, recipeId, selectedAt: action.selectedAt, source };
+      const recipePath = source === 'side' ? [state.recipePath[0], recipeId] : [recipeId];
+      if (source === 'side') selection.mainRecipeId = state.recipePath[0];
+      const sideIds = state.tier === 'premium' && source !== 'side' ? getDemoSideIds(recipeId, state.selections) : [];
       return {
-        ...navigate(state, { screen: 'recipe', recipePath: [recipeId] }),
-        selections: [...state.selections, { id: action.id, recipeId, selectedAt: action.selectedAt, source }],
+        ...navigate(state, { screen: 'recipe', recipePath, sideIds }),
+        selections: [...state.selections, selection],
       };
     }
-    case 'CHOOSE_SIDE':
-      if (state.screen !== 'recipe' || !state.recipePath.length || state.recipePath.includes(action.recipeId)) return state;
-      return {
-        ...navigate(state, { recipePath: [state.recipePath[0], action.recipeId] }),
-        selections: [...state.selections, { id: action.id, recipeId: action.recipeId, selectedAt: action.selectedAt, source: 'side' }],
-      };
     case 'REMOVE_SELECTION':
       return { ...state, selections: state.selections.filter(record => record.id !== action.id) };
-    case 'BACK_TO_MAIN':
-      return returnToMain(state);
     case 'BACK':
       return goBack(state);
     case 'DONE':
-      return state.screen === 'recipe' ? { ...initialState, selections: state.selections } : state;
+      return state.screen === 'recipe' ? { ...initialState, tier: state.tier, selections: state.selections } : state;
     case 'SET_SEARCH':
       return { ...state, search: action.value };
     case 'SET_CATEGORY':

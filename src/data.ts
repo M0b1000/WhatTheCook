@@ -5,6 +5,8 @@ export type Recipe = {
   cuisine: string;
   minutes: number;
   servings: number;
+  estimatedPence: number;
+  premiumDemoOnly?: boolean;
   description: string;
   tagline: string;
   ingredients: string[];
@@ -24,6 +26,7 @@ export const recipes: Recipe[] = [
     cuisine: 'Italian-inspired',
     minutes: 20,
     servings: 2,
+    estimatedPence: 235,
     description: 'A simple tomato sauce, plenty of garlic, and a bowl of comfort.',
     tagline: 'Big comfort. Very little fuss.',
     ingredients: [
@@ -50,6 +53,7 @@ export const recipes: Recipe[] = [
     cuisine: 'Japanese-inspired',
     minutes: 25,
     servings: 2,
+    estimatedPence: 560,
     description: 'Thick noodles, golden mushrooms and tofu in a deeply savoury miso broth.',
     tagline: 'Chewy noodles. Savoury broth.',
     ingredients: [
@@ -77,6 +81,7 @@ export const recipes: Recipe[] = [
     cuisine: 'Comfort food',
     minutes: 25,
     servings: 2,
+    estimatedPence: 295,
     description: 'Golden mushrooms and buttery garlic folded through fluffy rice.',
     tagline: 'Warm, savoury, and easy to love.',
     ingredients: [
@@ -104,6 +109,7 @@ export const recipes: Recipe[] = [
     cuisine: 'Fresh & simple',
     minutes: 10,
     servings: 2,
+    estimatedPence: 105,
     description: 'Cool cucumber with a bright, tangy dressing and plenty of crunch.',
     tagline: 'A little fresh on the side.',
     ingredients: [
@@ -129,6 +135,7 @@ export const recipes: Recipe[] = [
     cuisine: 'Asian-inspired',
     minutes: 25,
     servings: 2,
+    estimatedPence: 485,
     description: 'Crisp tofu with a glossy soy glaze, served over warm rice.',
     tagline: 'Crisp edges. Soft middle.',
     ingredients: [
@@ -157,6 +164,7 @@ export const recipes: Recipe[] = [
     cuisine: 'Mediterranean-inspired',
     minutes: 20,
     servings: 2,
+    estimatedPence: 315,
     description: 'Fluffy rice, golden mushrooms and a generous squeeze of lemon. Bright without trying too hard.',
     tagline: 'A sunny little change of pace.',
     ingredients: [
@@ -183,6 +191,7 @@ export const recipes: Recipe[] = [
     cuisine: 'Comfort food',
     minutes: 15,
     servings: 2,
+    estimatedPence: 190,
     description: 'Bouncy noodles coated in garlic butter with a savoury splash of soy.',
     tagline: 'Low effort. High comfort.',
     ingredients: [
@@ -209,6 +218,7 @@ export const recipes: Recipe[] = [
     cuisine: 'Asian-inspired',
     minutes: 10,
     servings: 2,
+    estimatedPence: 125,
     description: 'Fresh cucumber with toasted sesame and a gently tangy dressing.',
     tagline: 'Cool, crisp, and a bit nutty.',
     ingredients: [
@@ -226,6 +236,68 @@ export const recipes: Recipe[] = [
     ],
     nutrition: { kcal: 60, protein: 2, carbs: 5, fat: 4 },
     photo: 'cucumber',
+  },
+  {
+    id: 'chilli-tomato-pasta',
+    name: 'Chilli & tomato pasta',
+    category: 'Pasta',
+    cuisine: 'Italian-inspired',
+    minutes: 20,
+    servings: 2,
+    estimatedPence: 215,
+    premiumDemoOnly: true,
+    description: 'Swap the fresh basil for chilli flakes to give the tomato and garlic sauce a gentle kick.',
+    tagline: 'Same twirl. A little more heat.',
+    ingredients: ['200 g pasta', '400 g chopped tomatoes', '2 garlic cloves, sliced', '½ tsp chilli flakes', '1 tbsp olive oil', 'Salt and pepper'],
+    method: [
+      'Cook the pasta following the packet instructions. Reserve a little cooking water before draining.',
+      'Warm the garlic and chilli flakes in olive oil. Add the tomatoes and simmer for 10 minutes.',
+      'Toss the pasta through the sauce, loosen with the reserved water, and season to taste.',
+    ],
+    nutrition: { kcal: 470, protein: 14, carbs: 82, fat: 9 },
+    photo: 'pasta',
+    sideId: 'crunchy-cucumber',
+  },
+  {
+    id: 'sesame-tofu-bites',
+    name: 'Sesame tofu bites',
+    category: 'Sides',
+    cuisine: 'Asian-inspired',
+    minutes: 15,
+    servings: 2,
+    estimatedPence: 175,
+    premiumDemoOnly: true,
+    description: 'Little golden cubes of tofu with toasted sesame and a splash of soy.',
+    tagline: 'A crisp little extra.',
+    ingredients: ['150 g firm tofu', '1 tsp cornflour', '1 tsp neutral oil', '1 tsp soy sauce', '1 tsp toasted sesame seeds'],
+    method: [
+      'Pat the tofu dry, cut into bite-size cubes and toss with the cornflour.',
+      'Heat the oil and fry the tofu for 8–10 minutes, turning until golden on each side.',
+      'Toss with soy sauce and sesame seeds just before serving.',
+    ],
+    nutrition: { kcal: 110, protein: 9, carbs: 3, fat: 7 },
+    photo: 'tofu',
+  },
+  {
+    id: 'beef-ragu',
+    name: 'Weeknight beef ragù',
+    category: 'Pasta',
+    cuisine: 'Italian-inspired',
+    minutes: 35,
+    servings: 2,
+    estimatedPence: 695,
+    premiumDemoOnly: true,
+    description: 'A rich tomato sauce with beef, carrot and oregano over a bowl of pasta.',
+    tagline: 'The comfort pick on repeat.',
+    ingredients: ['200 g pasta', '200 g lean minced beef', '1 carrot, grated', '400 g chopped tomatoes', '1 tsp dried oregano', '1 tbsp olive oil'],
+    method: [
+      'Soften the carrot in the olive oil. Add the mince and brown it, breaking it up with a spoon.',
+      'Stir in the tomatoes and oregano. Simmer for 20 minutes until the sauce thickens and the beef is cooked through.',
+      'Cook and drain the pasta following the packet instructions, then fold through the sauce.',
+    ],
+    nutrition: { kcal: 610, protein: 35, carbs: 77, fat: 18 },
+    photo: 'pasta',
+    sideId: 'crunchy-cucumber',
   },
 ];
 

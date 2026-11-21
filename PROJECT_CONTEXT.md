@@ -94,6 +94,10 @@ The current scope does not include a deeper guided cooking mode, timers, spoken 
 
 ## Premium features
 
+### Frontend demonstration
+
+Settings on the dashboard lets the user switch between local Free and Premium demo accounts. Use British pounds for whole-recipe estimates. Every new Premium Stage 1 deck begins with the same balancing card. The card labels itself as a demo and illustrates a vegetable dish after several meaty picks. A fixture function supplies the suggestion. Another fixture function returns a fixed variety score. These choices apply to the frontend demonstration. The production recommendation and scoring rules remain open.
+
 ### Spice it up
 
 On any dish card, show **“Spice it up”** when the user has picked that dish at least five times in the past seven days and a suggested ingredient swap is available. The user chooses only from the offered swaps. For example, choosing prawn instead of chicken in chicken pad thai opens a preview of the prawn variation. **“Let's cook it”** commits to that variation and opens its full recipe.
