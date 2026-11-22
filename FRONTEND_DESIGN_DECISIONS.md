@@ -45,3 +45,12 @@ Use the current visual style for Settings, with an account view and one option t
 The gallery shows only dishes the user has chosen.
 
 Pressing and holding a saved dish card makes it grow. Once selected, it shrinks back to its original size with a brief shake and shows a delete button in its top-left corner. The button removes the selected choice from Loved food.
+
+## Free and Premium colors (22 November 2026)
+
+Use the tier’s background color throughout the app, including the dashboard. Both dashboards feature the same coral-red tomato chef with lime-green leaves, black outlines, a tall pleated hat, and one hand under its chin. The hat colors distinguish the two versions of the illustration.
+
+| Tier | App background | Homepage chef’s hat | Visual reference |
+| --- | --- | --- | --- |
+| Free | Pure black (`#000000`) | Warm white throughout, including the hatband | [Free mascot](output/design-snapshots/2026-11-21-tomato-chef/thinking-tomato-chef-pleated-hat.png) |
+| Premium | Deep wine red (`#28151D`) | Warm ivory (`#FFF1D6`) with a matte champagne-gold hatband (`#E6BF79`) | [Premium mascot](output/design-snapshots/2026-11-22-premium-tomato-chef/thinking-tomato-chef-premium.png) |
