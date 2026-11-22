@@ -20,10 +20,10 @@ const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; descrip
   { route: 'manual', title: "I'll do it myself", description: 'Open the recipe hub.', icon: 'book' },
 ];
 
-function Button({ children, onClick, secondary = false, icon, className = '' }: {
-  children: ReactNode; onClick: () => void; secondary?: boolean; icon?: IconName; className?: string;
+function Button({ children, onClick, secondary = false, icon, className = '', disabled = false }: {
+  children: ReactNode; onClick: () => void; secondary?: boolean; icon?: IconName; className?: string; disabled?: boolean;
 }) {
-  return <button className={`button ${secondary ? 'button-secondary' : 'button-primary'} ${className}`} onClick={onClick}>
+  return <button className={`button ${secondary ? 'button-secondary' : 'button-primary'} ${className}`} onClick={onClick} disabled={disabled}>
     {icon && <Icon name={icon} size={21} />}<span>{children}</span>
   </button>;
 }
@@ -197,14 +197,15 @@ export default function App() {
           : intro(recoveryOptions.find(option => option.route === state.recoveryRoute)!.title.toUpperCase(), state.recoveryRoute === 'easier' ? <>Less fuss.<br />Still delicious.</> : state.recoveryRoute === 'familiar' ? <>A little<br />familiar comfort.</> : state.recoveryRoute === 'cheaper' ? <>Big flavour.<br />Small spend.</> : <>A fresh<br />direction.</>, 'One more little helping of ideas.')}
         <div className="focus-body">
           <SwipeCard key={state.screen} cards={dishBatch(state).map((id, index) => ({
-            key: id, content: <DishContent recipe={recipeById(id)} simplePrep={state.screen === 'initial' || singleChoice} screen={state.screen}
+            key: id, render: insertCards => <DishContent recipe={recipeById(id)} simplePrep={state.screen === 'initial' || singleChoice} screen={state.screen}
               premium={premium} balancing={premium && state.screen === 'initial' && index === 0} expanded={state.balanceExpanded}
-              onDiscoverMore={() => dispatch({ type: 'DISCOVER_MORE' })} spiceButton={spiceButton(id)} />,
-          }))} index={currentIndex} single={singleChoice} onNext={next} onPrevious={previous} canPrevious={currentIndex > 0} />
-          <div className={`action-row ${state.screen !== 'assisted' ? 'action-row-primary' : ''} ${singleChoice ? 'single-actions' : ''}`}>
-            {state.screen === 'assisted' && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
-            <Button icon="check" onClick={commit}>Let's cook it</Button>
-          </div>
+              onDiscoverMore={insertCards} spiceButton={spiceButton(id)} />,
+          }))} index={currentIndex} single={singleChoice} onNext={next} onPrevious={previous} canPrevious={currentIndex > 0}
+            onInsert={premium && state.screen === 'initial' && !state.balanceExpanded && currentIndex === 0 ? () => dispatch({ type: 'DISCOVER_MORE' }) : undefined}
+            actions={inserting => <div className={`action-row ${state.screen !== 'assisted' ? 'action-row-primary' : ''} ${singleChoice ? 'single-actions' : ''}`}>
+              {state.screen === 'assisted' && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
+              <Button icon="check" onClick={commit} disabled={inserting}>Let's cook it</Button>
+            </div>} />
           {state.screen === 'refined' && <button className="text-link recovery-link" onClick={() => dispatch({ type: 'OPEN_RECOVERY' })}>What would help?</button>}
           <p className="sr-only" aria-live="polite">{recipe.name}</p>
         </div>
@@ -216,7 +217,7 @@ export default function App() {
         <div className="focus-body">
           {state.screen === 'tastes' && <div className="taste-tabs" aria-label="Preference categories">{['Cuisine', 'Protein', 'Ingredients'].map(category => <button key={category} aria-pressed={category === state.tasteCategory} onClick={() => { if (category !== state.tasteCategory) dispatch({ type: 'SET_TASTE_CATEGORY', value: category }); }}>{category}</button>)}</div>}
           <SwipeCard key={`${state.screen}-${state.tasteCategory}`} index={cueIndex} loop onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}
-            cards={cues.map(item => ({ key: item.id, content: <CueContent cue={item} value={state.ratings[item.id]} sensory={state.screen === 'senses'} /> }))}
+            cards={cues.map(item => ({ key: item.id, render: () => <CueContent cue={item} value={state.ratings[item.id]} sensory={state.screen === 'senses'} /> }))}
             belowCard={ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}>
             <CueContent cue={cue} value={state.ratings[cue.id]} sensory={state.screen === 'senses'} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} />
           </SwipeCard>

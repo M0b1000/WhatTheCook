@@ -38,7 +38,7 @@ Under **Your choices**, press and hold a saved card until it settles and shows a
 
 Switch to **Premium** in Settings and use Back to return to the dashboard.
 
-- Open **WhatTheCook?** to see **Balance my week**. This labelled demo card appears first on every new run. Choose it, swipe straight to the usual dishes, or use **Discover more** to insert two vegetable dishes immediately after it.
+- Open **WhatTheCook?** to see **Balance my week**. This labelled demo card appears first on every new run. Choose it or swipe past it to the usual dishes. With **Discover more**, the card slides left and two vegetable dishes fly in one at a time over the original stack. The first new dish lands on top. With reduced motion enabled, it appears immediately.
 - Swipe to **Tomato & garlic pasta** and choose **Spice it up**. The sample account starts with five selections of this dish in the previous seven days. Preview the chilli-flake swap and choose **Let's cook it** to save that variation. Removing enough recent picks from Loved food also removes the swap offer.
 - Select **Tomato & garlic pasta** to preview either of its two sides. Choose a side, then use Back twice to return and try the other. Each choice records its pairing. The next time you choose that main, its most recently chosen available side appears first.
 - Compare estimated GBP totals beside dish names. Under **What would help?**, **Something cheaper** opens a lower-cost batch with the usual recovery and Back controls.

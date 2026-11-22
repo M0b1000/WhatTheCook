@@ -106,7 +106,7 @@ On any dish card, show **“Spice it up”** when the user has picked that dish 
 
 When recent picks suggest that a different meal would balance the week, place one extra **“Balance my week”** card first in the Stage 1 deck. For example, frequent red-meat selections could prompt a vegetable dish. When no balancing suggestion is warranted, Stage 1 starts with its usual batch.
 
-The user can choose **“Let's cook it”**, swipe past the card to the usual recommendations, or tap **“Discover more”** at the bottom of the card. Only **“Discover more”** inserts a few additional balancing dishes immediately behind that card in the same deck. The five-card display cap and automatic progression to Stage 2 on exhaustion still apply.
+The user can choose **“Let's cook it”**, swipe past the card to the usual recommendations, or tap **“Discover more”** at the bottom of the card. Tapping **“Discover more”** slides the current card to the left. The additional vegetable dishes then fly in from the left one at a time, stacking over the usual recommendations with the first new dish landing last on top. Users can browse back to the original balancing card. Each deck can expand once. With reduced motion enabled, the first new dish appears immediately. The five-card display cap and automatic progression to Stage 2 on exhaustion still apply.
 
 ### Side dishes
 
