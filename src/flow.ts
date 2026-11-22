@@ -224,7 +224,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return state.tier === 'premium' && state.screen === 'home' ? navigate(state, { screen: 'week-plan' }) : state;
     case 'DISCOVER_MORE':
       if (state.tier !== 'premium' || state.screen !== 'initial' || state.indexes.initial !== 0 || state.balanceExpanded) return state;
-      return { ...state, balanceExpanded: true };
+      return nextDish({ ...state, balanceExpanded: true });
     case 'OPEN_LOVED_FOOD':
       return state.screen === 'settings' ? navigate(state, { screen: 'loved-food' }) : state;
     case 'START_DISCOVERY':

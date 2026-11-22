@@ -517,11 +517,23 @@ test('every new Premium initial deck starts with just the single balancing sugge
   assert.equal(flowReducer(standard, { type: 'DISCOVER_MORE' }), standard);
   const expanded = flowReducer(discovery, { type: 'DISCOVER_MORE' });
   assert.deepEqual(dishBatch(expanded), [balance.recipeId, ...balance.moreRecipeIds, ...DEMO_BATCHES.initial]);
+  assert.equal(activeRecipeId(expanded), balance.moreRecipeIds[0]);
+  assert.deepEqual(expanded.history, discovery.history);
+  assert.deepEqual(expanded.skippedRecipeIds, discovery.skippedRecipeIds);
+  assert.deepEqual(expanded.selections, discovery.selections);
   assert.equal(flowReducer(expanded, { type: 'DISCOVER_MORE' }), expanded);
-  assert.equal(activeRecipeId(flowReducer(expanded, { type: 'NEXT' })), balance.moreRecipeIds[0]);
-  const exhausted = dishBatch(expanded).reduce(state => flowReducer(state, { type: 'NEXT' }), expanded);
+  const intro = flowReducer(expanded, { type: 'PREVIOUS' });
+  assert.equal(activeRecipeId(intro), balance.recipeId);
+  assert.equal(flowReducer(intro, { type: 'DISCOVER_MORE' }), intro);
+  assert.deepEqual(flowReducer(intro, { type: 'NEXT' }), expanded);
+  const exhausted = [...balance.moreRecipeIds, ...DEMO_BATCHES.initial].reduce((state, recipeId) => {
+    assert.equal(activeRecipeId(state), recipeId);
+    return flowReducer(state, { type: 'NEXT' });
+  }, expanded);
   assert.equal(exhausted.screen, 'senses');
-  assert.equal(flowReducer(exhausted, { type: 'BACK' }).balanceExpanded, true);
+  const last = flowReducer(exhausted, { type: 'BACK' });
+  assert.equal(last.balanceExpanded, true);
+  assert.equal(activeRecipeId(last), DEMO_BATCHES.initial.at(-1));
   const fresh = flowReducer(exhausted, { type: 'START_DISCOVERY' });
   assert.deepEqual(dishBatch(fresh), dishBatch(discovery));
   const free = start();

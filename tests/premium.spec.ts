@@ -34,8 +34,13 @@ test('Premium starts every discovery with a labelled sample card and expands it 
   await back.click();
   await back.click();
   await expect(card.getByRole('heading')).toHaveText('Tomato & garlic pasta');
-  await page.getByRole('button', { name: 'Previous card', exact: true }).click();
+  const previous = page.getByRole('button', { name: 'Previous card', exact: true });
+  await previous.click();
   await card.getByRole('button', { name: 'Discover more' }).click();
+  await expect(card.getByRole('heading')).toHaveText('Lemon & mushroom rice');
+  await expect(page.locator('.card-stack')).not.toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('.deck-return-card')).toHaveCount(0);
+  await previous.click();
   await expect(card.getByRole('button', { name: /dishes added/ })).toBeDisabled();
   await expect(page.locator('.card-back')).toHaveCount(4);
   for (const name of ['Lemon & mushroom rice', 'Miso mushroom udon', 'Tomato & garlic pasta', 'Garlic mushroom rice', 'Garlic butter noodles']) {
@@ -48,6 +53,66 @@ test('Premium starts every discovery with a labelled sample card and expands it 
   await chooseMealRoute(page, 'WhatTheCook?');
   await expect(card.getByRole('button', { name: 'Discover more' })).toBeEnabled();
   await expect(page.locator('.card-back')).toHaveCount(3);
+});
+
+test('Discover more slides out the balance card and deals just the two new dishes from the left', async ({ page }) => {
+  await switchToPremium(page);
+  await chooseMealRoute(page, 'WhatTheCook?');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addStyleTag({ content: `
+    .card-stack[data-replay='insert-exit'] > .playing-card,
+    .card-stack[data-replay='insert'] > .deck-return-card { animation-play-state: paused !important; }
+  ` });
+
+  const stack = page.locator('.card-stack');
+  const front = stack.locator('.playing-card');
+  const incoming = stack.locator('.deck-return-card');
+  const originalDish = stack.locator('.card-back-dish');
+  const cook = page.getByRole('button', { name: "Let's cook it", exact: true });
+  await front.getByRole('button', { name: 'Discover more' }).press('Enter');
+  await expect(stack).toHaveAttribute('data-replay', 'insert-exit');
+  await expect(front).toContainText('Balance my week');
+  await expect(originalDish.locator('h2')).toHaveText('Tomato & garlic pasta');
+  await expect(originalDish).toHaveCSS('opacity', '1');
+  await expect(incoming).toHaveCount(0);
+  await expect(cook).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Next card' })).toBeDisabled();
+  await front.press('ArrowRight');
+  await front.evaluate(element => {
+    const exit = element.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === 'deck-exit');
+    if (!exit?.effect) throw new Error('Expected the balance card to use the deck exit.');
+    const startX = element.getBoundingClientRect().x;
+    exit.currentTime = Number(exit.effect.getTiming().duration) * .8;
+    if (element.getBoundingClientRect().x >= startX) throw new Error('The balance card did not move left.');
+    exit.finish();
+  });
+
+  await expect(stack).toHaveAttribute('data-replay', 'insert');
+  await expect(originalDish).toHaveCSS('opacity', '1');
+  await expect(originalDish).toHaveCSS('animation-name', 'none');
+  await expect(cook).toBeDisabled();
+  await expect(incoming.locator('h2')).toHaveText(['Miso mushroom udon', 'Lemon & mushroom rice']);
+  const stackBounds = await stack.boundingBox();
+  if (!stackBounds) throw new Error('Expected the deck to remain visible.');
+  const flights = await incoming.evaluateAll(layers => layers.map(layer => {
+    const flight = layer.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === 'deck-return');
+    if (!flight?.effect) throw new Error('Expected the new dish to use the deck entrance.');
+    return { delay: flight.effect.getTiming().delay ?? 0, right: layer.getBoundingClientRect().right };
+  }));
+  expect(flights[0].right).toBeLessThan(stackBounds.x);
+  expect(flights[1].right).toBeLessThan(stackBounds.x);
+  expect(flights[1].delay).toBeGreaterThan(flights[0].delay);
+  await incoming.first().evaluate(layer => layer.getAnimations()[0].finish());
+  await expect(stack).toHaveAttribute('data-replay', 'insert');
+  await incoming.last().evaluate(layer => layer.getAnimations()[0].finish());
+
+  await expect(stack).not.toHaveAttribute('aria-busy', 'true');
+  await expect(incoming).toHaveCount(0);
+  await expect(cook).toBeEnabled();
+  await expect(front.getByRole('heading')).toHaveText('Lemon & mushroom rice');
+  await expect(stack.locator('.card-back')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Next card' }).click();
+  await expect(front.getByRole('heading')).toHaveText('Miso mushroom udon');
 });
 
 test('Something cheaper has a bounded GBP batch and Back preserves the final card', async ({ page }) => {
