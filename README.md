@@ -22,6 +22,8 @@ The build produces static files in `dist/`. No server API, environment variables
 
 ## Try the flow
 
+Tap the tomato chef, or focus it and press Enter or Space, to open the meal choices. The hat tips as the view zooms in. Two buttons float into the centre on Free, and Premium adds **Plan the week**. Reduced motion shows the choices immediately.
+
 Open **Settings** from the dashboard header to switch between the Free and Premium demo accounts. The demo opens on Free on your first visit and remembers the selected account in this browser. **Loved food** opens a two-column gallery based on the [approved gallery design](output/design-snapshots/2026-11-18-loved-food/loved-food-gallery-v2.png). Free starts with your existing saved choices, or an empty gallery on a fresh browser. Premium starts with sample choices. After you choose a main or side, **Your choices** shows your saved selections, most recent first. Choosing a dish twice creates two entries. Back returns to Settings, then the dashboard.
 
 Under **Your choices**, press and hold a saved card until it settles and shows a minus button in the top-left corner. Tap the minus to remove that occurrence, including from the history restored on reload. With a keyboard, focus the card and press Enter or Space to reveal and focus its delete button. Tap outside or press Escape to dismiss it.
@@ -53,9 +55,9 @@ Recurring preference decks rebuild visibly when advancing beyond the last cue: t
 
 Each discovery stage has one primary footer action. Stages 1 and 4 use **Let's cook it**, Stage 2 uses **Continue**, and Stage 3 uses **Show my dishes**. The separate rejection and next-cue/card buttons remain absent from these footer rows. Assisted recovery retains **Not this one** alongside **Let's cook it**.
 
-On short phones, the dashboard scales its illustration to leave room for the meal-choice routes. Discovery cards also size their photos to the available height. Longer content, including rating history and full recipes, scrolls vertically. The gallery retains two columns on narrow screens and wraps dish names below each photo.
+The resting chef stays centred with its feet just above the bottom of the window as the viewport changes. Discovery cards also size their photos to the available height. Longer content, including rating history and full recipes, scrolls vertically. The gallery retains two columns on narrow screens and wraps dish names below each photo.
 
-Top-left Back follows actual page-visit history, including header links, on every applicable page except the main dashboard. The dashboard never shows Back. The hub returns to Home, the recovery chooser, or an apology according to its entry point. Previews return to the filtered hub, full recipes return to their selecting page, and selected sides return through their preview to the main recipe. Page positions, categories, and search are restored; ratings, skips, and selection records are not undone by ordinary Back navigation. Card swipes and control edits stay within a page and do not add history entries. Repeated Back presses move through earlier pages instead of toggling between two screens. This dashboard exception applies on initial load, after using the logo, after returning from another page, and after confirming Done. Confirmed Done ends the flow and clears navigation history.
+Top-left Back follows actual page-visit history, including header links, on every applicable page except the main dashboard. The dashboard never shows Back. Returning from a dashboard route restores the revealed choices. Returning from Settings restores the dashboard as it was opened. Confirming Done returns to the resting chef. The hub returns to Home, the recovery chooser, or an apology according to its entry point. Previews return to the filtered hub, full recipes return to their selecting page, and selected sides return through their preview to the main recipe. Page positions, categories, and search are restored; ratings, skips, and selection records are not undone by ordinary Back navigation. Card swipes and control edits stay within a page and do not add history entries. Repeated Back presses move through earlier pages instead of toggling between two screens. This dashboard exception applies on initial load, after using the logo, after returning from another page, and after confirming Done. Confirmed Done ends the flow and clears navigation history.
 
 ## Demonstration boundaries
 
@@ -65,7 +67,7 @@ Recipes, menus, sample prices, and recommendation batches come from local fixtur
 
 The demo stores selection history in this browser's local storage so it survives reloads. When browser storage is unavailable, the gallery uses the current page's in-memory choices. Navigation and ratings reset on reload. Free retains the original local storage format. Premium uses separate storage and seeded selection history. Profile data and the weekly menu are illustrative.
 
-Recipe details and nutrition are illustrative. The gallery uses four cropped photographs from its approved design snapshot. Other dish images reuse SVG viewports from three existing concept PNGs. Related fixtures share images. The mascot and icons are native SVG, and Nunito fonts are bundled locally. All runtime assets are local.
+Recipe details and nutrition are illustrative. The gallery uses four cropped photographs from its approved design snapshot. Other dish images reuse SVG viewports from three existing concept PNGs. Related fixtures share images. The dashboard uses layers from the approved tomato chef illustrations. Other mascots and icons are native SVG, and Nunito fonts are bundled locally. All runtime assets are local.
 
 ## Validation
 
@@ -78,7 +80,7 @@ npm run test:e2e
 
 Unit tests cover the four stages, tier switching, bounded recovery, balance-card expansion, swaps, side previews, selection history, and Done semantics. Playwright tests exercise actual controls at mobile and desktop sizes, including touch swipes, keyboard navigation, search, empty results, and horizontal overflow. Deck checks cover remaining-card counts across all routes, category changes, cue wrapping, and the five-card cap using an expanded test-only fixture. Animation checks cover reverse return order, staggered left entry, repeated input, navigation cancellation, and reduced-motion handling. Navigation checks include dashboard Back visibility and main/side Done confirmation, cancellation, and keyboard focus. Browser tests start a local Vite server unless one is already running on port 5173.
 
-The narrow-screen browser checks follow a journey at 280 CSS pixels wide and measure rendered text and controls for clipping. At 320 × 568 and 360 × 640, they also check that both dashboard choices fit before scrolling and that the recovery illustration leaves its heading clear.
+The narrow-screen browser checks follow a journey at 280 CSS pixels wide and measure rendered text and controls for clipping. At 320 × 568 and 360 × 640, they also check that the revealed dashboard choices fit before scrolling and that the recovery illustration leaves its heading clear.
 
 ## Source layout
 

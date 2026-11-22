@@ -1,0 +1,181 @@
+.chef-dashboard {
+  --chef-height: min(82dvh, 140vw, 828px);
+  --seam-y: 76dvh;
+  --radius-x: min(23vw, 170px);
+  --radius-y: min(9dvh, 88px);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  isolation: isolate;
+}
+
+/* The camera and every emerging idea share the moving line between the hat and head. */
+.chef-seam {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% - var(--chef-height) / 2 - max(1.5dvh, env(safe-area-inset-bottom)));
+  transition: top 940ms cubic-bezier(.32, 0, .15, 1);
+}
+
+.chef-figure {
+  position: absolute;
+  left: 50%;
+  height: var(--chef-height);
+  aspect-ratio: 768 / 1290;
+  transform: translate(-50%, -50%);
+  transition: transform 940ms cubic-bezier(.32, 0, .15, 1);
+}
+
+.chef-figure img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.chef-hat {
+  transform-origin: 52.5% 50%;
+  transition: transform 880ms 80ms cubic-bezier(.28, 0, .12, 1);
+}
+
+.chef-dashboard[data-open='true'] .chef-seam {
+  top: var(--seam-y);
+}
+
+.chef-dashboard[data-open='true'] .chef-figure {
+  transform: translate(-50%, -50%) scale(1.65);
+}
+
+.chef-dashboard[data-open='true'] .chef-hat {
+  transform: translate(-9%, -30dvh) rotate(-13deg);
+}
+
+.chef-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 44%;
+  background: transparent;
+}
+
+.chef-trigger:focus-visible {
+  outline: 3px dashed var(--yellow);
+  outline-offset: 3px;
+}
+
+.chef-choices {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.chef-choice {
+  --x: calc(-.72 * var(--radius-x));
+  --y: calc(-.84 * var(--radius-y));
+  --delay: 360ms;
+  --destination-y: calc(50dvh - var(--seam-y) + var(--y));
+  position: absolute;
+  left: 50%;
+  top: 0;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #171517;
+  font-size: clamp(15px, 4.4vw, 26px);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+  transform: translate(calc(-50% + var(--x)), calc(-50% + var(--destination-y)));
+  pointer-events: auto;
+}
+
+.chef-choice[data-route='OPEN_HUB'] {
+  --x: calc(.72 * var(--radius-x));
+  --y: calc(.84 * var(--radius-y));
+  --delay: 535ms;
+}
+
+.chef-dashboard[data-tier='premium'] .chef-choice[data-route='START_DISCOVERY'] {
+  --x: 0px;
+  --y: calc(-1.1 * var(--radius-y));
+}
+
+.chef-dashboard[data-tier='premium'] .chef-choice[data-route='OPEN_HUB'] {
+  --x: calc(-1 * var(--radius-x));
+  --y: calc(.7 * var(--radius-y));
+}
+
+.chef-choice[data-route='OPEN_WEEK_PLAN'] {
+  --x: var(--radius-x);
+  --y: calc(.7 * var(--radius-y));
+  --delay: 710ms;
+}
+
+.chef-choices[data-reveal='true'] .chef-choice {
+  animation: chef-idea-rise 660ms var(--delay) cubic-bezier(.16, .74, .24, 1) backwards;
+}
+
+@keyframes chef-idea-rise {
+  from { opacity: 0; transform: translate(-50%, -22%) scale(.12); }
+  19% { opacity: 1; }
+  to { opacity: 1; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--destination-y))) scale(1); }
+}
+
+.chef-choice-label {
+  display: grid;
+  min-height: 48px;
+  padding: .65em 1.15em;
+  place-items: center;
+  border: 2px solid #161014;
+  border-radius: inherit;
+  background: var(--yellow);
+  box-shadow: 0 3px 0 #161014, inset 0 1px 0 #fff8e877;
+  animation: chef-idea-float 5.4s ease-in-out infinite;
+}
+
+.chef-choice[data-route='OPEN_HUB'] .chef-choice-label {
+  background: var(--cream);
+  animation-delay: -1.9s;
+}
+
+.chef-choice[data-route='OPEN_WEEK_PLAN'] .chef-choice-label {
+  background: #e6bf79;
+  animation-delay: -3.6s;
+}
+
+@keyframes chef-idea-float {
+  0%, 100% { transform: translate(0, 2px) rotate(-.5deg); }
+  40% { transform: translate(2px, -4px) rotate(.5deg); }
+  72% { transform: translate(-1px, -1px); }
+}
+
+.chef-choice:hover .chef-choice-label,
+.chef-choice:focus-visible .chef-choice-label {
+  animation-play-state: paused;
+  box-shadow: 0 4px 0 #161014, 0 0 0 2px var(--cream);
+}
+
+@media (max-width: 340px) {
+  .chef-choice-label { padding-inline: .8em; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .chef-dashboard {
+    --radius-x: min(23vw, 26dvh, 140px);
+    --radius-y: 11dvh;
+  }
+  .chef-choice { font-size: clamp(15px, 5.4dvh, 22px); }
+  .chef-choice-label { min-height: 44px; padding: .5em .95em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chef-dashboard .chef-seam, .chef-dashboard .chef-figure, .chef-dashboard .chef-hat { transition: none; }
+  .chef-dashboard .chef-choices .chef-choice, .chef-dashboard .chef-choice-label { animation: none; }
+}

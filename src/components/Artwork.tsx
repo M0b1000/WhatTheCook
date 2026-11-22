@@ -69,28 +69,9 @@ export function Mascot({ className = '', pose = 'happy' }: { className?: string;
   );
 }
 
-export function HeroArt() {
-  return (
-    <div className="hero-art" aria-hidden="true">
-      <div className="hero-mini-card hero-mini-card--left">
-        <Photo kind="pasta" />
-        <div className="hero-card-caption"><span /><span className="hero-card-heart">♥</span></div>
-      </div>
-      <div className="hero-mini-card hero-mini-card--right">
-        <Photo kind="udon" />
-        <div className="hero-card-caption"><span /><span className="hero-card-heart">♥</span></div>
-      </div>
-      <span className="hero-spark hero-spark--left">✦</span>
-      <span className="hero-spark hero-spark--right">✦</span>
-      <Mascot className="hero-mascot" />
-    </div>
-  );
-}
-
-export type IconName = 'arrow-right' | 'arrow-left' | 'check' | 'close' | 'clock' | 'people' | 'search' | 'shuffle' | 'chef' | 'book' | 'bowl' | 'spark' | 'target' | 'home' | 'settings' | 'calendar' | 'wallet';
+export type IconName = 'arrow-right' | 'arrow-left' | 'check' | 'close' | 'clock' | 'people' | 'search' | 'shuffle' | 'chef' | 'book' | 'bowl' | 'spark' | 'target' | 'home' | 'settings' | 'wallet';
 
 const iconShapes: Record<IconName, ReactNode> = {
-  calendar: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 10h18m-14 4h2m3 0h2m-7 3h2" /></>,
   wallet: <><path d="M4 7V5l13-3v5M4 7h16v13H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" /><path d="M20 11h-5v5h5m-3-2.5h.2" /></>,
   settings: <><path d="m10 3-.6 2.2-1.8 1L5.4 5.6l-2 3.5L5 10.7v2.6l-1.6 1.6 2 3.5 2.2-.6 1.8 1L10 21h4l.6-2.2 1.8-1 2.2.6 2-3.5-1.6-1.6v-2.6l1.6-1.6-2-3.5-2.2.6-1.8-1L14 3z" /><circle cx="12" cy="12" r="3" /></>,
   'arrow-right': <path d="M4 12H20M13 5L20 12L13 19" />,

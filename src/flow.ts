@@ -34,6 +34,7 @@ export interface SelectionRecord {
 
 interface PageState {
   screen: Screen;
+  homeChoicesOpen: boolean;
   indexes: Record<'initial' | 'senses' | 'tastes' | 'refined' | 'assisted', number>;
   recoveryRoute: RecoveryRoute | null;
   recipePath: string[];
@@ -59,6 +60,7 @@ export interface FlowState extends PageState {
 }
 
 export type FlowAction =
+  | { type: 'OPEN_HOME_CHOICES' }
   | { type: 'START_DISCOVERY' }
   | { type: 'OPEN_SETTINGS' }
   | { type: 'SWITCH_ACCOUNT'; tier: DemoTier; selections: SelectionRecord[] }
@@ -92,6 +94,7 @@ export type FlowAction =
 export const initialState: FlowState = {
   tier: 'free',
   screen: 'home',
+  homeChoicesOpen: false,
   history: [],
   indexes: { initial: 0, senses: 0, tastes: 0, refined: 0, assisted: 0 },
   ratings: {},
@@ -111,6 +114,7 @@ export const initialState: FlowState = {
 function pageState(state: FlowState): PageState {
   return {
     screen: state.screen,
+    homeChoicesOpen: state.homeChoicesOpen,
     indexes: state.indexes,
     recoveryRoute: state.recoveryRoute,
     recipePath: state.recipePath,
@@ -205,11 +209,13 @@ function offersSide(state: FlowState, recipeId: string): boolean {
 /** All recommendation batches are fixtures. This reducer makes no inference or network requests. */
 export function flowReducer(state: FlowState, action: FlowAction): FlowState {
   switch (action.type) {
+    case 'OPEN_HOME_CHOICES':
+      return state.screen === 'home' && !state.homeChoicesOpen ? { ...state, homeChoicesOpen: true } : state;
     case 'OPEN_SETTINGS':
       return state.screen === 'home' ? navigate(state, { screen: 'settings' }) : state;
     case 'SWITCH_ACCOUNT':
       if (state.screen !== 'settings' || state.tier === action.tier) return state;
-      return navigate({ ...initialState, tier: action.tier, selections: action.selections }, { screen: 'settings' });
+      return navigate({ ...initialState, homeChoicesOpen: state.homeChoicesOpen, tier: action.tier, selections: action.selections }, { screen: 'settings' });
     case 'OPEN_PROFILE':
       return state.screen === 'settings' ? navigate(state, { screen: 'profile' }) : state;
     case 'OPEN_STATS':
@@ -232,8 +238,8 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       if (state.screen === 'hub') return state;
       return navigate(state, { screen: 'hub', previewId: null, recipePath: [] });
     case 'GO_HOME':
-      if (state.screen === 'home') return state;
-      return navigate(state, { screen: 'home', previewId: null, recipePath: [] });
+      if (state.screen === 'home') return state.homeChoicesOpen ? { ...state, homeChoicesOpen: false } : state;
+      return navigate(state, { screen: 'home', homeChoicesOpen: false, previewId: null, recipePath: [] });
     case 'NEXT':
     case 'REJECT':
       return nextDish(state);

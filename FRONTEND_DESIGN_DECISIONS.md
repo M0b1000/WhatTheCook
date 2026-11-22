@@ -54,3 +54,9 @@ Use the tier’s background color throughout the app, including the dashboard. B
 | --- | --- | --- | --- |
 | Free | Pure black (`#000000`) | Warm white throughout, including the hatband | [Free mascot](output/design-snapshots/2026-11-21-tomato-chef/thinking-tomato-chef-pleated-hat.png) |
 | Premium | Deep wine red (`#28151D`) | Warm ivory (`#FFF1D6`) with a matte champagne-gold hatband (`#E6BF79`) | [Premium mascot](output/design-snapshots/2026-11-22-premium-tomato-chef/thinking-tomato-chef-premium.png) |
+
+## Dashboard reveal (22 November 2026)
+
+At rest, the dashboard shows the app icon and name at the top left, Settings at the top right, and the tier’s tomato chef. Keep the chef horizontally centred with its feet just above the bottom edge as the window changes size.
+
+Activating the chef zooms towards the point where the hat meets the tomato’s head. The hat opens at an angle. Rounded buttons rise one at a time from beneath it and continue floating in a circular arrangement at the centre of the screen. The buttons show just their route names. Free offers **WhatTheCook?** and **JustCookIt!**. Premium also offers **Plan the week**.

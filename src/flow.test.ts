@@ -57,6 +57,23 @@ test('Settings and Loved Food return through their actual entry pages without re
   assert.deepEqual(apply(lovedFood, { type: 'BACK' }, { type: 'BACK' }), home);
 });
 
+test('the chef opens choices in place, Back restores them, and finishing starts a fresh dashboard', () => {
+  const menu = flowReducer(initialState, { type: 'OPEN_HOME_CHOICES' });
+  assert.equal(menu.homeChoicesOpen, true);
+  assert.deepEqual(menu.history, []);
+  for (const type of ['START_DISCOVERY', 'OPEN_HUB', 'OPEN_SETTINGS'] as const) {
+    assert.deepEqual(apply(menu, { type }, { type: 'BACK' }), menu);
+  }
+  const switched = apply(menu, { type: 'OPEN_SETTINGS' }, { type: 'SWITCH_ACCOUNT', tier: 'premium', selections: [] }, { type: 'BACK' });
+  assert.equal(switched.homeChoicesOpen, true);
+  assert.equal(switched.tier, 'premium');
+  assert.deepEqual(apply(switched, { type: 'OPEN_WEEK_PLAN' }, { type: 'BACK' }), switched);
+  const done = apply(menu, { type: 'START_DISCOVERY' }, { type: 'COMMIT', id, selectedAt }, { type: 'DONE' });
+  assert.equal(done.homeChoicesOpen, false);
+  assert.equal(apply(menu, { type: 'OPEN_HUB' }, { type: 'GO_HOME' }).homeChoicesOpen, false);
+  assert.equal(flowReducer(menu, { type: 'GO_HOME' }).homeChoicesOpen, false);
+});
+
 test('Settings opens only from Home and Loved Food opens only from Settings', () => {
   assert.equal(flowReducer(initialState, { type: 'OPEN_LOVED_FOOD' }), initialState);
   const discovery = start();
