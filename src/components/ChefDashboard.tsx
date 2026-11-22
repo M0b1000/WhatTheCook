@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DemoTier } from '../flow';
-import freeBody from '../assets/chef/free-body.webp';
+import chefBody from '../assets/chef/body.webp';
 import freeHat from '../assets/chef/free-hat.webp';
-import premiumBody from '../assets/chef/premium-body.webp';
 import premiumHat from '../assets/chef/premium-hat.webp';
 import './chef-dashboard.css';
 
@@ -34,7 +33,7 @@ export function ChefDashboard({ tier, open, onOpen, onRoute }: {
   return <section className="chef-dashboard" data-tier={tier} data-open={open} aria-label="Meal choices">
     <div className="chef-seam">
       <div className="chef-figure">
-        <img className="chef-body" src={premium ? premiumBody : freeBody} alt="" width={768} height={1290} draggable={false} />
+        <img className="chef-body" src={chefBody} alt="" width={768} height={1290} draggable={false} />
         <img className="chef-hat" src={premium ? premiumHat : freeHat} alt="" width={768} height={1290} draggable={false} />
         {!open && <button type="button" className="chef-trigger" aria-label="Open meal choices"
           aria-expanded={false} aria-controls="chef-routes" onClick={event => {

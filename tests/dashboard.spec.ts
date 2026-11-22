@@ -14,7 +14,8 @@ async function usePremium(page: Page) {
 test('each account uses its chef and background on Home and carries its background into Settings and the hub', async ({ page }) => {
   await page.goto('/');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const illustrations: string[] = [];
+  const hats: string[] = [];
+  const bodies: string[] = [];
   for (const tier of ['Free', 'Premium']) {
     if (tier === 'Premium') await usePremium(page);
     const color = tier === 'Free' ? 'rgb(0, 0, 0)' : 'rgb(40, 21, 29)';
@@ -30,7 +31,8 @@ test('each account uses its chef and background on Home and carries its backgrou
     await expect(layers).toHaveCount(2);
     await expect.poll(() => layers.evaluateAll(images =>
       images.every(img => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0))).toBe(true);
-    illustrations.push(await page.locator('.chef-hat').getAttribute('src') ?? '');
+    hats.push(await page.locator('.chef-hat').getAttribute('src') ?? '');
+    bodies.push(await page.locator('.chef-body').getAttribute('src') ?? '');
     await button(page, 'Settings').click();
     await expect(page.locator('html')).toHaveCSS('background-color', color);
     await expect(page.locator('.app')).toHaveCSS('background-color', color);
@@ -48,7 +50,8 @@ test('each account uses its chef and background on Home and carries its backgrou
     await expect(button(page, hub)).toBeVisible();
     if (tier === 'Free') await page.reload();
   }
-  expect(illustrations[1]).not.toBe(illustrations[0]);
+  expect(hats[1]).not.toBe(hats[0]);
+  expect(bodies[1]).toBe(bodies[0]);
 });
 
 test('meal choices fit around the centre with separate touch targets on phones and tablets', async ({ page }, testInfo) => {
