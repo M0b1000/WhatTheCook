@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseMealRoute } from './dashboard';
 
 async function expectNoOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
@@ -91,7 +92,7 @@ async function confirmDone(page: Page) {
   await expect(dialog).toContainText('Confirming will take you back to the main dashboard.');
   await dialog.getByRole('button', { name: 'Confirm & go home', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open meal choices', exact: true })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
 }
 
@@ -125,7 +126,7 @@ async function switchToPremium(page: Page) {
 }
 
 async function choosePastaFromHub(page: Page) {
-  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await chooseMealRoute(page, 'JustCookIt!');
   await page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true }).click();
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
 }
@@ -159,7 +160,7 @@ async function expectSinglePrimaryAction(page: Page, name: string) {
 }
 
 async function startDiscovery(page: Page) {
-  await page.getByRole('button', { name: /WhatTheCook\? Help me find/ }).click();
+  await chooseMealRoute(page, 'WhatTheCook?');
   await expect(page.getByRole('heading', { level: 2, name: 'Tomato & garlic pasta' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Not this one', exact: true })).toHaveCount(0);
   await expectSinglePrimaryAction(page, "Let's cook it");
@@ -247,8 +248,9 @@ test('short phone screens expose both dashboard routes and keep recovery art cle
     await test.step(`${viewport.width} by ${viewport.height}`, async () => {
       await page.setViewportSize(viewport);
       await page.goto('/');
-      await expect(page.getByRole('button', { name: /WhatTheCook\? Help me find/ })).toBeInViewport({ ratio: 1 });
-      await expect(page.getByRole('button', { name: /JustCookIt! I'll pick/ })).toBeInViewport({ ratio: 1 });
+      await page.getByRole('button', { name: 'Open meal choices', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'WhatTheCook?', exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole('button', { name: 'JustCookIt!', exact: true })).toBeInViewport({ ratio: 1 });
       await expectReadableLayout(page);
       await reachRefined(page);
       await page.getByRole('button', { name: 'What would help?', exact: true }).click();
@@ -281,10 +283,10 @@ test('Settings shows the active demo account and Free Loved food stays empty aft
   await headerBack(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open meal choices', exact: true })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
 
-  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await chooseMealRoute(page, 'JustCookIt!');
   await page.getByRole('button', { name: 'Preview Miso mushroom udon', exact: true }).click();
   await expect(page.getByText('RECIPE PREVIEW', { exact: true })).toBeVisible();
   await headerBack(page);
@@ -348,7 +350,7 @@ test('Loved food keeps each main and side choice newest first in a persistent tw
   await headerBack(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Settings', exact: true })).toBeVisible();
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open meal choices', exact: true })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
 });
 
@@ -454,11 +456,11 @@ test('manual browsing stays a preview until commitment and side recipes return t
   await switchToPremium(page);
   await expect(page.locator('.header-back')).toHaveCount(0);
   await expectNoOverflow(page);
-  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await chooseMealRoute(page, 'JustCookIt!');
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'WhatTheCook?', exact: true })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
-  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await chooseMealRoute(page, 'JustCookIt!');
   await expectNoOverflow(page);
   await page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true }).click();
   await expect(page.getByText('RECIPE PREVIEW', { exact: true })).toBeVisible();
@@ -488,7 +490,7 @@ test('manual browsing stays a preview until commitment and side recipes return t
   await headerBack(page);
   await expect(page.getByRole('heading', { level: 1, name: 'Tomato & garlic pasta' })).toBeVisible();
   await confirmDone(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open meal choices', exact: true })).toBeVisible();
 });
 
 test('the first discovery dish can open the full recipe immediately', async ({ page }) => {
@@ -503,7 +505,7 @@ test('the first discovery dish can open the full recipe immediately', async ({ p
   await expect(page.getByRole('heading', { level: 2, name: 'Tomato & garlic pasta', exact: true })).toBeVisible();
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
   await confirmDone(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open meal choices', exact: true })).toBeVisible();
 });
 
 for (const view of ['main', 'side']) {
@@ -567,15 +569,15 @@ for (const view of ['main', 'side']) {
 test('the dashboard never shows Back after logo entry from discovery or the recipe hub', async ({ page }) => {
   await startDiscovery(page);
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open meal choices', exact: true })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
-  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await chooseMealRoute(page, 'JustCookIt!');
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open meal choices', exact: true })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
   await startDiscovery(page);
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'WhatTheCook?', exact: true })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
 });
 
@@ -696,7 +698,7 @@ test('top-left Back walks through the visited discovery stages and ends at Home'
   await expect(page.getByRole('heading', { level: 1, name: /Your next/ })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Garlic butter noodles', exact: true })).toBeVisible();
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Hungry/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'WhatTheCook?', exact: true })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
 });
 
@@ -750,7 +752,7 @@ for (const stage of [1, 2, 3, 4]) {
 
 test('header Find my food returns to the previous hub with its search and category', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'mobile', 'The secondary header navigation is desktop-only.');
-  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await chooseMealRoute(page, 'JustCookIt!');
   await page.getByRole('button', { name: 'Rice', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search for a dish', exact: true }).fill('mushroom');
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Find my food', exact: true }).click();
@@ -763,7 +765,7 @@ test('header Find my food returns to the previous hub with its search and catego
 
 test('header Recipe hub opened from a preview returns to that preview', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'mobile', 'The secondary header navigation is desktop-only.');
-  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await chooseMealRoute(page, 'JustCookIt!');
   await page.getByRole('button', { name: 'Preview Miso mushroom udon', exact: true }).click();
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Recipe hub', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'JustCookIt!' })).toBeVisible();
@@ -775,7 +777,7 @@ test('header Recipe hub opened from a preview returns to that preview', async ({
 });
 
 test('search and categories combine, survive previews, and recover from no results', async ({ page }) => {
-  await page.getByRole('button', { name: /JustCookIt! I'll pick/ }).click();
+  await chooseMealRoute(page, 'JustCookIt!');
   await page.getByRole('button', { name: 'Pasta', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search for a dish', exact: true }).fill('  GARLIC  ');
   await expect(page.getByRole('button', { name: /^Preview / })).toHaveCount(2);
@@ -874,7 +876,7 @@ test('preference decks show remaining cards, restore previous layers, and reset 
 
 test('opening discovery deals the actual cards from back to front and browsing keeps the deck in place', async ({ page }) => {
   await page.addStyleTag({ content: ".card-stack[data-replay='intro'] > .deck-return-card { animation-play-state: paused !important; }" });
-  await page.getByRole('button', { name: /WhatTheCook\? Help me find/ }).click();
+  await chooseMealRoute(page, 'WhatTheCook?');
   const stack = page.locator('.card-stack');
   const arrivals = stack.locator('.deck-return-card');
   await expect(stack).toHaveAttribute('data-replay', 'intro');
@@ -1072,12 +1074,8 @@ for (const phase of ['exit', 'return']) {
   });
 }
 
-test('reduced motion disables hero, card, and selection animations', async ({ page }) => {
+test('reduced motion disables card and selection animations during meal discovery', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const heroCards = page.locator('.hero-mini-card');
-  await expect(heroCards).toHaveCount(2);
-  await expect(heroCards.nth(0)).toHaveCSS('animation-name', 'none');
-  await expect(heroCards.nth(1)).toHaveCSS('animation-name', 'none');
   await startDiscovery(page);
   await expect(page.locator('.card-content')).toHaveCSS('animation-name', 'none');
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();

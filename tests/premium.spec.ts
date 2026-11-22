@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { chooseMealRoute } from './dashboard';
 
 async function switchToPremium(page: Page) {
   await page.goto('/');
@@ -10,10 +11,9 @@ async function switchToPremium(page: Page) {
 
 test('Premium starts every discovery with a labelled sample card and expands it only on request', async ({ page }) => {
   await switchToPremium(page);
-  const discover = page.getByRole('button', { name: /WhatTheCook\? Help me find/ });
   const next = page.getByRole('button', { name: 'Next card', exact: true });
   const card = page.locator('.playing-card');
-  await discover.click();
+  await chooseMealRoute(page, 'WhatTheCook?');
   await expect(card).toContainText('Balance my week');
   await expect(card).toContainText('Demo card.');
   await expect(card).toContainText('Est. £4.85 total');
@@ -45,14 +45,14 @@ test('Premium starts every discovery with a labelled sample card and expands it 
   await next.click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('What feels');
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
-  await discover.click();
+  await chooseMealRoute(page, 'WhatTheCook?');
   await expect(card.getByRole('button', { name: 'Discover more' })).toBeEnabled();
   await expect(page.locator('.card-back')).toHaveCount(3);
 });
 
 test('Something cheaper has a bounded GBP batch and Back preserves the final card', async ({ page }) => {
   await switchToPremium(page);
-  await page.getByRole('button', { name: /WhatTheCook\? Help me find/ }).click();
+  await chooseMealRoute(page, 'WhatTheCook?');
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next card' }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Show my dishes' }).click();
@@ -74,7 +74,7 @@ test('Something cheaper has a bounded GBP batch and Back preserves the final car
 
 test('either side can be inspected and both can be selected from the same main', async ({ page }) => {
   await switchToPremium(page);
-  await page.getByRole('button', { name: /JustCookIt!/ }).click();
+  await chooseMealRoute(page, 'JustCookIt!');
   const hubCard = page.locator('.hub-card').filter({ has: page.getByRole('heading', { name: 'Tomato & garlic pasta', exact: true }) });
   await expect(hubCard.getByRole('button', { name: 'Spice it up' })).toBeVisible();
   await hubCard.getByRole('button', { name: 'Preview Tomato & garlic pasta' }).click();
@@ -102,22 +102,4 @@ test('either side can be inspected and both can be selected from the same main',
   await page.getByRole('button', { name: 'Loved food' }).click();
   const names = page.getByRole('list', { name: 'Loved dishes' }).getByRole('heading');
   expect((await names.allTextContents()).slice(0, 3)).toEqual(['Sesame tofu bites', 'Crunchy cucumber salad', 'Tomato & garlic pasta']);
-});
-
-test('all three Premium routes fit their cards on a tablet', async ({ page }) => {
-  await switchToPremium(page);
-  await page.setViewportSize({ width: 768, height: 900 });
-  await page.evaluate(() => document.fonts.ready);
-  const cards = page.locator('.premium-routes .route-card');
-  await expect(cards).toHaveCount(3);
-  for (const card of await cards.all()) {
-    const fits = await card.evaluate(button => {
-      const bounds = button.getBoundingClientRect();
-      return [...button.children].every(child => {
-        const content = child.getBoundingClientRect();
-        return content.left >= bounds.left && content.right <= bounds.right;
-      });
-    });
-    expect(fits).toBe(true);
-  }
 });

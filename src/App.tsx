@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { recipes, recipeById, sensoryCues, tasteCues, type Cue, type Recipe } from './data';
 import { activeRecipeId, dishBatch, type FlowAction, type RecoveryRoute, type Screen } from './flow';
-import { HeroArt, Icon, Mascot, Photo, type IconName } from './components/Artwork';
+import { Icon, Mascot, Photo, type IconName } from './components/Artwork';
+import { ChefDashboard } from './components/ChefDashboard';
 import { SwipeCard } from './components/SwipeCard';
 import { CookingStatsPage, LovedFoodPage, ProfilePage, SettingsPage } from './components/AccountPages';
 import { newSelectionId } from './selectionHistory';
@@ -80,6 +81,7 @@ function CueContent({ cue, value, sensory, onRate }: { cue: Cue; value?: number;
 export default function App() {
   const { state, dispatch: updateFlow, switchAccount, deleteSelection } = useDemoAccount();
   const premium = state.tier === 'premium';
+  const mainContent = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const doneDialog = useRef<HTMLDialogElement>(null);
   const keepViewing = useRef<HTMLButtonElement>(null);
@@ -131,14 +133,21 @@ export default function App() {
   const previewBack = previousScreen === 'recipe' ? 'Back to main recipe' : previousScreen === 'swaps' ? 'Back to swaps' : 'Back to recipe hub';
 
   useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.tier = state.tier;
+    const color = getComputedStyle(root).getPropertyValue('--page-background').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+  }, [state.tier]);
+
+  useLayoutEffect(() => {
     const pageTitles: Partial<Record<typeof state.screen, string>> = {
-      home: 'Good food. Zero judgment.', hub: 'JustCookIt!', settings: 'Settings', 'loved-food': 'Loved food',
+      home: 'Home', hub: 'JustCookIt!', settings: 'Settings', 'loved-food': 'Loved food',
       profile: 'Your profile', stats: 'Your cooking stats', 'week-plan': 'Plan the week', swaps: 'Spice it up',
     };
     document.title = `${pageTitles[state.screen] ?? recipe?.name ?? 'Find your next good meal'} | WhatTheCook`;
     if (previousPage.current === state.screen) return;
     previousPage.current = state.screen;
-    heading.current?.focus({ preventScroll: true });
+    (heading.current ?? mainContent.current)?.focus({ preventScroll: true });
     window.scrollTo({ top: returnScroll.current, behavior: 'instant' });
   }, [state.screen]);
 
@@ -158,17 +167,16 @@ export default function App() {
         {showBack && <button className="icon-button header-back" aria-label="Back" onClick={() => dispatch({ type: 'BACK' })}><Icon name="arrow-left" /></button>}
         {isRecipe ? <div className="brand"><Mascot /><span>WhatTheCook</span></div> : <button className="brand" aria-label="WhatTheCook home" onClick={() => dispatch({ type: 'GO_HOME' })}><Mascot /><span>WhatTheCook</span></button>}
       </div>
-      {!isRecipe && !isAccountPage && <nav className="header-nav" aria-label="Main navigation">
+      {state.screen === 'home' ? <button className="icon-button home-settings" aria-label="Settings" onClick={() => dispatch({ type: 'OPEN_SETTINGS' })}>
+        <Icon name="settings" size={22} />
+      </button> : !isRecipe && !isAccountPage && <nav className="header-nav" aria-label="Main navigation">
         {!['assisted', 'exhausted'].includes(state.screen) && <button className={stage > 0 ? 'active' : ''} onClick={() => dispatch({ type: 'START_DISCOVERY' })}>Find my food</button>}
         <button className={['hub', 'preview'].includes(state.screen) ? 'active' : ''} onClick={() => dispatch({ type: 'OPEN_HUB' })}>Recipe hub<Icon name="arrow-right" size={16} /></button>
-        {state.screen === 'home' && <button className="settings-link" aria-label="Settings" onClick={() => dispatch({ type: 'OPEN_SETTINGS' })}>
-          <Icon name="settings" size={21} /><span>Settings</span>
-        </button>}
       </nav>}
       {isRecipe && <span className="header-note"><Icon name="check" size={17} />A good choice.</span>}
     </header>
 
-    <main id="main" className="main-content">
+    <main id="main" ref={mainContent} tabIndex={-1} className="main-content" aria-label={state.screen === 'home' ? 'Dashboard' : undefined}>
       {state.screen === 'settings' && <SettingsPage headingRef={heading} tier={state.tier} onSwitchAccount={tier => {
         scrollByDepth.current = [];
         returnScroll.current = 0;
@@ -179,25 +187,8 @@ export default function App() {
       {state.screen === 'stats' && <CookingStatsPage headingRef={heading} selections={state.selections} />}
       {state.screen === 'week-plan' && <WeeklyPlanPage headingRef={heading} selections={state.selections} />}
       {state.screen === 'loved-food' && <LovedFoodPage headingRef={heading} selections={state.selections} onDelete={deleteSelection} onOpenSwaps={premium ? openSwaps : undefined} />}
-      {state.screen === 'home' && <section className="home-layout">
-        <div className="home-intro"><div className="eyebrow"><span className="little-spark" aria-hidden="true">✳</span>LESS DECIDING. MORE DELICIOUS.</div>
-          {title(<>Hungry.<br />Not inspired<span className="yellow-text">?</span></>)}
-          <p className="intro-copy">{premium ? 'Find tonight’s dish, browse recipes, or plan your week.' : <>A little help choosing,<br className="desktop-break" /> or straight to the recipes?</>}</p>
-        </div>
-        <div className="home-art"><HeroArt /></div>
-        <div className={premium ? 'home-routes premium-routes' : 'home-routes'}>
-          <button className="route-card route-discovery" onClick={() => dispatch({ type: 'START_DISCOVERY' })}>
-            <span className="route-illustration"><Icon name="shuffle" size={38} /></span><span className="route-copy"><strong>WhatTheCook?</strong><span>Help me find what I feel like.</span></span><Icon name="arrow-right" size={28} />
-          </button>
-          <button className="route-card route-manual" onClick={() => dispatch({ type: 'OPEN_HUB' })}>
-            <span className="route-illustration"><Icon name="book" size={38} /></span><span className="route-copy"><strong>JustCookIt!</strong><span>I'll pick from the recipe hub.</span></span><Icon name="arrow-right" size={28} />
-          </button>
-          {premium && <button className="route-card route-plan" onClick={() => dispatch({ type: 'OPEN_WEEK_PLAN' })}>
-            <span className="route-illustration"><Icon name="calendar" size={38} /></span><span className="route-copy"><strong>Plan the week</strong><span>Seven days of meal ideas.</span></span><Icon name="arrow-right" size={28} />
-          </button>}
-        </div>
-        <p className="home-signoff">Good food. Zero judgment.<span aria-hidden="true">✦</span></p>
-      </section>}
+      {state.screen === 'home' && <ChefDashboard tier={state.tier} open={state.homeChoicesOpen}
+        onOpen={() => dispatch({ type: 'OPEN_HOME_CHOICES' })} onRoute={type => dispatch({ type })} />}
 
       {(['initial', 'refined', 'assisted'].includes(state.screen)) && recipe && <section className="focus-layout">
         {state.screen === 'initial' ? intro('STAGE 1 OF 4 · FIRST PICKS', <>Your next<br />strong contender.</>, 'A few ideas to get you started.')
@@ -313,6 +304,6 @@ export default function App() {
         </dialog>
       </section>}
     </main>
-    <footer className="site-footer"><span>WhatTheCook</span><p>Frontend demo · Sample recipes &amp; images</p><span className="footer-spark" aria-hidden="true">✳</span></footer>
+    {state.screen !== 'home' && <footer className="site-footer"><span>WhatTheCook</span><p>Frontend demo · Sample recipes &amp; images</p><span className="footer-spark" aria-hidden="true">✳</span></footer>}
   </div>;
 }

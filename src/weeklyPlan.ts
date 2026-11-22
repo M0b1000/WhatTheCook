@@ -63,7 +63,7 @@ export async function createWeeklyPlanPng(plan: PlanDay[]): Promise<Blob> {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('The weekly plan image could not be created.');
 
-  ctx.fillStyle = '#151619';
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--page-background').trim();
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.font = '900 26px Nunito, sans-serif';
   ctx.fillStyle = '#ffe16b';

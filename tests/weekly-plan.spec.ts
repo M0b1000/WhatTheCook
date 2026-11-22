@@ -1,13 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { chooseMealRoute } from './dashboard';
 
 test('Premium shows all seven days and downloads the whole plan as one PNG', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /Plan the week/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open meal choices', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Plan the week', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: 'Premium', exact: true }).check();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.getByRole('button', { name: /Plan the week/ }).click();
+  await chooseMealRoute(page, 'Plan the week');
   await expect(page.getByRole('heading', { name: 'Plan the week', level: 1 })).toBeVisible();
 
   for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) {
