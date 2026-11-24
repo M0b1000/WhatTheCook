@@ -1,6 +1,6 @@
 # WhatTheCook
 
-A responsive frontend demonstration of the meal-discovery flow in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), built with React, TypeScript, and Vite. The latest [userflow-v2 snapshots](output/design-snapshots/2026-11-12-userflow-v2/README.md) provide the visual reference.
+A responsive frontend demonstration of the [WhatTheCook meal-discovery flow](PROJECT_CONTEXT.md), built with React, TypeScript, and Vite. For the current dashboard artwork, tier colours, and card animations, see the [frontend design decisions](FRONTEND_DESIGN_DECISIONS.md). The [12 November concept snapshots](output/design-snapshots/2026-11-12-userflow-v2/README.md) show the earlier screen designs.
 
 ## Run locally
 
@@ -28,7 +28,7 @@ Open **Settings** from the dashboard header to switch between the Free and Premi
 
 Under **Your choices**, press and hold a saved card until it settles and shows a minus button in the top-left corner. Tap the minus to remove that occurrence, including from the history restored on reload. With a keyboard, focus the card and press Enter or Space to reveal and focus its delete button. Tap outside or press Escape to dismiss it.
 
-- **WhatTheCook?** opens three initial dish cards. Choose a dish immediately or browse past the last one to reach sensory preferences.
+- **WhatTheCook?** opens three initial dish cards on Free. Premium adds **Balance my week** ahead of those three. Choose a dish immediately or browse past the last one to reach sensory preferences.
 - Rate any number of cues from 1–5. Continue to cuisine, protein, and ingredient preferences, then view three refined dishes. Ratings remain independent and survive back navigation.
 - **What would help?** opens manually from refined picks or automatically when the batch ends. Different, easier, and familiar each offer one additional three-dish batch. Help me choose offers exactly one dish. Exhaustion offers an explicit manual-hub action and a top-left Back action to reconsider the last recovery dish. Back from any assisted direction reopens the chooser, allowing an explicit change of direction; forward progression never restarts recovery automatically.
 - **JustCookIt!** and recovery open the same searchable, categorized hub. Opening a preview records no positive preference. Only **Let's cook it** commits to a dish.
@@ -39,10 +39,10 @@ Under **Your choices**, press and hold a saved card until it settles and shows a
 Switch to **Premium** in Settings and use Back to return to the dashboard.
 
 - Open **WhatTheCook?** to see **Balance my week**. This labelled demo card appears first on every new run. Choose it or swipe past it to the usual dishes. With **Discover more**, the card slides left and two vegetable dishes fly in one at a time over the original stack. The first new dish lands on top. With reduced motion enabled, it appears immediately.
-- Swipe to **Tomato & garlic pasta** and choose **Spice it up**. The sample account starts with five selections of this dish in the previous seven days. Preview the chilli-flake swap and choose **Let's cook it** to save that variation. Removing enough recent picks from Loved food also removes the swap offer.
+- In Stage 1, swipe to **Tomato & garlic pasta**. Tap **Spice it up** in the upper-right corner of its photo. The sample account starts with five selections of this dish in the previous seven days. Preview the chilli-flake swap and choose **Let's cook it** to save that variation. Removing enough recent picks from Loved food also removes the swap offer.
 - Select **Tomato & garlic pasta** to preview either of its two sides. Choose a side, then use Back twice to return and try the other. Each choice records its pairing. The next time you choose that main, its most recently chosen available side appears first.
 - Compare estimated GBP totals beside dish names. Under **What would help?**, **Something cheaper** opens a lower-cost batch with the usual recovery and Back controls.
-- Open **Plan the week** on the dashboard for a sample Monday–Sunday menu with breakfast, lunch and dinner. The quick pasta lunch slot can use a recent Loved food pick. **Save week as PNG** exports all 21 meals in one image.
+- Open **Plan the week** on the dashboard for a sample Monday–Sunday menu with breakfast, lunch and dinner. The quick pasta lunch slot can use a recent Loved food pick. **Save week as PNG** exports all 21 meals in one image with the Premium wine-red background.
 - In **Settings**, open the account profile and **Your cooking stats**. Top meals count explicit selections. A separate fixture function supplies the fixed sample variety score.
 
 Swipe left to advance and right to revisit the previous card. Desktop users can drag, use the arrow buttons, or focus the card and press Right/Left. Swiping never commits. Advancing beyond the final dish exhausts that batch. Preference cue navigation cycles within the current stage or category; Continue controls stage progression.

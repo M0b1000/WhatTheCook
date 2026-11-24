@@ -2,6 +2,8 @@
 
 These 11 concept images follow the flow in [PROJECT_CONTEXT.md](../../../PROJECT_CONTEXT.md), the style in [FRONTEND_DESIGN_DECISIONS.md](../../../FRONTEND_DESIGN_DECISIONS.md), and the supplied playing-card reference. Filenames identify their stage or role in the flow.
 
+This set dates from 12 November 2026. The dashboard now uses the tap-to-open tomato chef. See the [dashboard reveal and approved artwork](../../../FRONTEND_DESIGN_DECISIONS.md#dashboard-reveal-22-november-2026) for both tiers.
+
 | Flow part | Snapshot |
 | --- | --- |
 | Home with WhatTheCook? and JustCookIt! entry routes | [01-home.png](01-home.png) |

@@ -18,10 +18,13 @@ The product should personalize discovery, narrow choices with little effort, and
 
 The existing meal-choice flow described below is the complete Free tier. Premium includes this flow and adds six features at the points described under [Premium features](#premium-features). Both tiers use the same rules for previewing, selecting, going Back, and confirming Done.
 
-## Two shared entry routes
+## Dashboard entry routes
+
+Both accounts open on the resting tomato chef. Activating the chef reveals the meal choices. Settings is available before and after the reveal.
 
 - **WhatTheCook?** starts personalized discovery for a user who needs help choosing a meal.
 - **JustCookIt!** opens a recipe hub for a user who wants to choose a recipe manually. Recovery from discovery uses this same hub, rather than a separate manual-selection experience.
+- Premium also offers **Plan the week**, which opens the seven-day menu.
 
 The shared recipe hub displays all recipes by category and allows the user to search for a dish. Tapping a recipe opens a preview for inspection only. From the preview, the user can choose **“Let's cook it”** to commit to that dish or return to the hub. Merely viewing a recipe does not record a positive preference or a committed dish selection.
 
@@ -31,7 +34,7 @@ The dashboard also opens Settings. Users can see their account there and open **
 
 Users can remove an individual choice from Loved food. Pressing and holding a saved card reveals its top-left delete button. Activating that button removes that occurrence from selection history. A repeat choice of the same dish has its own card.
 
-Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes all four assisted recovery directions, every apology state, the shared recipe hub, recipe previews, and the Full Recipe View.
+Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes each assisted recovery direction available to the account, every apology state, the shared recipe hub, recipe previews, and the Full Recipe View.
 
 The shared hub must return to its entry point: Home for JustCookIt!, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done explicitly ends choosing and returns Home.
 
