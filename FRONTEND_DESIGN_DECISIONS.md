@@ -60,3 +60,9 @@ Use the tier’s background color throughout the app, including the dashboard. B
 At rest, the dashboard shows the app icon and name at the top left, Settings at the top right, and the tier’s tomato chef. Keep the chef horizontally centred with its feet just above the bottom edge as the window changes size.
 
 Activating the chef zooms towards the point where the hat meets the tomato’s head. The hat opens at an angle. Rounded buttons rise one at a time from beneath it and continue floating in a circular arrangement at the centre of the screen. The buttons show just their route names. Free offers **WhatTheCook?** and **JustCookIt!**. Premium also offers **Plan the week**.
+
+Both tiers use the same body beneath their hats. The resting brim covers the upper leaves and short curved stem. Lifting either hat reveals the whole leafy crown. [Approved hatless chef](src/assets/chef/body.webp)
+
+## Premium Stage 1 card insertion (22 November 2026)
+
+Tapping **Discover more** on **Balance my week** slides the front card to the left. The original recommendations stay underneath while the new vegetable cards fly in from the left, one at a time, using the deck’s entrance animation. Deal them back to front so the first new suggestion lands last, ready to browse. With reduced motion enabled, show that suggestion immediately.
