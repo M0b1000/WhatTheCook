@@ -102,9 +102,11 @@ export default function App() {
   const cueStage = state.screen === 'senses' || state.screen === 'tastes';
   const cues = state.screen === 'tastes' ? tasteCues.filter(cue => cue.category === state.tasteCategory) : sensoryCues;
   const cueIndex = state.screen === 'tastes' ? state.indexes.tastes : state.indexes.senses;
-  const cue = cues[cueIndex];
+  const cueAtEnd = cueIndex === cues.length;
+  const cue = cues[cueAtEnd ? cues.length - 1 : cueIndex];
   const currentIndex = state.screen === 'assisted' ? state.indexes.assisted : state.screen === 'refined' ? state.indexes.refined : state.indexes.initial;
   const singleChoice = state.screen === 'assisted' && state.recoveryRoute === 'choose';
+  const dishAtEnd = !singleChoice && currentIndex === dishBatch(state).length;
   const next = () => dispatch(cueStage ? { type: 'NEXT_CUE', count: cues.length } : { type: 'NEXT' });
   const previous = () => dispatch({ type: 'PREVIOUS' });
   const commit = () => dispatch({ type: 'COMMIT', id: newSelectionId(), selectedAt: new Date().toISOString() });
@@ -190,7 +192,7 @@ export default function App() {
       {state.screen === 'home' && <ChefDashboard tier={state.tier} open={state.homeChoicesOpen}
         onOpen={() => dispatch({ type: 'OPEN_HOME_CHOICES' })} onRoute={type => dispatch({ type })} />}
 
-      {(['initial', 'refined', 'assisted'].includes(state.screen)) && recipe && <section className="focus-layout">
+      {(['initial', 'refined', 'assisted'].includes(state.screen)) && <section className="focus-layout">
         {state.screen === 'initial' ? intro('STAGE 1 OF 4 · FIRST PICKS', <>Your next<br />strong contender.</>, 'A few ideas to get you started.')
           : state.screen === 'refined' ? intro('STAGE 4 OF 4 · REFINED PICKS', <>More your<br />kind of thing.</>, "A little closer to what you're craving.")
           : singleChoice ? intro('HELP ME CHOOSE', <>One good<br />call.</>, "Here's our pick for you.")
@@ -201,13 +203,14 @@ export default function App() {
               premium={premium} balancing={premium && state.screen === 'initial' && index === 0} expanded={state.balanceExpanded}
               onDiscoverMore={insertCards} spiceButton={spiceButton(id)} />,
           }))} index={currentIndex} single={singleChoice} onNext={next} onPrevious={previous} canPrevious={currentIndex > 0}
+            onContinue={() => dispatch({ type: 'CONTINUE' })}
             onInsert={premium && state.screen === 'initial' && !state.balanceExpanded && currentIndex === 0 ? () => dispatch({ type: 'DISCOVER_MORE' }) : undefined}
-            actions={inserting => <div className={`action-row ${state.screen !== 'assisted' ? 'action-row-primary' : ''} ${singleChoice ? 'single-actions' : ''}`}>
-              {state.screen === 'assisted' && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
+            actions={inserting => <div className={`action-row ${singleChoice ? 'single-actions' : 'action-row-primary'}`}>
+              {singleChoice && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
               <Button icon="check" onClick={commit} disabled={inserting}>Let's cook it</Button>
             </div>} />
-          {state.screen === 'refined' && <button className="text-link recovery-link" onClick={() => dispatch({ type: 'OPEN_RECOVERY' })}>What would help?</button>}
-          <p className="sr-only" aria-live="polite">{recipe.name}</p>
+          {state.screen === 'refined' && !dishAtEnd && <button className="text-link recovery-link" onClick={() => dispatch({ type: 'OPEN_RECOVERY' })}>What would help?</button>}
+          <p className="sr-only" aria-live="polite">{dishAtEnd ? 'Nothing catches your eye?' : recipe?.name}</p>
         </div>
       </section>}
 
@@ -217,12 +220,13 @@ export default function App() {
         <div className="focus-body">
           {state.screen === 'tastes' && <div className="taste-tabs" aria-label="Preference categories">{['Cuisine', 'Protein', 'Ingredients'].map(category => <button key={category} aria-pressed={category === state.tasteCategory} onClick={() => { if (category !== state.tasteCategory) dispatch({ type: 'SET_TASTE_CATEGORY', value: category }); }}>{category}</button>)}</div>}
           <SwipeCard key={`${state.screen}-${state.tasteCategory}`} index={cueIndex} loop onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}
+            onRestart={() => dispatch({ type: 'RESTART_CUES' })}
             cards={cues.map(item => ({ key: item.id, render: () => <CueContent cue={item} value={state.ratings[item.id]} sensory={state.screen === 'senses'} /> }))}
             belowCard={ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}>
             <CueContent cue={cue} value={state.ratings[cue.id]} sensory={state.screen === 'senses'} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} />
           </SwipeCard>
           <div className="action-row action-row-primary"><Button icon="check" onClick={() => dispatch({ type: 'CONTINUE' })}>{state.screen === 'senses' ? 'Continue' : 'Show my dishes'}</Button></div>
-          <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cue.category}: {cue.name}</p>
+          <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cueAtEnd ? 'You have reached the end of the deck' : `${cue.category}: ${cue.name}`}</p>
         </div>
       </section>}
 

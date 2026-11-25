@@ -48,6 +48,13 @@ test('Premium starts every discovery with a labelled sample card and expands it 
     await expect(card.getByRole('heading')).toHaveText(name);
   }
   await next.click();
+  await expect(card.getByRole('heading')).toHaveText('Nothing catches your eye?');
+  await expect(page.getByRole('button', { name: "Let's cook it", exact: true })).toHaveCount(0);
+  await expect(next).toBeDisabled();
+  await previous.click();
+  await expect(card.getByRole('heading')).toHaveText('Garlic butter noodles');
+  await next.click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('What feels');
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
   await chooseMealRoute(page, 'what should I cook?');
@@ -115,10 +122,11 @@ test('Discover more slides out the balance card and deals just the two new dishe
   await expect(front.getByRole('heading')).toHaveText('Miso mushroom udon');
 });
 
-test('Something cheaper has a bounded GBP batch and Back preserves the final card', async ({ page }) => {
+test('Something cheaper waits at its end frame and Back preserves the review choice', async ({ page }) => {
   await switchToPremium(page);
   await chooseMealRoute(page, 'what should I cook?');
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next card' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Show my dishes' }).click();
   await expect(page.locator('.playing-card .recipe-price')).toBeVisible();
@@ -126,15 +134,23 @@ test('Something cheaper has a bounded GBP batch and Back preserves the final car
   await page.getByRole('button', { name: /Something cheaper/ }).click();
   for (const cost of ['£1.90', '£2.35', '£2.95']) {
     await expect(page.locator('.playing-card')).toContainText(`Est. ${cost} total`);
-    await page.getByRole('button', { name: 'Not this one' }).click();
+    await expect(page.getByRole('button', { name: 'Not this one' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Next card', exact: true }).click();
   }
+  await expect(page.getByRole('heading', { level: 2, name: 'Nothing catches your eye?', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: "Let's cook it", exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).not.toContainText('Sorry');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: "I'll do it myself" }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('I know what to cook!');
   const back = page.getByRole('button', { name: 'Back', exact: true });
   await back.click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Sorry');
   await back.click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Nothing catches your eye?', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Previous card', exact: true }).click();
   await expect(page.locator('.playing-card h2')).toHaveText('Garlic mushroom rice');
+  await expect(page.locator('.playing-card')).toContainText('Est. £2.95 total');
 });
 
 test('either side can be inspected and both can be selected from the same main', async ({ page }) => {

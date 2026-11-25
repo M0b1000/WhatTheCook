@@ -52,24 +52,30 @@ The current order places sensory preferences before cuisine preferences. An adap
 
 | Stage | Confirmed purpose and behavior |
 | --- | --- |
-| 1. Initial personalized dishes | Present a small batch of personalized dishes with images. The user can select a dish immediately. If the batch ends without a selection, automatically continue to Stage 2. The fixed batch count remains to be decided. |
+| 1. Initial personalized dishes | Present a small batch of personalized dishes with images. The user can select a dish immediately. If the batch ends without a selection, show the end frame; its **Continue** button advances to Stage 2. The fixed batch count remains to be decided. |
 | 2. Sensory preferences | Use visual cues to help the user express what appeals to them, including flavour and qualities such as wet, soft, or chewy. Support ratings across multiple cues rather than requiring one exclusive choice. |
 | 3. Cuisine and ingredient preferences | Use pictures and ratings to understand preferences for cuisines, meat or protein, and core ingredients. Multiple items can receive ratings. |
-| 4. Refined dishes | Present specific dishes with images, refined using the user's context and Stage 2–3 inputs. The user can select a dish or skip it. Retain these skips as context for recovery. |
+| 4. Refined dishes | Present specific dishes with images, refined using the user's context and Stage 2–3 inputs. The user can select a dish or skip it. Retain these skips as context for recovery. After the last dish, the end frame's **Continue** button opens recovery choices. |
 
 When there is little or no favorite-food history, fill the Stage 1 batch with straightforward, uncomplicated dishes appropriate to the current time. Retain any available personalization and diversify the remaining dishes across texture, cuisine, ingredients, and other traits. The threshold for insufficient history, meal-time heuristics, and ranking rules remain open.
 
-Image cues should make preferences easier to express without requiring the user to describe a desired dish upfront. A 1–5 rating scale is proposed for both Stages 2 and 3, but is not a final interface requirement. The exact rating controls, progression rules within the preference stages, and number of items shown remain design decisions.
+Image cues should make preferences easier to express without requiring the user to describe a desired dish upfront. A 1–5 rating scale is proposed for both Stages 2 and 3, but is not a final interface requirement. The final rating controls, any remaining progression details beyond the confirmed end-frame rules below, and number of items shown remain design decisions.
 
 Every card deck visually represents the number of cards remaining, including the current front card, capped at five visible cards. A single remaining card has no cards behind it. This applies to discovery dishes, preference cues, and assisted recovery decks; the stack updates as the user browses forward or backward.
 
 When a deck is introduced, its cards fly in from the left one by one and build up in the deck position. The current card lands last.
 
-When a recurring deck advances beyond its last card, it briefly clears before the cards return from the left in sequence. The last card returns first at the back, and the first card returns last on top. This animation explains the return to the beginning instead of abruptly restoring the stack. It does not make finite dish batches recur or change their exhaustion behavior, and it respects reduced-motion settings.
+When a recurring deck advances beyond its last card, it stops at a plain end frame matching the actual card’s responsive bounds, border, and rounded corners. Centre the message **“You have reached the end of the deck”**, the button **“back to the top of the deck?”**, and the line **“or swipe right to go back.”** within the frame. Swiping right or using the previous-card arrow returns to the final card. Advancing again at the end does not wrap to the beginning.
+
+Only the restart button re-deals that deck: cards return from the left in sequence, with the last card first at the back and the first card last on top. With reduced motion enabled, restart immediately shows the first card. Preserve existing ratings and keep category controls, **Continue**, and **Show my dishes** available. Returning from a later stage restores the end frame when that was the previous position. This applies to the Stage 2 sensory deck and each Stage 3 category deck in both tiers.
+
+Stage 1, Stage 4, and multi-card assisted recovery decks stop at a plain end frame after the last dish in both tiers. Match the actual card’s responsive bounds, border, and rounded corners. Centre **“Nothing catches your eye?”**, an inside-frame **“Continue”** button, and **“Swipe right to review these options.”** Hide the outside dish-action row while the end frame is shown. Swiping right or using the previous-card arrow restores the final dish and its actions; forward navigation at the end does not leave the frame.
+
+Only **Continue** inside the finite-deck end frame advances to the existing destination: Stage 1 to Stage 2, Stage 4 to **“What would help?”**, and a multi-card assisted recovery batch to the apology. Back from that destination restores the end-frame position. These rules include Premium’s expanded balancing deck and **“Something cheaper”** recovery. The single **“Help me choose”** result is the exception described below.
 
 ## Recovery when Stage 4 does not resolve the choice
 
-The user can manually open **“What would help?”** during Stage 4. It also opens automatically when the Stage 4 batch ends without a selection. The five choices below are available in both tiers.
+The user can manually open **“What would help?”** during Stage 4. After the Stage 4 batch ends without a selection, it opens only when the user chooses **Continue** inside the end frame. The five choices below are available in both tiers.
 
 | Option | Confirmed behavior |
 | --- | --- |
@@ -79,11 +85,11 @@ The user can manually open **“What would help?”** during Stage 4. It also op
 | Something familiar | Adjust the current context toward familiar options and present one extra batch of dishes. |
 | I’ll do it myself | Open the same manual recipe hub used by “I know what to cook!”. |
 
-The three extra-batch routes use **“Let's cook it”** to select a dish and **“Not this one”** to reject it. Do not introduce a “Maybe” state. The exact ranking and context-adjustment algorithms remain open.
+Multi-card assisted recovery uses swiping to pass dishes and **“Let's cook it”** to select one. Remove **“Not this one”** from these batches. **“Help me choose”** is the single-card exception: keep **“Not this one”** and **“Let's cook it”**, with no swiping or end frame. Do not introduce a “Maybe” state. The exact ranking and context-adjustment algorithms remain open.
 
-The forward flow uses one chosen assisted recovery route. If its extra batch is exhausted, or the single best choice from “Help me choose” is rejected, show a brief apology and an **“I’ll do it myself”** action. Open the manual recipe hub only when the user chooses that action. Do not automatically restart assisted recovery.
+The forward flow uses one chosen assisted recovery route. When a multi-card extra batch ends, stop at its end frame; **Continue** inside that frame opens a brief apology and an **“I’ll do it myself”** action. Rejecting the single best choice from **“Help me choose”** with **“Not this one”** opens the apology directly. Open the manual recipe hub only when the user chooses **“I’ll do it myself”**. Do not automatically restart assisted recovery.
 
-The apology page's Back action returns to the previous recovery dish at its current position. Back from any assisted direction returns to “What would help?”, where the user can explicitly choose another direction. These user-directed returns are separate from automatic forward progression.
+The apology page's Back action restores the multi-card recovery end frame, or the single **“Help me choose”** dish when that was the previous page. From an end frame, swiping right restores the final dish and its actions. Back from any assisted direction returns to **“What would help?”**, where the user can explicitly choose another direction. These returns do not restart forward recovery automatically.
 
 Explicitly committing to a dish from discovery, assisted recovery, or the manual hub leads to the same Full Recipe View and triggers the background profile update described above. Inspecting a recipe preview in the manual hub is not a commitment.
 
@@ -109,7 +115,7 @@ On any dish card, show **“Spice it up”** when the user has picked that dish 
 
 When recent picks suggest that a different meal would balance the week, place one extra **“Balance my week”** card first in the Stage 1 deck. For example, frequent red-meat selections could prompt a vegetable dish. When no balancing suggestion is warranted, Stage 1 starts with its usual batch.
 
-The user can choose **“Let's cook it”**, swipe past the card to the usual recommendations, or tap **“Discover more”** at the bottom of the card. Tapping **“Discover more”** slides the current card to the left. The additional vegetable dishes then fly in from the left one at a time, stacking over the usual recommendations with the first new dish landing last on top. Users can browse back to the original balancing card. Each deck can expand once. With reduced motion enabled, the first new dish appears immediately. The five-card display cap and automatic progression to Stage 2 on exhaustion still apply.
+The user can choose **“Let's cook it”**, swipe past the card to the usual recommendations, or tap **“Discover more”** at the bottom of the card. Tapping **“Discover more”** slides the current card to the left. The additional vegetable dishes then fly in from the left one at a time, stacking over the usual recommendations with the first new dish landing last on top. Users can browse back to the original balancing card. Each deck can expand once. With reduced motion enabled, the first new dish appears immediately. The five-card display cap still applies. After the entire deck, including any inserted dishes, ends without a selection, show the Stage 1 end frame; only its **Continue** button advances to Stage 2.
 
 ### Side dishes
 
@@ -125,7 +131,7 @@ If two sides are offered, the user can choose both. Back from the selected side 
 
 Every Premium dish recommendation shows the estimated cost of the **whole recipe** beside the dish name. The recipe also shows how many servings it makes. Estimates are always visible, including on Stage 1 and Stage 4 cards, balancing dishes, recovery recommendations, side suggestions, and weekly plan entries.
 
-**“Something cheaper”** is a sixth choice under **“What would help?”**. It produces one extra batch of lower-cost dishes that still fit the user's preferences and current context. **“Let's cook it”** selects a dish. **“Not this one”** advances through the batch. Exhausting it opens the shared apology, where **“I’ll do it myself”** leads to the recipe hub. The existing Back behavior also applies.
+**“Something cheaper”** is a sixth choice under **“What would help?”**. It produces one extra batch of lower-cost dishes that still fit the user's preferences and current context. **“Let's cook it”** selects a dish, and swiping passes it. After the last dish, the end frame's **Continue** button opens the shared apology, where **“I’ll do it myself”** leads to the recipe hub. Back from the apology restores the end frame, which allows swiping right to review the final dish.
 
 ### Your cooking stats
 
@@ -151,7 +157,7 @@ The board is a design reference, not evidence of implemented behavior. Keep it a
 ## Decisions still open
 
 - The onboarding template remains provisional, including which profile inputs to request. The Stage 1 behavior for limited history is confirmed; its history threshold and meal-time heuristics remain open.
-- Batch counts, the final rating scale, detailed interface controls, and stage progression details are not settled.
+- Batch counts, the final rating scale, and remaining interface and progression details beyond the confirmed behavior above are not settled.
 - Recommendation ranking, context inference and adjustment, interpretation of rating signals, and the mechanics of immediate profile updates remain unspecified.
 - The source and meaning of meal-amount or portion signals remain open.
 - Recipe sources, validation, attribution, image rights, nutrition sources, and nutrition calculation or presentation details require decisions.
