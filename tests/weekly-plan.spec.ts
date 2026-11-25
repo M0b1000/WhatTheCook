@@ -5,12 +5,12 @@ import { chooseMealRoute } from './dashboard';
 test('Premium shows all seven days and downloads the whole plan as one PNG', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Open meal choices', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Plan the week', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'plan my week!', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: 'Premium', exact: true }).check();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await chooseMealRoute(page, 'Plan the week');
-  await expect(page.getByRole('heading', { name: 'Plan the week', level: 1 })).toBeVisible();
+  await chooseMealRoute(page, 'plan my week!');
+  await expect(page.getByRole('heading', { name: 'plan my week!', level: 1 })).toBeVisible();
 
   for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) {
     const section = page.getByRole('region', { name: day, exact: true });
@@ -33,5 +33,5 @@ test('Premium shows all seven days and downloads the whole plan as one PNG', asy
   expect([...bytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   expect(bytes.readUInt32BE(20)).toBeGreaterThan(bytes.readUInt32BE(16) * 2);
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Plan the week/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /plan my week!/ })).toBeVisible();
 });

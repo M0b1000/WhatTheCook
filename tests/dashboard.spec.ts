@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const discover = 'WhatTheCook?';
-const hub = 'JustCookIt!';
-const plan = 'Plan the week';
+const discover = 'what should I cook?';
+const hub = 'I know what to cook!';
+const plan = 'plan my week!';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 async function usePremium(page: Page) {
@@ -99,9 +99,13 @@ test('meal choices fit around the centre with separate touch targets on phones a
     const items = [];
     for (const name of names) {
       const item = button(page, name);
-      await expect(item).toBeInViewport({ ratio: 1 });
+      await expect(item).toBeInViewport({ ratio: .999 });
       const bounds = await item.boundingBox();
       if (!bounds) throw new Error('Missing meal route ' + name);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.y).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
       expect(bounds.height).toBeGreaterThanOrEqual(44);
       items.push(bounds);
     }

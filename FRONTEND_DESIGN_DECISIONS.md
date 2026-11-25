@@ -59,9 +59,19 @@ Use the tier’s background color throughout the app, including the dashboard. B
 
 At rest, the dashboard shows the app icon and name at the top left, Settings at the top right, and the tier’s tomato chef. Keep the chef horizontally centred with its feet just above the bottom edge as the window changes size.
 
-Activating the chef zooms towards the point where the hat meets the tomato’s head. The hat opens at an angle. Rounded buttons rise one at a time from beneath it and continue floating in a circular arrangement at the centre of the screen. The buttons show just their route names. Free offers **WhatTheCook?** and **JustCookIt!**. Premium also offers **Plan the week**.
+Activating the chef zooms towards the point where the hat meets the tomato’s head. The hat opens at an angle. Rounded buttons rise one at a time from beneath it and continue floating in a circular arrangement at the centre of the screen. The buttons show just their route names. Free offers **what should I cook?** and **I know what to cook!**. Premium also offers **plan my week!**.
 
 Both tiers use the same body beneath their hats. The resting brim covers the upper leaves and short curved stem. Lifting either hat reveals the whole leafy crown. [Approved hatless chef](src/assets/chef/body.webp)
+
+## Dashboard option wording (25 November 2026)
+
+Following feedback that the original route names were unclear to first-time users, the user approved these exact labels:
+
+- **what should I cook?** opens personalized discovery.
+- **I know what to cook!** opens the shared recipe hub for browsing and searching.
+- **plan my week!** opens the weekly menu and appears only on Premium.
+
+The first two options remain available in both tiers. This wording change preserves the existing route behavior and the minimal presentation of the choices.
 
 ## Homepage interaction cues (25 November 2026)
 

@@ -13,7 +13,7 @@ test('Premium starts every discovery with a labelled sample card and expands it 
   await switchToPremium(page);
   const next = page.getByRole('button', { name: 'Next card', exact: true });
   const card = page.locator('.playing-card');
-  await chooseMealRoute(page, 'WhatTheCook?');
+  await chooseMealRoute(page, 'what should I cook?');
   await expect(card).toContainText('Balance my week');
   await expect(card).toContainText('Demo card.');
   await expect(card).toContainText('Est. £4.85 total');
@@ -50,14 +50,14 @@ test('Premium starts every discovery with a labelled sample card and expands it 
   await next.click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('What feels');
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
-  await chooseMealRoute(page, 'WhatTheCook?');
+  await chooseMealRoute(page, 'what should I cook?');
   await expect(card.getByRole('button', { name: 'Discover more' })).toBeEnabled();
   await expect(page.locator('.card-back')).toHaveCount(3);
 });
 
 test('Discover more slides out the balance card and deals just the two new dishes from the left', async ({ page }) => {
   await switchToPremium(page);
-  await chooseMealRoute(page, 'WhatTheCook?');
+  await chooseMealRoute(page, 'what should I cook?');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addStyleTag({ content: `
     .card-stack[data-replay='insert-exit'] > .playing-card,
@@ -117,7 +117,7 @@ test('Discover more slides out the balance card and deals just the two new dishe
 
 test('Something cheaper has a bounded GBP batch and Back preserves the final card', async ({ page }) => {
   await switchToPremium(page);
-  await chooseMealRoute(page, 'WhatTheCook?');
+  await chooseMealRoute(page, 'what should I cook?');
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next card' }).click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Show my dishes' }).click();
@@ -129,7 +129,7 @@ test('Something cheaper has a bounded GBP batch and Back preserves the final car
     await page.getByRole('button', { name: 'Not this one' }).click();
   }
   await page.getByRole('button', { name: "I'll do it myself" }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('JustCookIt!');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('I know what to cook!');
   const back = page.getByRole('button', { name: 'Back', exact: true });
   await back.click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Sorry');
@@ -139,7 +139,7 @@ test('Something cheaper has a bounded GBP batch and Back preserves the final car
 
 test('either side can be inspected and both can be selected from the same main', async ({ page }) => {
   await switchToPremium(page);
-  await chooseMealRoute(page, 'JustCookIt!');
+  await chooseMealRoute(page, 'I know what to cook!');
   const hubCard = page.locator('.hub-card').filter({ has: page.getByRole('heading', { name: 'Tomato & garlic pasta', exact: true }) });
   await expect(hubCard.getByRole('button', { name: 'Spice it up' })).toBeVisible();
   await hubCard.getByRole('button', { name: 'Preview Tomato & garlic pasta' }).click();

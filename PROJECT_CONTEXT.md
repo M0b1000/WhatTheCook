@@ -22,9 +22,9 @@ The existing meal-choice flow described below is the complete Free tier. Premium
 
 Both accounts open on the resting tomato chef. A floating white cloud reading **“whats on your mind?”**, a moving white arrow, and a softly pulsing white outline invite interaction. Activating either the chef or the cloud reveals the meal choices and dismisses these cues. Settings is available before and after the reveal.
 
-- **WhatTheCook?** starts personalized discovery for a user who needs help choosing a meal.
-- **JustCookIt!** opens a recipe hub for a user who wants to choose a recipe manually. Recovery from discovery uses this same hub, rather than a separate manual-selection experience.
-- Premium also offers **Plan the week**, which opens the seven-day menu.
+- **what should I cook?** starts personalized discovery for a user who needs help choosing a meal.
+- **I know what to cook!** opens a recipe hub for a user who wants to choose a recipe manually. Recovery from discovery uses this same hub, rather than a separate manual-selection experience.
+- Premium also offers **plan my week!**, which opens the seven-day menu.
 
 The shared recipe hub displays all recipes by category and allows the user to search for a dish. Tapping a recipe opens a preview for inspection only. From the preview, the user can choose **“Let's cook it”** to commit to that dish or return to the hub. Merely viewing a recipe does not record a positive preference or a committed dish selection.
 
@@ -36,7 +36,7 @@ Users can remove an individual choice from Loved food. Pressing and holding a sa
 
 Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes each assisted recovery direction available to the account, every apology state, the shared recipe hub, recipe previews, and the Full Recipe View.
 
-The shared hub must return to its entry point: Home for JustCookIt!, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done explicitly ends choosing and returns Home.
+The shared hub must return to its entry point: Home for “I know what to cook!”, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done explicitly ends choosing and returns Home.
 
 ## Automatic context and personalization
 
@@ -77,7 +77,7 @@ The user can manually open **“What would help?”** during Stage 4. It also op
 | Something easier | Adjust the current context toward easier options and present one extra batch of dishes. |
 | Help me choose | Offer a single best choice using the current context and the dishes skipped in Stage 4. This is not another multi-choice batch. |
 | Something familiar | Adjust the current context toward familiar options and present one extra batch of dishes. |
-| I’ll do it myself | Open the same manual recipe hub used by JustCookIt!. |
+| I’ll do it myself | Open the same manual recipe hub used by “I know what to cook!”. |
 
 The three extra-batch routes use **“Let's cook it”** to select a dish and **“Not this one”** to reject it. Do not introduce a “Maybe” state. The exact ranking and context-adjustment algorithms remain open.
 
@@ -119,7 +119,7 @@ If two sides are offered, the user can choose both. Back from the selected side 
 
 ### Auto weekly plan
 
-**“Plan the week”** is a third meal-choice route on the Premium dashboard. Generate seven days of breakfast, lunch, and dinner using the user's time preferences, meal-specific preferences, Loved food history, and balance across the week. Dishes may repeat. The user can view the generated plan and export the whole week as one PNG saved locally on their phone. The plan is view-only.
+**“plan my week!”** is a third meal-choice route on the Premium dashboard. Generate seven days of breakfast, lunch, and dinner using the user's time preferences, meal-specific preferences, Loved food history, and balance across the week. Dishes may repeat. The user can view the generated plan and export the whole week as one PNG saved locally on their phone. The plan is view-only.
 
 ### Budget mode
 

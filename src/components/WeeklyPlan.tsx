@@ -34,7 +34,7 @@ export function WeeklyPlanPage({ headingRef, selections }: {
   return <section className="weekly-plan" aria-labelledby="week-heading">
     <div className="weekly-plan-header">
       <div>
-        <h1 id="week-heading" ref={headingRef} tabIndex={-1}>Plan the week</h1>
+        <h1 id="week-heading" ref={headingRef} tabIndex={-1}>plan my week!</h1>
         <p className="intro-copy">Your sample menu, Monday to Sunday. Prices are estimates for each whole recipe.</p>
         {imageUrl ? <a className="button button-primary weekly-plan-download" href={imageUrl} download="whatthecook-weekly-plan.png">
           Save week as PNG

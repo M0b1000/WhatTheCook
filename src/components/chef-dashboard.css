@@ -192,6 +192,7 @@
   position: absolute;
   left: 50%;
   top: 0;
+  max-width: min(calc(50vw - 20px), calc(2 * var(--radius-x) - 16px));
   padding: 0;
   border-radius: 999px;
   background: transparent;
@@ -200,7 +201,8 @@
   font-weight: 900;
   line-height: 1.15;
   letter-spacing: -.035em;
-  white-space: nowrap;
+  white-space: normal;
+  text-wrap: balance;
   transform: translate(calc(-50% + var(--x)), calc(-50% + var(--destination-y)));
   pointer-events: auto;
 }
@@ -291,7 +293,7 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .chef-dashboard {
     --radius-x: min(23vw, 26dvh, 140px);
-    --radius-y: 11dvh;
+    --radius-y: max(42px, 12dvh);
   }
   .chef-choice { font-size: clamp(15px, 5.4dvh, 22px); }
   .chef-choice-label { min-height: 44px; padding: .5em .95em; }
