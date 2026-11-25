@@ -65,7 +65,7 @@ Both tiers use the same body beneath their hats. The resting brim covers the upp
 
 ## Homepage interaction cues (25 November 2026)
 
-While the chef rests, show a floating white cloud with the exact wording **“whats on your mind?”**. A white arrow points from the cloud towards the mascot and gently moves along that direction. A white outline around the whole mascot softly brightens and dims. Keep the cloud, arrow, and outline simple and cartoon-like to match the chef.
+While the chef rests, show a floating white cloud with the exact wording **“whats on your mind?”**. A white arrow curves gently down and left from the cloud towards the mascot and gently moves along that direction. A white outline around the whole mascot softly brightens and dims. Keep the cloud, arrow, and outline simple and cartoon-like to match the chef.
 
 Apply these cues to both tiers. Activating either the cloud or the mascot starts the meal-choice reveal and removes the cues. With reduced motion enabled, keep the cues visible and still.
 

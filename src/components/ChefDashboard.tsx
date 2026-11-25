@@ -59,7 +59,11 @@ export function ChefDashboard({ tier, open, onOpen, onRoute }: {
       <button type="button" className="chef-cloud" aria-controls="chef-routes" aria-expanded={false} onClick={openChoices}>
         <span className="chef-cloud-shape"><span>whats on<br />your mind?</span></span>
       </button>
-      <span className="chef-invitation-arrow" aria-hidden="true"><span /></span>
+      <span className="chef-invitation-arrow" aria-hidden="true"><span>
+        <svg viewBox="0 0 64 32" focusable="false">
+          <path d="M3 16 Q32 -1 60 16 M54 2 L60 16 L45 18" vectorEffect="non-scaling-stroke" />
+        </svg>
+      </span></span>
     </div>}
   </section>;
 }
