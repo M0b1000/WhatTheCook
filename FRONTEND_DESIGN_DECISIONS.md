@@ -63,6 +63,12 @@ Activating the chef zooms towards the point where the hat meets the tomato’s h
 
 Both tiers use the same body beneath their hats. The resting brim covers the upper leaves and short curved stem. Lifting either hat reveals the whole leafy crown. [Approved hatless chef](src/assets/chef/body.webp)
 
+## Homepage interaction cues (25 November 2026)
+
+While the chef rests, show a floating white cloud with the exact wording **“whats on your mind?”**. A white arrow curves gently down and left from the cloud towards the mascot and gently moves along that direction. A white outline around the whole mascot softly brightens and dims. Keep the cloud, arrow, and outline simple and cartoon-like to match the chef.
+
+Apply these cues to both tiers. Activating either the cloud or the mascot starts the meal-choice reveal and removes the cues. With reduced motion enabled, keep the cues visible and still.
+
 ## Premium Stage 1 card insertion (22 November 2026)
 
 Tapping **Discover more** on **Balance my week** slides the front card to the left. The original recommendations stay underneath while the new vegetable cards fly in from the left, one at a time, using the deck’s entrance animation. Deal them back to front so the first new suggestion lands last, ready to browse. With reduced motion enabled, show that suggestion immediately.

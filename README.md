@@ -22,7 +22,7 @@ The build produces static files in `dist/`. No server API, environment variables
 
 ## Try the flow
 
-Tap the tomato chef, or focus it and press Enter or Space, to open the meal choices. The hat tips as the view zooms in. Two buttons float into the centre on Free, and Premium adds **Plan the week**. Reduced motion shows the choices immediately.
+The resting tomato chef has a floating white **“whats on your mind?”** cloud, a moving white arrow, and a softly pulsing white outline. Tap the chef or cloud, or focus either and press Enter or Space, to open the meal choices. The cues disappear as the hat tips and the view zooms in. Two buttons float into the centre on Free, and Premium adds **Plan the week**. Reduced motion keeps the cues still and shows the choices immediately.
 
 Open **Settings** from the dashboard header to switch between the Free and Premium demo accounts. The demo opens on Free on your first visit and remembers the selected account in this browser. **Loved food** opens a two-column gallery based on the [approved gallery design](output/design-snapshots/2026-11-18-loved-food/loved-food-gallery-v2.png). Free starts with your existing saved choices, or an empty gallery on a fresh browser. Premium starts with sample choices. After you choose a main or side, **Your choices** shows your saved selections, most recent first. Choosing a dish twice creates two entries. Back returns to Settings, then the dashboard.
 

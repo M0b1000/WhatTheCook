@@ -20,7 +20,9 @@ test('each account uses its chef and background on Home and carries its backgrou
     if (tier === 'Premium') await usePremium(page);
     const color = tier === 'Free' ? 'rgb(0, 0, 0)' : 'rgb(40, 21, 29)';
     const chef = button(page, 'Open meal choices');
+    const cloud = button(page, 'whats on your mind?');
     await expect(chef).toBeInViewport({ ratio: 1 });
+    await expect(cloud).toBeInViewport({ ratio: 1 });
     await expect(button(page, discover)).toHaveCount(0);
     await expect(button(page, hub)).toHaveCount(0);
     await expect(button(page, plan)).toHaveCount(0);
@@ -38,7 +40,8 @@ test('each account uses its chef and background on Home and carries its backgrou
     await expect(page.locator('.app')).toHaveCSS('background-color', color);
     await button(page, 'Back').click();
     await expect(chef).toBeVisible();
-    await chef.press('Enter');
+    await cloud.click();
+    await expect(cloud).toHaveCount(0);
     await button(page, hub).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(hub);
     await expect(page.locator('html')).toHaveCSS('background-color', color);
@@ -52,6 +55,27 @@ test('each account uses its chef and background on Home and carries its backgrou
   }
   expect(hats[1]).not.toBe(hats[0]);
   expect(bodies[1]).toBe(bodies[0]);
+});
+
+test('the thought cloud supports keyboard entry and static cues with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  for (const tier of ['Free', 'Premium']) {
+    if (tier === 'Premium') await usePremium(page);
+    const cloud = button(page, 'whats on your mind?');
+    await expect(cloud).toBeInViewport({ ratio: 1 });
+    const moving = await page.locator('.chef-dashboard').evaluate(dashboard =>
+      dashboard.getAnimations({ subtree: true }).some(animation => animation.playState === 'running'));
+    expect(moving).toBe(false);
+    await cloud.press('Enter');
+    await expect(button(page, discover)).toBeFocused();
+    await expect(cloud).toHaveCount(0);
+    await expect(page.locator('.chef-invitation-arrow')).toHaveCount(0);
+    await expect(button(page, hub)).toBeVisible();
+    await expect(button(page, plan)).toHaveCount(tier === 'Premium' ? 1 : 0);
+    await button(page, 'WhatTheCook home').click();
+    await expect(cloud).toBeVisible();
+  }
 });
 
 test('meal choices fit around the centre with separate touch targets on phones and tablets', async ({ page }, testInfo) => {
