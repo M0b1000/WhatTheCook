@@ -123,15 +123,24 @@ test('ratings remain independent, editable, and optional across the fixed stage 
   assert.deepEqual(state.selections, []);
 });
 
-test('cue navigation cycles within its category and preserves all ratings', () => {
+test('cue decks stop at the end and only an explicit restart returns to the first card', () => {
   let state = apply(senses(),
     { type: 'NEXT_CUE', count: 2 },
     { type: 'RATE', cueId: 'soft', value: 4 },
     { type: 'NEXT_CUE', count: 2 },
   );
+  assert.equal(state.indexes.senses, 2);
+  assert.equal(flowReducer(state, { type: 'NEXT_CUE', count: 2 }), state);
+  state = flowReducer(state, { type: 'PREVIOUS' });
+  assert.equal(state.indexes.senses, 1, 'Previous from the end restores the final cue.');
+  state = flowReducer(state, { type: 'NEXT_CUE', count: 2 });
+  const end = state;
+  state = apply(state, { type: 'CONTINUE' }, { type: 'BACK' });
+  assert.deepEqual(state, end, 'Back restores the end frame instead of starting a new deck.');
+  state = flowReducer(state, { type: 'RESTART_CUES' });
   assert.equal(state.indexes.senses, 0);
-  state = apply(state, { type: 'NEXT_CUE', count: 2 }, { type: 'PREVIOUS' });
-  assert.equal(state.indexes.senses, 0);
+  assert.deepEqual(state.ratings, end.ratings);
+  assert.deepEqual(state.history, end.history);
   state = apply(state,
     { type: 'CONTINUE' },
     { type: 'NEXT_CUE', count: 3 },
@@ -141,6 +150,14 @@ test('cue navigation cycles within its category and preserves all ratings', () =
   assert.equal(state.tasteCategory, 'Ingredients');
   assert.equal(state.ratings.soft, 4);
   assert.equal(flowReducer(state, { type: 'NEXT_CUE', count: 0 }), state);
+  state = apply(state, { type: 'NEXT_CUE', count: 1 }, { type: 'NEXT_CUE', count: 1 });
+  assert.equal(state.indexes.tastes, 1, 'A one-card deck also stops at its end.');
+  state = flowReducer(state, { type: 'RESTART_CUES' });
+  assert.equal(state.indexes.tastes, 0);
+  assert.equal(state.tasteCategory, 'Ingredients');
+  assert.equal(state.ratings.soft, 4);
+  const finiteDeck = start();
+  assert.equal(flowReducer(finiteDeck, { type: 'RESTART_CUES' }), finiteDeck);
 });
 
 test('rating controls accept only integer values from one through five on preference screens', () => {

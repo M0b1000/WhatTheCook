@@ -111,6 +111,11 @@ h3 { font-size: 22px; line-height: 1.2; }
 .card-back { position: absolute; inset: 0 calc(var(--depth) * 3px); background: #292b2c; border: 1.5px solid #727570; border-radius: 26px; transform: translateY(calc(var(--depth) * 7px)) rotate(calc(var(--depth) * .35deg)); pointer-events: none; }
 .playing-card { position: relative; border: 1.5px solid #92938f; border-radius: 26px; background: var(--surface); overflow: hidden; touch-action: pan-y; }
 .card-content { animation: deal-card 220ms cubic-bezier(.2,.8,.2,1); }
+.playing-card[data-at-end] > .card-content { visibility: hidden; }
+.deck-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: clamp(18px, 5vw, 36px); text-align: center; }
+.deck-end h2 { font-size: clamp(22px, 5vw, 30px); line-height: 1.2; text-wrap: balance; }
+.deck-end .button { max-width: 100%; white-space: normal; text-wrap: balance; }
+.deck-end p { color: var(--muted); font-size: 14px; }
 .playing-card.is-dragging { cursor: grabbing; }
 .card-back-dish { overflow: hidden; background: var(--surface); }
 .card-stack[data-replay='exit'] > .playing-card,

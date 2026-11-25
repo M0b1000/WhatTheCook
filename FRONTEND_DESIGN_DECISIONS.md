@@ -36,7 +36,7 @@ The user confirmed the following choices for the first frontend demonstration. B
 - Clicking **Done** after selecting a dish opens a confirmation window that confirms the selection and explains that continuing returns to the main dashboard. Cancelling keeps the recipe open; confirming returns Home. Apply this to main and side recipes.
 - Every card deck shows the actual number of remaining cards, including the current front card, with a maximum of five visible cards. Two remaining cards show two layers, four show four, and five or more show five. Apply this consistently to dish and preference decks, updating the stack as the user browses.
 - Use the same staggered flight from the left when a deck first appears, including Stage 1 from the dashboard. Deal the back cards first and land the current card on top.
-- When a recurring deck advances past its final card, briefly clear the deck and rebuild it with cards flying in from the left one by one. Use last-out, first-in order: the last card returns to the back first, and the first card returns last to finish on top. Preserve the five-card visible stack cap and respect reduced-motion settings.
+- Recurring decks stop at an end frame after their final card and re-deal only when the user chooses to restart, as specified in the 25 November 2026 decision below. Preserve the five-card visible stack cap and respect reduced-motion settings.
 
 ## Settings and Loved food (18 November 2026)
 
@@ -82,3 +82,15 @@ Apply these cues to both tiers. Activating either the cloud or the mascot starts
 ## Premium Stage 1 card insertion (22 November 2026)
 
 Tapping **Discover more** on **Balance my week** slides the front card to the left. The original recommendations stay underneath while the new vegetable cards fly in from the left, one at a time, using the deck’s entrance animation. Deal them back to front so the first new suggestion lands last, ready to browse. With reduced motion enabled, show that suggestion immediately.
+
+## Recurring deck end frame (25 November 2026)
+
+Advancing past the final card of a recurring deck shows a plain frame matching the actual card’s responsive bounds, border, and rounded corners. Centre these three elements inside it:
+
+- **You have reached the end of the deck**
+- A button labelled **back to the top of the deck?**
+- **or swipe right to go back.**
+
+Swiping right or using the previous-card arrow returns to the final card. Forward navigation from the end frame does not wrap. Only the restart button triggers the existing re-deal animation: cards fly in from the left, with the last card returning first at the back and the first card returning last on top. Reduced motion shows the first card immediately on restart.
+
+Apply this to the Stage 2 sensory deck and each Stage 3 category deck in both tiers. Preserve ratings and keep category tabs, **Continue**, and **Show my dishes** available. Finite dish batches keep their existing next-stage and exhaustion behavior.

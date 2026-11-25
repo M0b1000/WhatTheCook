@@ -75,6 +75,7 @@ export type FlowAction =
   | { type: 'REJECT' }
   | { type: 'PREVIOUS' }
   | { type: 'NEXT_CUE'; count: number }
+  | { type: 'RESTART_CUES' }
   | { type: 'RATE'; cueId: string; value: number }
   | { type: 'CONTINUE' }
   | { type: 'OPEN_RECOVERY' }
@@ -252,10 +253,16 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
     case 'NEXT_CUE': {
       const { screen } = state;
       if ((screen !== 'senses' && screen !== 'tastes') || !Number.isInteger(action.count) || action.count < 1) return state;
+      if (state.indexes[screen] >= action.count) return state;
       return {
         ...state,
-        indexes: { ...state.indexes, [screen]: (state.indexes[screen] + 1) % action.count },
+        indexes: { ...state.indexes, [screen]: state.indexes[screen] + 1 },
       };
+    }
+    case 'RESTART_CUES': {
+      const { screen } = state;
+      if (screen !== 'senses' && screen !== 'tastes') return state;
+      return { ...state, indexes: { ...state.indexes, [screen]: 0 } };
     }
     case 'RATE':
       if ((state.screen !== 'senses' && state.screen !== 'tastes') || !Number.isInteger(action.value) || action.value < 1 || action.value > 5) return state;

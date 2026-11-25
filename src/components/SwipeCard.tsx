@@ -6,10 +6,11 @@ type Replay =
   | { phase: 'intro' | 'exit' | 'return' }
   | { phase: 'insert-exit' | 'insert'; outgoing: DeckCard; originalCount: number };
 
-export function SwipeCard({ children, onNext, onPrevious, onInsert, canPrevious, index, single = false, cards, loop = false, belowCard, actions }: {
+export function SwipeCard({ children, onNext, onPrevious, onRestart, onInsert, canPrevious, index, single = false, cards, loop = false, belowCard, actions }: {
   children?: ReactNode;
   onNext: () => void;
   onPrevious: () => void;
+  onRestart?: () => void;
   /** Insert cards after the current one and set the index to the first addition. */
   onInsert?: () => void;
   canPrevious: boolean;
@@ -23,10 +24,12 @@ export function SwipeCard({ children, onNext, onPrevious, onInsert, canPrevious,
   const start = useRef<{ x: number; y: number } | null>(null);
   const front = useRef<HTMLElement>(null);
   const [drag, setDrag] = useState(0);
-  const cardKey = cards[index].key;
+  const atEnd = loop && index === cards.length;
+  const frontIndex = atEnd ? cards.length - 1 : index;
+  const cardKey = cards[frontIndex].key;
   const remainingCards = cards.length - index;
   const [sequence, setSequence] = useState<Replay | null>(() =>
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : { phase: 'intro' });
+    atEnd || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? null : { phase: 'intro' });
   const replayRef = useRef(sequence);
   const replay = sequence?.phase;
   const insertion = sequence && 'outgoing' in sequence ? sequence : null;
@@ -36,7 +39,7 @@ export function SwipeCard({ children, onNext, onPrevious, onInsert, canPrevious,
   if (replay === 'intro') flyingCards = cards.slice(index, index + 5);
   if (replay === 'return') flyingCards = cards;
   if (replay === 'insert') flyingCards = cards.slice(index, index + Math.min(5, insertedCount));
-  const visibleFront = insertion?.phase === 'insert-exit' ? insertion.outgoing : cards[index];
+  const visibleFront = insertion?.phase === 'insert-exit' ? insertion.outgoing : cards[frontIndex];
   const backCount = Math.min(5, Math.max(1, remainingCards)) - 1;
 
   function play(nextSequence: Replay | null) {
@@ -61,14 +64,18 @@ export function SwipeCard({ children, onNext, onPrevious, onInsert, canPrevious,
   }, [cardKey]);
 
   function next() {
-    if (replayRef.current) return;
-    if (loop && remainingCards === 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      start.current = null;
-      setDrag(0);
-      play({ phase: 'exit' });
-    } else {
-      onNext();
-    }
+    if (replayRef.current || atEnd) return;
+    if (loop && remainingCards === 1) front.current?.focus({ preventScroll: true });
+    onNext();
+  }
+
+  function restart() {
+    if (!atEnd || replayRef.current || !onRestart) return;
+    start.current = null;
+    setDrag(0);
+    front.current?.focus({ preventScroll: true });
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) onRestart();
+    else play({ phase: 'exit' });
   }
 
   function previous() {
@@ -79,14 +86,14 @@ export function SwipeCard({ children, onNext, onPrevious, onInsert, canPrevious,
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finishWithoutMotion = () => {
       if (!media.matches || !replayRef.current) return;
-      const needsAdvance = replayRef.current.phase === 'exit';
+      const needsRestart = replayRef.current.phase === 'exit';
       play(null);
-      if (needsAdvance) onNext();
+      if (needsRestart) onRestart?.();
     };
     media.addEventListener('change', finishWithoutMotion);
     finishWithoutMotion();
     return () => media.removeEventListener('change', finishWithoutMotion);
-  }, [onNext]);
+  }, [onRestart]);
 
   return <>
     <div className="card-stack" data-replay={replay} aria-busy={replay ? true : undefined}
@@ -99,7 +106,8 @@ export function SwipeCard({ children, onNext, onPrevious, onInsert, canPrevious,
           style={{ '--depth': depth } as CSSProperties}>{originalTop?.render(insertCards)}</div>;
       })}
       <article ref={front} className={`playing-card ${drag ? 'is-dragging' : ''}`} tabIndex={single ? undefined : 0}
-        aria-label={single ? undefined : 'Browse cards. Use left and right arrow keys, or swipe.'}
+        data-at-end={atEnd || undefined}
+        aria-label={single ? undefined : atEnd ? 'End of deck. Restart the deck or go back to the last card.' : 'Browse cards. Use left and right arrow keys, or swipe.'}
         aria-disabled={replay ? true : undefined}
         style={drag ? { transform: `translateX(${drag * .45}px) rotate(${drag * .025}deg)` } : undefined}
         onAnimationEnd={(event) => {
@@ -109,7 +117,7 @@ export function SwipeCard({ children, onNext, onPrevious, onInsert, canPrevious,
             play({ ...current, phase: 'insert' });
           } else if (current?.phase === 'exit') {
             play({ phase: 'return' });
-            onNext();
+            onRestart?.();
           }
         }}
         onKeyDown={(event) => {
@@ -140,7 +148,12 @@ export function SwipeCard({ children, onNext, onPrevious, onInsert, canPrevious,
           start.current = null; setDrag(0);
         }}
         onPointerCancel={() => { start.current = null; setDrag(0); }}>
-        <div className="card-content" key={visibleFront.key} inert={!!sequence}>{children ?? visibleFront.render(insertCards)}</div>
+        <div className="card-content" key={visibleFront.key} inert={!!sequence || atEnd} aria-hidden={atEnd || undefined}>{children ?? visibleFront.render(insertCards)}</div>
+        {atEnd && <div className="deck-end" inert={!!sequence}>
+          <h2>You have reached the end of the deck</h2>
+          <button type="button" className="button button-primary" onClick={restart}>back to the top of the deck?</button>
+          <p>or swipe right to go back.</p>
+        </div>}
       </article>
       {[...flyingCards].reverse().map((card, order) => {
         const depth = Math.min(flyingCards.length - 1 - order, 4);
@@ -157,7 +170,7 @@ export function SwipeCard({ children, onNext, onPrevious, onInsert, canPrevious,
     {!single && <div className="browse-hint">
       <button className="icon-button" aria-label="Previous card" onClick={previous} disabled={!canPrevious || !!sequence}><Icon name="arrow-left" size={20} /></button>
       <span>Swipe to {loop ? 'explore' : 'browse'}</span>
-      <button className="icon-button" aria-label="Next card" onClick={next} aria-disabled={replay ? true : undefined}><Icon name="arrow-right" size={20} /></button>
+      <button className="icon-button" aria-label="Next card" onClick={next} disabled={atEnd} aria-disabled={replay ? true : undefined}><Icon name="arrow-right" size={20} /></button>
     </div>}
     {actions?.(!!insertion)}
   </>;

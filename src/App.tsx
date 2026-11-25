@@ -102,7 +102,8 @@ export default function App() {
   const cueStage = state.screen === 'senses' || state.screen === 'tastes';
   const cues = state.screen === 'tastes' ? tasteCues.filter(cue => cue.category === state.tasteCategory) : sensoryCues;
   const cueIndex = state.screen === 'tastes' ? state.indexes.tastes : state.indexes.senses;
-  const cue = cues[cueIndex];
+  const cueAtEnd = cueIndex === cues.length;
+  const cue = cues[cueAtEnd ? cues.length - 1 : cueIndex];
   const currentIndex = state.screen === 'assisted' ? state.indexes.assisted : state.screen === 'refined' ? state.indexes.refined : state.indexes.initial;
   const singleChoice = state.screen === 'assisted' && state.recoveryRoute === 'choose';
   const next = () => dispatch(cueStage ? { type: 'NEXT_CUE', count: cues.length } : { type: 'NEXT' });
@@ -217,12 +218,13 @@ export default function App() {
         <div className="focus-body">
           {state.screen === 'tastes' && <div className="taste-tabs" aria-label="Preference categories">{['Cuisine', 'Protein', 'Ingredients'].map(category => <button key={category} aria-pressed={category === state.tasteCategory} onClick={() => { if (category !== state.tasteCategory) dispatch({ type: 'SET_TASTE_CATEGORY', value: category }); }}>{category}</button>)}</div>}
           <SwipeCard key={`${state.screen}-${state.tasteCategory}`} index={cueIndex} loop onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}
+            onRestart={() => dispatch({ type: 'RESTART_CUES' })}
             cards={cues.map(item => ({ key: item.id, render: () => <CueContent cue={item} value={state.ratings[item.id]} sensory={state.screen === 'senses'} /> }))}
             belowCard={ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}>
             <CueContent cue={cue} value={state.ratings[cue.id]} sensory={state.screen === 'senses'} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} />
           </SwipeCard>
           <div className="action-row action-row-primary"><Button icon="check" onClick={() => dispatch({ type: 'CONTINUE' })}>{state.screen === 'senses' ? 'Continue' : 'Show my dishes'}</Button></div>
-          <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cue.category}: {cue.name}</p>
+          <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cueAtEnd ? 'You have reached the end of the deck' : `${cue.category}: ${cue.name}`}</p>
         </div>
       </section>}
 

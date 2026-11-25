@@ -65,7 +65,9 @@ Every card deck visually represents the number of cards remaining, including the
 
 When a deck is introduced, its cards fly in from the left one by one and build up in the deck position. The current card lands last.
 
-When a recurring deck advances beyond its last card, it briefly clears before the cards return from the left in sequence. The last card returns first at the back, and the first card returns last on top. This animation explains the return to the beginning instead of abruptly restoring the stack. It does not make finite dish batches recur or change their exhaustion behavior, and it respects reduced-motion settings.
+When a recurring deck advances beyond its last card, it stops at a plain end frame matching the actual card’s responsive bounds, border, and rounded corners. Centre the message **“You have reached the end of the deck”**, the button **“back to the top of the deck?”**, and the line **“or swipe right to go back.”** within the frame. Swiping right or using the previous-card arrow returns to the final card. Advancing again at the end does not wrap to the beginning.
+
+Only the restart button re-deals that deck: cards return from the left in sequence, with the last card first at the back and the first card last on top. With reduced motion enabled, restart immediately shows the first card. Preserve existing ratings and keep category controls, **Continue**, and **Show my dishes** available. Returning from a later stage restores the end frame when that was the previous position. This applies to the Stage 2 sensory deck and each Stage 3 category deck in both tiers. Finite dish batches retain their existing next-stage and exhaustion behavior, including the recovery apology flow.
 
 ## Recovery when Stage 4 does not resolve the choice
 

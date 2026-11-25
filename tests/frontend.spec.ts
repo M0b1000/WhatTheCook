@@ -85,6 +85,13 @@ async function expectNoDeckReplay(page: Page) {
   await expect(page.locator('.deck-return-card')).toHaveCount(0);
 }
 
+async function expectDeckEnd(page: Page) {
+  await expect(page.getByRole('heading', { level: 2, name: 'You have reached the end of the deck', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'back to the top of the deck?', exact: true })).toBeVisible();
+  await expect(page.getByText('or swipe right to go back.', { exact: true })).toBeVisible();
+  await expectNoDeckReplay(page);
+}
+
 async function confirmDone(page: Page) {
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Confirm your selection?', exact: true });
@@ -829,7 +836,7 @@ test('touch and keyboard browsing change cards without committing a recipe', asy
   await expectNoOverflow(page);
 });
 
-test('preference decks show remaining cards, restore previous layers, and reset on wrap or category changes', async ({ page }) => {
+test('preference decks show remaining cards, restore previous layers, and reset on explicit restart or category changes', async ({ page }) => {
   await reachSenses(page);
   for (const remaining of [4, 3, 2, 1]) {
     await page.getByRole('button', { name: 'Next card', exact: true }).click();
@@ -841,6 +848,8 @@ test('preference decks show remaining cards, restore previous layers, and reset 
   await page.getByRole('button', { name: 'Next card', exact: true }).click();
   await expectDeckLayers(page, 1);
   await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await expectDeckEnd(page);
+  await page.getByRole('button', { name: 'back to the top of the deck?', exact: true }).click();
   await expectDeckLayers(page, 5);
   await expect(page.getByRole('heading', { level: 2, name: 'Savoury', exact: true })).toBeVisible();
   await expectNoOverflow(page);
@@ -872,6 +881,107 @@ test('preference decks show remaining cards, restore previous layers, and reset 
   await expectDeckLayers(page, 1);
   await page.getByRole('button', { name: 'Previous card', exact: true }).click();
   await expectDeckLayers(page, 2);
+});
+
+for (const tier of ['Free', 'Premium']) {
+  test(`${tier} end frame preserves card sizing and ratings and lets users revisit the final cue`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    if (tier === 'Premium') await switchToPremium(page);
+    await chooseMealRoute(page, 'what should I cook?');
+    const next = page.getByRole('button', { name: 'Next card', exact: true });
+    for (let index = 0; index < (tier === 'Premium' ? 4 : 3); index++) await next.click();
+    await expect(page.getByRole('heading', { level: 1, name: /What feels/ })).toBeVisible();
+    await page.getByRole('radio', { name: '5 out of 5 for Savoury', exact: true }).check();
+    for (let index = 0; index < 4; index++) await next.click();
+    await page.getByRole('radio', { name: '2 out of 5 for Saucy', exact: true }).check();
+    const card = page.locator('.card-stack > .playing-card');
+    const geometry = () => card.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return { width: bounds.width, height: bounds.height, border: style.border, radius: style.borderRadius };
+    });
+    const finalCard = await geometry();
+    await next.click();
+    await expectDeckEnd(page);
+    expect(await geometry()).toEqual(finalCard);
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Saucy', exact: true })).toHaveCount(0);
+    await expect(page.locator('.card-back')).toHaveCount(0);
+    await expect(page.locator('.rating-history')).toContainText('Savoury5');
+    await expect(page.locator('.rating-history')).toContainText('Saucy2');
+
+    await card.focus();
+    await page.keyboard.press('ArrowRight');
+    await expectDeckEnd(page);
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.getByRole('heading', { level: 2, name: 'Saucy', exact: true })).toBeVisible();
+    await expect(page.getByRole('radio', { name: '2 out of 5 for Saucy', exact: true })).toBeChecked();
+    await next.click();
+    await expectDeckEnd(page);
+    await card.scrollIntoViewIfNeeded();
+    const bounds = await card.boundingBox();
+    if (!bounds) throw new Error('The end frame is not visible.');
+    const y = bounds.y + 24;
+    if (testInfo.project.name === 'mobile') {
+      const session = await page.context().newCDPSession(page);
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.x + bounds.width * .2, y }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: bounds.x + bounds.width * .5, y }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: bounds.x + bounds.width * .8, y }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await session.detach();
+    } else {
+      await page.mouse.move(bounds.x + bounds.width * .2, y);
+      await page.mouse.down();
+      await page.mouse.move(bounds.x + bounds.width * .8, y, { steps: 4 });
+      await page.mouse.up();
+    }
+    await expect(page.getByRole('heading', { level: 2, name: 'Saucy', exact: true })).toBeVisible();
+    await expectDeckLayers(page, 1);
+    await next.click();
+    await page.getByRole('button', { name: 'Previous card', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Saucy', exact: true })).toBeVisible();
+
+    await page.setViewportSize(testInfo.project.name === 'mobile' ? { width: 280, height: 568 } : { width: 768, height: 900 });
+    const resizedCard = await geometry();
+    await next.click();
+    await expectDeckEnd(page);
+    expect(await geometry()).toEqual(resizedCard);
+    await expectReadableLayout(page);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /Your kind/ })).toBeVisible();
+    await headerBack(page);
+    await expectDeckEnd(page);
+    await page.getByRole('button', { name: 'back to the top of the deck?', exact: true }).click();
+    await expectNoDeckReplay(page);
+    await expect(page.getByRole('radio', { name: '5 out of 5 for Savoury', exact: true })).toBeChecked();
+    await expectDeckLayers(page, 5);
+  });
+}
+
+test('each taste category has its own end frame and keeps category and progression controls available', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await reachSenses(page);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  for (const [category, count, first] of [
+    ['Cuisine', 3, 'Italian'], ['Protein', 2, 'Tofu'], ['Ingredients', 3, 'Mushrooms'],
+  ] as const) {
+    await page.getByRole('button', { name: category, exact: true }).click();
+    for (let index = 0; index < count; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expectDeckEnd(page);
+    for (const name of ['Cuisine', 'Protein', 'Ingredients', 'Show my dishes']) {
+      await expect(page.getByRole('button', { name, exact: true })).toBeEnabled();
+    }
+    await page.getByRole('button', { name: 'back to the top of the deck?', exact: true }).click();
+    await expect(page.getByRole('button', { name: category, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { level: 2, name: first, exact: true })).toBeVisible();
+    for (let index = 0; index < count; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expectDeckEnd(page);
+  }
+  await page.getByRole('button', { name: 'Show my dishes', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /More your/ })).toBeVisible();
+  await headerBack(page);
+  await expectDeckEnd(page);
+  await expect(page.getByRole('button', { name: 'Ingredients', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('opening discovery deals the actual cards from back to front and browsing keeps the deck in place', async ({ page }) => {
@@ -929,7 +1039,7 @@ for (const deck of [
   { name: 'Senses', keys: ['saucy', 'crisp', 'chewy', 'soft', 'savoury'], names: ['Saucy', 'Crisp', 'Chewy', 'Soft', 'Savoury'] },
   { name: 'Protein', keys: ['cheese', 'tofu'], names: ['Cheese', 'Tofu'] },
 ]) {
-  test(`${deck.name} wraps by clearing the deck and returning every cue in reverse order`, async ({ page }) => {
+  test(`${deck.name} restarts only on request and returns every cue in reverse order`, async ({ page }) => {
     await reachSenses(page);
     if (deck.name === 'Protein') {
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -942,16 +1052,23 @@ for (const deck of [
     const front = stack.locator(':scope > .playing-card');
     await front.focus();
     await page.keyboard.press('ArrowRight');
+    await expectDeckEnd(page);
+    await expect(front.locator('.card-content')).toHaveAttribute('inert', '');
+    await expect(page.getByRole('heading', { level: 2, name: deck.names[0], exact: true })).toHaveCount(0);
+    await front.focus();
+    for (let index = 0; index < 3; index++) await page.keyboard.press('ArrowRight');
+    await expectDeckEnd(page);
+    await page.getByRole('button', { name: 'back to the top of the deck?', exact: true }).click();
     await expect(stack).toHaveAttribute('data-replay', 'exit');
     await expect(stack).toHaveAttribute('aria-busy', 'true');
     await expect(page.getByRole('button', { name: 'Next card', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Previous card', exact: true })).toBeDisabled();
-    await expect(front.locator('h2')).toHaveText(deck.names[0]);
+    await expect(front.locator('.card-content h2')).toHaveText(deck.names[0]);
     for (let index = 0; index < 3; index++) await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowLeft');
     if (deck.name === 'Protein') await page.getByRole('button', { name: 'Protein', exact: true }).click();
     await expect(stack).toHaveAttribute('data-replay', 'exit');
-    await expect(front.locator('h2')).toHaveText(deck.names[0]);
+    await expect(front.locator('.card-content h2')).toHaveText(deck.names[0]);
 
     await finishDeckAnimation(page, '.card-stack > .playing-card', 'deck-exit');
     await expect(stack).toHaveAttribute('data-replay', 'return');
@@ -1018,6 +1135,8 @@ for (const action of ['category', 'Continue', 'Back']) {
     for (let index = 0; index < (action === 'Continue' ? 4 : 1); index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
     await pauseDeckAnimations(page);
     await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expectDeckEnd(page);
+    await page.getByRole('button', { name: 'back to the top of the deck?', exact: true }).click();
     await expect(page.locator('.card-stack')).toHaveAttribute('data-replay', 'exit');
     if (action !== 'Continue') {
       await finishDeckAnimation(page, '.card-stack > .playing-card', 'deck-exit');
@@ -1042,13 +1161,15 @@ for (const action of ['category', 'Continue', 'Back']) {
 }
 
 for (const phase of ['exit', 'return']) {
-  test(`enabling reduced motion during ${phase} finishes the wrap exactly once`, async ({ page }) => {
+  test(`enabling reduced motion during ${phase} finishes the requested restart exactly once`, async ({ page }) => {
     await reachSenses(page);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await page.getByRole('button', { name: 'Protein', exact: true }).click();
     await page.getByRole('button', { name: 'Next card', exact: true }).click();
     await pauseDeckAnimations(page);
     await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expectDeckEnd(page);
+    await page.getByRole('button', { name: 'back to the top of the deck?', exact: true }).click();
     await expect(page.locator('.card-stack')).toHaveAttribute('data-replay', 'exit');
     if (phase === 'return') {
       await finishDeckAnimation(page, '.card-stack > .playing-card', 'deck-exit');
@@ -1061,13 +1182,20 @@ for (const phase of ['exit', 'return']) {
     await expectNoDeckReplay(page);
     await expect(page.getByRole('heading', { level: 2, name: 'Tofu', exact: true })).toBeVisible();
     await expectDeckLayers(page, 2);
-    await pendingAnimations.evaluate(animations => animations.forEach(animation => animation.finish()));
+    // Finishing a cancelled animation through WAAPI can restore its old fill effect.
+    // Exercise late completion without artificially moving the current card offscreen.
+    await pendingAnimations.evaluate(animations => animations.forEach(animation => {
+      animation.effect?.updateTiming({ fill: 'none' });
+      animation.finish();
+    }));
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await expectNoDeckReplay(page);
     await expect(page.getByRole('heading', { level: 2, name: 'Tofu', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Next card', exact: true }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Cheese', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expectDeckEnd(page);
+    await page.getByRole('button', { name: 'back to the top of the deck?', exact: true }).click();
     await expectNoDeckReplay(page);
     await expect(page.getByRole('heading', { level: 2, name: 'Tofu', exact: true })).toBeVisible();
     await pendingAnimations.dispose();
@@ -1085,6 +1213,8 @@ test('reduced motion disables card and selection animations during meal discover
   for (let index = 0; index < 4; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
   await pauseDeckAnimations(page);
   await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await expectDeckEnd(page);
+  await page.getByRole('button', { name: 'back to the top of the deck?', exact: true }).click();
   await expectNoDeckReplay(page);
   await expect(page.getByRole('heading', { level: 2, name: 'Savoury', exact: true })).toBeVisible();
   await expectDeckLayers(page, 5);
