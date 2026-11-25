@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { DemoTier } from '../flow';
 import chefBody from '../assets/chef/body.webp';
 import freeHat from '../assets/chef/free-hat.webp';
@@ -30,17 +30,21 @@ export function ChefDashboard({ tier, open, onOpen, onRoute }: {
     }
   }, [open]);
 
+  function openChoices(event: MouseEvent<HTMLButtonElement>) {
+    keyboardOpen.current = event.detail === 0;
+    setReveal(true);
+    onOpen();
+  }
+
   return <section className="chef-dashboard" data-tier={tier} data-open={open} aria-label="Meal choices">
     <div className="chef-seam">
       <div className="chef-figure">
-        <img className="chef-body" src={chefBody} alt="" width={768} height={1290} draggable={false} />
-        <img className="chef-hat" src={premium ? premiumHat : freeHat} alt="" width={768} height={1290} draggable={false} />
+        <div className="chef-art">
+          <img className="chef-body" src={chefBody} alt="" width={768} height={1290} draggable={false} />
+          <img className="chef-hat" src={premium ? premiumHat : freeHat} alt="" width={768} height={1290} draggable={false} />
+        </div>
         {!open && <button type="button" className="chef-trigger" aria-label="Open meal choices"
-          aria-expanded={false} aria-controls="chef-routes" onClick={event => {
-            keyboardOpen.current = event.detail === 0;
-            setReveal(true);
-            onOpen();
-          }} />}
+          aria-expanded={false} aria-controls="chef-routes" onClick={openChoices} />}
       </div>
       <nav className="chef-choices" id="chef-routes" aria-label="Meal routes" hidden={!open} data-reveal={reveal}>
         {mealChoices.filter(choice => premium || choice.route !== 'OPEN_WEEK_PLAN').map((choice, index) =>
@@ -51,5 +55,11 @@ export function ChefDashboard({ tier, open, onOpen, onRoute }: {
         )}
       </nav>
     </div>
+    {!open && <div className="chef-invitation">
+      <button type="button" className="chef-cloud" aria-controls="chef-routes" aria-expanded={false} onClick={openChoices}>
+        <span className="chef-cloud-shape"><span>whats on<br />your mind?</span></span>
+      </button>
+      <span className="chef-invitation-arrow" aria-hidden="true"><span /></span>
+    </div>}
   </section>;
 }

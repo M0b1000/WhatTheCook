@@ -20,7 +20,7 @@ The existing meal-choice flow described below is the complete Free tier. Premium
 
 ## Dashboard entry routes
 
-Both accounts open on the resting tomato chef. Activating the chef reveals the meal choices. Settings is available before and after the reveal.
+Both accounts open on the resting tomato chef. A floating white cloud reading **“whats on your mind?”**, a moving white arrow, and a softly pulsing white outline invite interaction. Activating either the chef or the cloud reveals the meal choices and dismisses these cues. Settings is available before and after the reveal.
 
 - **WhatTheCook?** starts personalized discovery for a user who needs help choosing a meal.
 - **JustCookIt!** opens a recipe hub for a user who wants to choose a recipe manually. Recovery from discovery uses this same hub, rather than a separate manual-selection experience.
