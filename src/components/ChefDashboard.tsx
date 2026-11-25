@@ -8,9 +8,9 @@ import './chef-dashboard.css';
 type MealRoute = 'START_DISCOVERY' | 'OPEN_HUB' | 'OPEN_WEEK_PLAN';
 
 const mealChoices: { route: MealRoute; label: string }[] = [
-  { route: 'START_DISCOVERY', label: 'WhatTheCook?' },
-  { route: 'OPEN_HUB', label: 'JustCookIt!' },
-  { route: 'OPEN_WEEK_PLAN', label: 'Plan the week' },
+  { route: 'START_DISCOVERY', label: 'what should I cook?' },
+  { route: 'OPEN_HUB', label: 'I know what to cook!' },
+  { route: 'OPEN_WEEK_PLAN', label: 'plan my week!' },
 ];
 
 export function ChefDashboard({ tier, open, onOpen, onRoute }: {

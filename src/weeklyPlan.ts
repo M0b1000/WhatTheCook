@@ -70,7 +70,7 @@ export async function createWeeklyPlanPng(plan: PlanDay[]): Promise<Blob> {
   ctx.fillText('WhatTheCook', 34, 46);
   ctx.font = '900 52px Nunito, sans-serif';
   ctx.fillStyle = '#fff8e8';
-  ctx.fillText('Plan the week', 32, 104);
+  ctx.fillText('plan my week!', 32, 104);
   ctx.font = '600 24px Nunito, sans-serif';
   ctx.fillStyle = '#c1beb6';
   ctx.fillText('Demo menu · Estimated prices for the whole recipe', 34, 145);

@@ -141,8 +141,8 @@ export default function App() {
 
   useLayoutEffect(() => {
     const pageTitles: Partial<Record<typeof state.screen, string>> = {
-      home: 'Home', hub: 'JustCookIt!', settings: 'Settings', 'loved-food': 'Loved food',
-      profile: 'Your profile', stats: 'Your cooking stats', 'week-plan': 'Plan the week', swaps: 'Spice it up',
+      home: 'Home', hub: 'I know what to cook!', settings: 'Settings', 'loved-food': 'Loved food',
+      profile: 'Your profile', stats: 'Your cooking stats', 'week-plan': 'plan my week!', swaps: 'Spice it up',
     };
     document.title = `${pageTitles[state.screen] ?? recipe?.name ?? 'Find your next good meal'} | WhatTheCook`;
     if (previousPage.current === state.screen) return;
@@ -238,7 +238,7 @@ export default function App() {
       </section>}
 
       {state.screen === 'hub' && <section className="hub-layout">
-        <div className="hub-heading"><div><div className="eyebrow">THE RECIPE HUB</div>{title('JustCookIt!')}<p className="intro-copy">Your call. Browse something good.</p></div><Mascot /></div>
+        <div className="hub-heading"><div><div className="eyebrow">THE RECIPE HUB</div>{title('I know what to cook!')}<p className="intro-copy">Your call. Browse something good.</p></div><Mascot /></div>
         <div className="hub-tools"><label className="search-box"><Icon name="search" size={23} /><span className="sr-only">Search for a dish</span><input type="search" placeholder="Search for a dish" value={state.search} onChange={event => dispatch({ type: 'SET_SEARCH', value: event.target.value })} /></label>
           <div className="category-filters" aria-label="Recipe categories">{['All', 'Pasta', 'Rice', 'Soups', 'Sides'].map(category => <button key={category} aria-pressed={state.category === category} onClick={() => dispatch({ type: 'SET_CATEGORY', value: category })}>{category}</button>)}</div>
         </div>
