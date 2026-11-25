@@ -106,6 +106,7 @@ export default function App() {
   const cue = cues[cueAtEnd ? cues.length - 1 : cueIndex];
   const currentIndex = state.screen === 'assisted' ? state.indexes.assisted : state.screen === 'refined' ? state.indexes.refined : state.indexes.initial;
   const singleChoice = state.screen === 'assisted' && state.recoveryRoute === 'choose';
+  const dishAtEnd = !singleChoice && currentIndex === dishBatch(state).length;
   const next = () => dispatch(cueStage ? { type: 'NEXT_CUE', count: cues.length } : { type: 'NEXT' });
   const previous = () => dispatch({ type: 'PREVIOUS' });
   const commit = () => dispatch({ type: 'COMMIT', id: newSelectionId(), selectedAt: new Date().toISOString() });
@@ -191,7 +192,7 @@ export default function App() {
       {state.screen === 'home' && <ChefDashboard tier={state.tier} open={state.homeChoicesOpen}
         onOpen={() => dispatch({ type: 'OPEN_HOME_CHOICES' })} onRoute={type => dispatch({ type })} />}
 
-      {(['initial', 'refined', 'assisted'].includes(state.screen)) && recipe && <section className="focus-layout">
+      {(['initial', 'refined', 'assisted'].includes(state.screen)) && <section className="focus-layout">
         {state.screen === 'initial' ? intro('STAGE 1 OF 4 · FIRST PICKS', <>Your next<br />strong contender.</>, 'A few ideas to get you started.')
           : state.screen === 'refined' ? intro('STAGE 4 OF 4 · REFINED PICKS', <>More your<br />kind of thing.</>, "A little closer to what you're craving.")
           : singleChoice ? intro('HELP ME CHOOSE', <>One good<br />call.</>, "Here's our pick for you.")
@@ -202,13 +203,14 @@ export default function App() {
               premium={premium} balancing={premium && state.screen === 'initial' && index === 0} expanded={state.balanceExpanded}
               onDiscoverMore={insertCards} spiceButton={spiceButton(id)} />,
           }))} index={currentIndex} single={singleChoice} onNext={next} onPrevious={previous} canPrevious={currentIndex > 0}
+            onContinue={() => dispatch({ type: 'CONTINUE' })}
             onInsert={premium && state.screen === 'initial' && !state.balanceExpanded && currentIndex === 0 ? () => dispatch({ type: 'DISCOVER_MORE' }) : undefined}
-            actions={inserting => <div className={`action-row ${state.screen !== 'assisted' ? 'action-row-primary' : ''} ${singleChoice ? 'single-actions' : ''}`}>
-              {state.screen === 'assisted' && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
+            actions={inserting => <div className={`action-row ${singleChoice ? 'single-actions' : 'action-row-primary'}`}>
+              {singleChoice && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
               <Button icon="check" onClick={commit} disabled={inserting}>Let's cook it</Button>
             </div>} />
-          {state.screen === 'refined' && <button className="text-link recovery-link" onClick={() => dispatch({ type: 'OPEN_RECOVERY' })}>What would help?</button>}
-          <p className="sr-only" aria-live="polite">{recipe.name}</p>
+          {state.screen === 'refined' && !dishAtEnd && <button className="text-link recovery-link" onClick={() => dispatch({ type: 'OPEN_RECOVERY' })}>What would help?</button>}
+          <p className="sr-only" aria-live="polite">{dishAtEnd ? 'Nothing catches your eye?' : recipe?.name}</p>
         </div>
       </section>}
 

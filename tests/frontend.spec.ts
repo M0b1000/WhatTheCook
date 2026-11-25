@@ -92,6 +92,24 @@ async function expectDeckEnd(page: Page) {
   await expectNoDeckReplay(page);
 }
 
+async function expectFiniteDeckEnd(page: Page) {
+  await expect(page.getByRole('heading', { level: 2, name: 'Nothing catches your eye?', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
+  await expect(page.getByText('Swipe right to review these options.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: "Let's cook it", exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Not this one', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'What would help?', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'back to the top of the deck?', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Next card', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Previous card', exact: true })).toBeEnabled();
+  await expectNoDeckReplay(page);
+}
+
+async function continueFiniteDeck(page: Page) {
+  await expectFiniteDeckEnd(page);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+}
+
 async function confirmDone(page: Page) {
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Confirm your selection?', exact: true });
@@ -177,6 +195,7 @@ async function startDiscovery(page: Page) {
 async function reachSenses(page: Page) {
   await startDiscovery(page);
   for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await continueFiniteDeck(page);
   await expect(page.getByRole('heading', { level: 1, name: /What feels/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next cue', exact: true })).toHaveCount(0);
   await expectSinglePrimaryAction(page, 'Continue');
@@ -213,6 +232,8 @@ test('narrow screens keep readable text and controls inside their visible contai
   await startDiscovery(page);
   await check('initial dish');
   for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await check('initial deck end frame');
+  await continueFiniteDeck(page);
   await check('sensory preferences');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await check('taste preferences and category controls');
@@ -223,7 +244,9 @@ test('narrow screens keep readable text and controls inside their visible contai
   await expectRecoveryHeadingClear(page);
   await page.getByRole('button', { name: /^Something different/ }).click();
   await check('assisted dishes');
-  for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Not this one', exact: true }).click();
+  for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await check('recovery deck end frame');
+  await continueFiniteDeck(page);
   await check('apology');
   await page.getByRole('button', { name: "I'll do it myself", exact: true }).click();
   await check('recipe hub and category controls');
@@ -618,19 +641,29 @@ test('ratings remain independent across cards, categories, and stage navigation'
 });
 
 for (const route of ['Something different', 'Something easier', 'Something familiar']) {
-  test(`${route} allows one extra batch and then an explicit manual handoff`, async ({ page }) => {
+  test(`${route} allows one extra batch and waits for Continue before the manual handoff`, async ({ page }) => {
     await reachRefined(page);
     await page.getByRole('button', { name: 'What would help?', exact: true }).click();
     await page.getByRole('button', { name: new RegExp(`^${route}`) }).click();
-    await expect(page.getByRole('button', { name: "Let's cook it", exact: true })).toBeVisible();
+    await expectSinglePrimaryAction(page, "Let's cook it");
+    await expect(page.getByRole('button', { name: 'Not this one', exact: true })).toHaveCount(0);
     await switchRecoveryRouteAndReturn(page, route);
     await expectDeckLayers(page, 3);
     for (let index = 0; index < 2; index++) {
-      await page.getByRole('button', { name: 'Not this one', exact: true }).click();
+      await page.getByRole('button', { name: 'Next card', exact: true }).click();
       await expectDeckLayers(page, 2 - index);
     }
     const lastDish = await page.getByRole('heading', { level: 2 }).innerText();
-    await page.getByRole('button', { name: 'Not this one', exact: true }).click();
+    await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await expectFiniteDeckEnd(page);
+    await expect(page.getByRole('heading', { level: 1, name: /Sorry, we/ })).toHaveCount(0);
+    await page.locator('.playing-card').press('ArrowRight');
+    await expectFiniteDeckEnd(page);
+    await page.locator('.playing-card').press('ArrowLeft');
+    await expect(page.getByRole('heading', { level: 2, name: lastDish, exact: true })).toBeVisible();
+    await expectDeckLayers(page, 1);
+    await page.getByRole('button', { name: 'Next card', exact: true }).click();
+    await continueFiniteDeck(page);
     await expect(page.getByRole('heading', { level: 1, name: /Sorry, we/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'What would help?', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Not this one', exact: true })).toHaveCount(0);
@@ -638,30 +671,31 @@ for (const route of ['Something different', 'Something easier', 'Something famil
     await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toHaveCount(0);
     await expectNoOverflow(page);
     await headerBack(page);
-    await expect(page.getByRole('heading', { level: 2, name: lastDish, exact: true })).toBeVisible();
-    await expectDeckLayers(page, 1);
-    await expect(page.getByRole('button', { name: 'What would help?', exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Not this one', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: /Sorry, we/ })).toBeVisible();
+    await expectFiniteDeckEnd(page);
+    await continueFiniteDeck(page);
     await page.getByRole('button', { name: "I'll do it myself", exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true })).toBeVisible();
     await headerBack(page);
     await expect(page.getByRole('heading', { level: 1, name: /Sorry, we/ })).toBeVisible();
     await headerBack(page);
+    await expectFiniteDeckEnd(page);
+    await page.getByRole('button', { name: 'Previous card', exact: true }).click();
     await expect(page.getByRole('heading', { level: 2, name: lastDish, exact: true })).toBeVisible();
     await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: lastDish, exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Method', exact: true })).toBeVisible();
     await headerBack(page);
     await expect(page.getByRole('heading', { level: 2, name: lastDish, exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Not this one', exact: true })).toBeVisible();
+    await expectSinglePrimaryAction(page, "Let's cook it");
+    await expect(page.getByRole('button', { name: 'Not this one', exact: true })).toHaveCount(0);
   });
 }
 
-test('refined exhaustion opens recovery and Help me choose offers one dish that can be reconsidered', async ({ page }) => {
+test('continuing past the refined deck opens recovery and Help me choose remains a single choice', async ({ page }) => {
   await reachRefined(page);
   for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await continueFiniteDeck(page);
   await expect(page.getByRole('heading', { level: 1, name: /What would/ })).toBeVisible();
   await page.getByRole('button', { name: /Help me choose One best pick/ }).click();
   await switchRecoveryRouteAndReturn(page, 'Help me choose');
@@ -695,6 +729,64 @@ test('refined exhaustion opens recovery and Help me choose offers one dish that 
   await expect(page.getByRole('heading', { level: 2, name: 'Garlic mushroom rice', exact: true })).toBeVisible();
 });
 
+for (const tier of ['Free', 'Premium']) {
+  test(`${tier} finite discovery decks wait for Continue and restore their end frame on Back`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ reducedMotion: tier === 'Premium' ? 'reduce' : 'no-preference' });
+    if (tier === 'Premium') await switchToPremium(page);
+    await chooseMealRoute(page, 'what should I cook?');
+    await expectDeckLayers(page, tier === 'Premium' ? 4 : 3);
+    const next = page.getByRole('button', { name: 'Next card', exact: true });
+    for (let index = 1; index < (tier === 'Premium' ? 4 : 3); index++) await next.click();
+    const card = page.locator('.card-stack > .playing-card');
+    const lastSize = await card.evaluate(element => ({ width: element.clientWidth, height: element.clientHeight }));
+    await next.click();
+    await expectFiniteDeckEnd(page);
+    expect(await card.evaluate(element => ({ width: element.clientWidth, height: element.clientHeight }))).toEqual(lastSize);
+    await expect(page.getByRole('heading', { level: 1, name: /Your next/ })).toBeVisible();
+    await card.press('ArrowRight');
+    await expectFiniteDeckEnd(page);
+    await card.scrollIntoViewIfNeeded();
+    if (testInfo.project.name === 'mobile') {
+      const bounds = await card.boundingBox();
+      if (!bounds) throw new Error('The finite end frame is not visible.');
+      const session = await page.context().newCDPSession(page);
+      const y = bounds.y + 24;
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: bounds.x + bounds.width * .2, y }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: bounds.x + bounds.width * .5, y }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: bounds.x + bounds.width * .8, y }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await session.detach();
+    } else {
+      await card.press('ArrowLeft');
+    }
+    await expect(page.getByRole('heading', { level: 2, name: 'Garlic butter noodles', exact: true })).toBeVisible();
+    await expectSinglePrimaryAction(page, "Let's cook it");
+    await next.click();
+    await continueFiniteDeck(page);
+    await expect(page.getByRole('heading', { level: 1, name: /What feels/ })).toBeVisible();
+    await headerBack(page);
+    await expectFiniteDeckEnd(page);
+    await continueFiniteDeck(page);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Show my dishes', exact: true }).click();
+    await expectDeckLayers(page, 3);
+    for (let index = 0; index < 2; index++) await next.click();
+    const lastRefined = await page.getByRole('heading', { level: 2 }).innerText();
+    await next.click();
+    await expectFiniteDeckEnd(page);
+    await expect(page.getByRole('heading', { level: 1, name: /More your/ })).toBeVisible();
+    await expectReadableLayout(page);
+    await continueFiniteDeck(page);
+    await expectRecoveryChooser(page);
+    await headerBack(page);
+    await expectFiniteDeckEnd(page);
+    await page.getByRole('button', { name: 'Previous card', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: lastRefined, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'What would help?', exact: true })).toBeVisible();
+    await expectSinglePrimaryAction(page, "Let's cook it");
+  });
+}
+
 test('top-left Back walks through the visited discovery stages and ends at Home', async ({ page }) => {
   await reachRefined(page);
   await headerBack(page);
@@ -703,6 +795,8 @@ test('top-left Back walks through the visited discovery stages and ends at Home'
   await expect(page.getByRole('heading', { level: 1, name: /What feels/ })).toBeVisible();
   await headerBack(page);
   await expect(page.getByRole('heading', { level: 1, name: /Your next/ })).toBeVisible();
+  await expectFiniteDeckEnd(page);
+  await page.getByRole('button', { name: 'Previous card', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Garlic butter noodles', exact: true })).toBeVisible();
   await headerBack(page);
   await expect(page.getByRole('button', { name: 'what should I cook?', exact: true })).toBeVisible();
@@ -890,6 +984,7 @@ for (const tier of ['Free', 'Premium']) {
     await chooseMealRoute(page, 'what should I cook?');
     const next = page.getByRole('button', { name: 'Next card', exact: true });
     for (let index = 0; index < (tier === 'Premium' ? 4 : 3); index++) await next.click();
+    await continueFiniteDeck(page);
     await expect(page.getByRole('heading', { level: 1, name: /What feels/ })).toBeVisible();
     await page.getByRole('radio', { name: '5 out of 5 for Savoury', exact: true }).check();
     for (let index = 0; index < 4; index++) await next.click();

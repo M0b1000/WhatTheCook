@@ -176,24 +176,20 @@ export function activeRecipeId(state: FlowState): string | null {
 function nextDish(state: FlowState): FlowState {
   const { screen } = state;
   if (screen !== 'initial' && screen !== 'refined' && screen !== 'assisted') return state;
+  if (screen === 'assisted' && state.recoveryRoute === 'choose') return state;
+  if (state.indexes[screen] >= dishBatch(state).length) return state;
 
   const recipeId = activeRecipeId(state);
   const skippedRecipeIds = screen === 'refined' && recipeId && !state.skippedRecipeIds.includes(recipeId)
     ? [...state.skippedRecipeIds, recipeId]
     : state.skippedRecipeIds;
 
-  if (state.indexes[screen] + 1 < dishBatch(state).length) {
-    return {
-      ...state,
-      skippedRecipeIds,
-      indexes: { ...state.indexes, [screen]: state.indexes[screen] + 1 },
-    };
-  }
-
-  // Keep the last valid index so Back can restore the final card.
-  return navigate({ ...state, skippedRecipeIds }, {
-    screen: screen === 'initial' ? 'senses' : screen === 'refined' ? 'recovery' : 'exhausted',
-  });
+  // The index just beyond the final dish represents the end frame, including in Back history.
+  return {
+    ...state,
+    skippedRecipeIds,
+    indexes: { ...state.indexes, [screen]: state.indexes[screen] + 1 },
+  };
 }
 
 function selectionSource(state: FlowState): SelectionSource | null {
@@ -242,8 +238,10 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       if (state.screen === 'home') return state.homeChoicesOpen ? { ...state, homeChoicesOpen: false } : state;
       return navigate(state, { screen: 'home', homeChoicesOpen: false, previewId: null, recipePath: [] });
     case 'NEXT':
-    case 'REJECT':
       return nextDish(state);
+    case 'REJECT':
+      return state.screen === 'assisted' && state.recoveryRoute === 'choose'
+        ? navigate(state, { screen: 'exhausted' }) : state;
     case 'PREVIOUS': {
       const { screen } = state;
       if (screen !== 'initial' && screen !== 'senses' && screen !== 'tastes' && screen !== 'refined' && screen !== 'assisted') return state;
@@ -270,6 +268,12 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
     case 'CONTINUE':
       if (state.screen === 'senses') return navigate(state, { screen: 'tastes' });
       if (state.screen === 'tastes') return navigate(state, { screen: 'refined' });
+      if ((state.screen === 'initial' || state.screen === 'refined' || state.screen === 'assisted')
+        && state.indexes[state.screen] === dishBatch(state).length) {
+        return navigate(state, {
+          screen: state.screen === 'initial' ? 'senses' : state.screen === 'refined' ? 'recovery' : 'exhausted',
+        });
+      }
       return state;
     case 'OPEN_RECOVERY':
       if (state.screen !== 'refined' || state.recoveryRoute) return state;

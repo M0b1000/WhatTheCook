@@ -16,7 +16,8 @@ function start(): FlowState {
 }
 
 function senses(): FlowState {
-  return DEMO_BATCHES.initial.reduce((state) => flowReducer(state, { type: 'NEXT' }), start());
+  const end = DEMO_BATCHES.initial.reduce((state) => flowReducer(state, { type: 'NEXT' }), start());
+  return flowReducer(end, { type: 'CONTINUE' });
 }
 
 function refined(): FlowState {
@@ -29,7 +30,9 @@ function assisted(route: RecoveryRoute): FlowState {
 
 function exhausted(route: RecoveryRoute): FlowState {
   const state = assisted(route);
-  return dishBatch(state).reduce((page) => flowReducer(page, { type: 'REJECT' }), state);
+  if (route === 'choose') return flowReducer(state, { type: 'REJECT' });
+  const end = dishBatch(state).reduce((page) => flowReducer(page, { type: 'NEXT' }), state);
+  return flowReducer(end, { type: 'CONTINUE' });
 }
 
 test('Home routes separate discovery from the shared manual hub', () => {
@@ -87,19 +90,29 @@ test('Settings opens only from Home and Loved Food opens only from Settings', ()
   assert.deepEqual(flowReducer(hub, { type: 'BACK' }), lovedFood);
 });
 
-test('initial browsing never commits and exhaustion advances to sensory preferences', () => {
+test('initial browsing never commits and requires Continue at the end before sensory preferences', () => {
   let state = start();
   assert.equal(activeRecipeId(state), DEMO_BATCHES.initial[0]);
+  assert.equal(flowReducer(state, { type: 'CONTINUE' }), state);
   assert.equal(flowReducer(state, { type: 'PREVIOUS' }), state);
   state = flowReducer(state, { type: 'NEXT' });
   assert.equal(activeRecipeId(state), DEMO_BATCHES.initial[1]);
   state = flowReducer(state, { type: 'PREVIOUS' });
   assert.equal(activeRecipeId(state), DEMO_BATCHES.initial[0]);
 
-  state = senses();
+  state = DEMO_BATCHES.initial.reduce(page => flowReducer(page, { type: 'NEXT' }), state);
+  assert.equal(state.screen, 'initial');
+  assert.equal(state.indexes.initial, DEMO_BATCHES.initial.length);
+  assert.equal(activeRecipeId(state), null);
+  assert.equal(flowReducer(state, { type: 'NEXT' }), state);
+  assert.equal(flowReducer(state, { type: 'COMMIT', id, selectedAt }), state);
+  const end = state;
+  state = flowReducer(end, { type: 'CONTINUE' });
   assert.equal(state.screen, 'senses');
   assert.deepEqual(state.selections, []);
   state = flowReducer(state, { type: 'BACK' });
+  assert.deepEqual(state, end);
+  state = flowReducer(state, { type: 'PREVIOUS' });
   assert.equal(activeRecipeId(state), DEMO_BATCHES.initial.at(-1));
 });
 
@@ -169,14 +182,19 @@ test('rating controls accept only integer values from one through five on prefer
 });
 
 test('passing refined dishes retains skip context without duplicates', () => {
-  let state = apply(refined(), { type: 'NEXT' }, { type: 'PREVIOUS' }, { type: 'REJECT' });
+  let state = apply(refined(), { type: 'NEXT' }, { type: 'PREVIOUS' }, { type: 'NEXT' });
   assert.deepEqual(state.skippedRecipeIds, [DEMO_BATCHES.refined[0]]);
   for (let i = 1; i < DEMO_BATCHES.refined.length; i += 1) {
     state = flowReducer(state, { type: 'NEXT' });
   }
-  assert.equal(state.screen, 'recovery');
+  assert.equal(state.screen, 'refined');
+  assert.equal(activeRecipeId(state), null);
   assert.deepEqual(state.skippedRecipeIds, [...DEMO_BATCHES.refined]);
   assert.deepEqual(state.selections, []);
+  assert.equal(flowReducer(state, { type: 'NEXT' }), state);
+  const chooser = flowReducer(state, { type: 'CONTINUE' });
+  assert.equal(chooser.screen, 'recovery');
+  assert.deepEqual(flowReducer(chooser, { type: 'BACK' }), state);
 });
 
 test('manual recovery can return to refined dishes before a route is chosen', () => {
@@ -194,8 +212,15 @@ for (const route of ['different', 'easier', 'familiar'] as const) {
     assert.equal(flowReducer(state, { type: 'CHOOSE_RECOVERY', route: 'choose' }), state);
     for (const recipeId of DEMO_BATCHES[route]) {
       assert.equal(activeRecipeId(state), recipeId);
-      state = flowReducer(state, { type: 'REJECT' });
+      assert.equal(flowReducer(state, { type: 'REJECT' }), state);
+      assert.equal(flowReducer(state, { type: 'CONTINUE' }), state);
+      state = flowReducer(state, { type: 'NEXT' });
     }
+    assert.equal(state.screen, 'assisted');
+    assert.equal(activeRecipeId(state), null);
+    assert.equal(flowReducer(state, { type: 'NEXT' }), state);
+    assert.equal(flowReducer(state, { type: 'COMMIT', id, selectedAt }), state);
+    state = flowReducer(state, { type: 'CONTINUE' });
     assert.equal(state.screen, 'exhausted');
     assert.equal(flowReducer(state, { type: 'NEXT' }), state);
     assert.equal(flowReducer(state, { type: 'OPEN_RECOVERY' }), state);
@@ -211,11 +236,13 @@ test('Help me choose offers exactly one dish and rejection ends assisted recover
   const state = assisted('choose');
   assert.equal(activeRecipeId(state), DEMO_BATCHES.choose[0]);
   assert.equal(flowReducer(state, { type: 'PREVIOUS' }), state);
+  assert.equal(flowReducer(state, { type: 'NEXT' }), state);
+  assert.equal(flowReducer(state, { type: 'CONTINUE' }), state);
   assert.equal(flowReducer(state, { type: 'REJECT' }).screen, 'exhausted');
 });
 
 for (const route of ['different', 'easier', 'familiar', 'choose'] as const) {
-  test(`Back from exhausted ${route} recovery restores the last dish and then its chooser`, () => {
+  test(`Back from exhausted ${route} recovery restores its previous position and then its chooser`, () => {
     let state = apply(senses(),
       { type: 'RATE', cueId: 'chewy', value: 4 },
       { type: 'CONTINUE' },
@@ -225,17 +252,20 @@ for (const route of ['different', 'easier', 'familiar', 'choose'] as const) {
     for (let index = 0; index < DEMO_BATCHES.refined.length; index += 1) {
       state = flowReducer(state, { type: 'NEXT' });
     }
-    state = flowReducer(state, { type: 'CHOOSE_RECOVERY', route });
-    for (let index = 0; index < DEMO_BATCHES[route].length; index += 1) {
+    state = apply(state, { type: 'CONTINUE' }, { type: 'CHOOSE_RECOVERY', route });
+    if (route === 'choose') {
       state = flowReducer(state, { type: 'REJECT' });
+    } else {
+      state = dishBatch(state).reduce(page => flowReducer(page, { type: 'NEXT' }), state);
+      state = flowReducer(state, { type: 'CONTINUE' });
     }
     assert.equal(state.screen, 'exhausted');
 
     const restored = flowReducer(state, { type: 'BACK' });
     const lastRecipeId = DEMO_BATCHES[route].at(-1);
     assert.equal(restored.screen, 'assisted');
-    assert.equal(activeRecipeId(restored), lastRecipeId);
-    assert.equal(restored.indexes.assisted, DEMO_BATCHES[route].length - 1);
+    assert.equal(activeRecipeId(restored), route === 'choose' ? lastRecipeId : null);
+    assert.equal(restored.indexes.assisted, DEMO_BATCHES[route].length - (route === 'choose' ? 1 : 0));
     assert.equal(restored.recoveryRoute, route);
     assert.deepEqual(restored.ratings, { chewy: 4, tofu: 5 });
     assert.deepEqual(restored.skippedRecipeIds, [...DEMO_BATCHES.refined]);
@@ -245,7 +275,7 @@ for (const route of ['different', 'easier', 'familiar', 'choose'] as const) {
     const otherRoute = route === 'choose' ? 'different' : 'choose';
     assert.equal(flowReducer(restored, { type: 'OPEN_RECOVERY' }), restored);
     assert.equal(flowReducer(restored, { type: 'CHOOSE_RECOVERY', route: otherRoute }), restored);
-    assert.deepEqual(flowReducer(restored, { type: 'REJECT' }), state);
+    assert.deepEqual(flowReducer(restored, { type: route === 'choose' ? 'REJECT' : 'CONTINUE' }), state);
 
     const chooser = flowReducer(restored, { type: 'BACK' });
     assert.equal(chooser.screen, 'recovery');
@@ -257,7 +287,8 @@ for (const route of ['different', 'easier', 'familiar', 'choose'] as const) {
     assert.equal(changedRoute.recoveryRoute, otherRoute);
     assert.equal(activeRecipeId(changedRoute), DEMO_BATCHES[otherRoute][0]);
 
-    const committed = flowReducer(restored, { type: 'COMMIT', id, selectedAt });
+    const lastDish = route === 'choose' ? restored : flowReducer(restored, { type: 'PREVIOUS' });
+    const committed = flowReducer(lastDish, { type: 'COMMIT', id, selectedAt });
     assert.equal(committed.screen, 'recipe');
     assert.equal(activeRecipeId(committed), lastRecipeId);
     assert.deepEqual(committed.selections, [{ id, recipeId: lastRecipeId, selectedAt, source: 'recovery' }]);
@@ -547,11 +578,16 @@ test('every new Premium initial deck starts with just the single balancing sugge
     assert.equal(activeRecipeId(state), recipeId);
     return flowReducer(state, { type: 'NEXT' });
   }, expanded);
-  assert.equal(exhausted.screen, 'senses');
-  const last = flowReducer(exhausted, { type: 'BACK' });
+  assert.equal(exhausted.screen, 'initial');
+  assert.equal(exhausted.indexes.initial, dishBatch(exhausted).length);
+  assert.equal(flowReducer(exhausted, { type: 'NEXT' }), exhausted);
+  const sensory = flowReducer(exhausted, { type: 'CONTINUE' });
+  assert.equal(sensory.screen, 'senses');
+  assert.deepEqual(flowReducer(sensory, { type: 'BACK' }), exhausted);
+  const last = flowReducer(exhausted, { type: 'PREVIOUS' });
   assert.equal(last.balanceExpanded, true);
   assert.equal(activeRecipeId(last), DEMO_BATCHES.initial.at(-1));
-  const fresh = flowReducer(exhausted, { type: 'START_DISCOVERY' });
+  const fresh = flowReducer(sensory, { type: 'START_DISCOVERY' });
   assert.deepEqual(dishBatch(fresh), dishBatch(discovery));
   const free = start();
   assert.equal(flowReducer(free, { type: 'DISCOVER_MORE' }), free);
@@ -566,11 +602,15 @@ test('the cheaper Premium batch can be selected or exhausted and preserves its r
   const selected = flowReducer(cheaper, { type: 'COMMIT', id, selectedAt });
   assert.equal(selected.selections[0].recipeId, getDemoCheaperBatch()[0]);
   assert.equal(selected.selections[0].source, 'recovery');
-  const end = dishBatch(cheaper).reduce(state => flowReducer(state, { type: 'REJECT' }), cheaper);
-  assert.equal(end.screen, 'exhausted');
-  const hub = flowReducer(end, { type: 'OPEN_HUB' });
-  assert.deepEqual(flowReducer(hub, { type: 'BACK' }), end);
-  const last = flowReducer(end, { type: 'BACK' });
+  const end = dishBatch(cheaper).reduce(state => flowReducer(state, { type: 'NEXT' }), cheaper);
+  assert.equal(end.screen, 'assisted');
+  assert.equal(flowReducer(end, { type: 'NEXT' }), end);
+  const apology = flowReducer(end, { type: 'CONTINUE' });
+  assert.equal(apology.screen, 'exhausted');
+  const hub = flowReducer(apology, { type: 'OPEN_HUB' });
+  assert.deepEqual(flowReducer(hub, { type: 'BACK' }), apology);
+  assert.deepEqual(flowReducer(apology, { type: 'BACK' }), end);
+  const last = flowReducer(end, { type: 'PREVIOUS' });
   assert.equal(activeRecipeId(last), getDemoCheaperBatch().at(-1));
   assert.equal(flowReducer(last, { type: 'BACK' }).screen, 'recovery');
 });
