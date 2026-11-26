@@ -88,7 +88,7 @@ async function expectNoDeckReplay(page: Page) {
 async function expectDeckEnd(page: Page, advanceLabel: string) {
   await expect(page.getByRole('heading', { level: 2, name: 'You have reached the end of the deck', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'back to the top of the deck?', exact: true })).toBeVisible();
-  await expect(page.getByText('or swipe right to go back.', { exact: true })).toBeVisible();
+  await expect(page.locator('.playing-card').getByText('or swipe right to go back.', { exact: true })).toBeVisible();
   await expect(page.locator('.deck-end').getByRole('button', { name: advanceLabel, exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: advanceLabel, exact: true })).toHaveCount(1);
   await expect(page.locator('.focus-body .action-row').getByRole('button')).toHaveCount(0);
@@ -98,7 +98,7 @@ async function expectDeckEnd(page: Page, advanceLabel: string) {
 async function expectFiniteDeckEnd(page: Page, advanceLabel = 'Continue') {
   await expect(page.getByRole('heading', { level: 2, name: 'Nothing catches your eye?', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: advanceLabel, exact: true })).toBeVisible();
-  await expect(page.getByText('Swipe right to review these options.', { exact: true })).toBeVisible();
+  await expect(page.locator('.playing-card').getByText('Swipe right to review these options.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: "Let's cook it", exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Not this one', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'What would help?', exact: true })).toHaveCount(0);
@@ -1075,7 +1075,7 @@ for (const tier of ['Free', 'Premium']) {
     await expectDeckEnd(page, 'Choose cuisines & ingredients');
     expect(await geometry()).toEqual(resizedCard);
     await expectReadableLayout(page);
-    const hintBounds = await page.getByText('or swipe right to go back.', { exact: true }).boundingBox();
+    const hintBounds = await card.getByText('or swipe right to go back.', { exact: true }).boundingBox();
     const advanceBounds = await page.getByRole('button', { name: 'Choose cuisines & ingredients', exact: true }).boundingBox();
     if (!hintBounds || !advanceBounds) throw new Error('The end-frame hint and next-stage button must be visible.');
     expect(advanceBounds.y).toBeGreaterThanOrEqual(hintBounds.y + hintBounds.height);

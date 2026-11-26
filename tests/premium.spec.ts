@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import { chooseMealRoute } from './dashboard';
+import { expectDeckFootprint, measureDeckFootprint } from './deck-layout';
 
 async function switchToPremium(page: Page) {
   await page.goto('/');
@@ -76,8 +77,10 @@ test('Discover more slides out the balance card and deals just the two new dishe
   const incoming = stack.locator('.deck-return-card');
   const originalDish = stack.locator('.card-back-dish');
   const cook = page.getByRole('button', { name: "Let's cook it", exact: true });
+  const footprint = await measureDeckFootprint(page);
   await front.getByRole('button', { name: 'Discover more' }).press('Enter');
   await expect(stack).toHaveAttribute('data-replay', 'insert-exit');
+  await expectDeckFootprint(page, footprint);
   await expect(front).toContainText('Balance my week');
   await expect(originalDish.locator('h2')).toHaveText('Tomato & garlic pasta');
   await expect(originalDish).toHaveCSS('opacity', '1');
@@ -95,10 +98,14 @@ test('Discover more slides out the balance card and deals just the two new dishe
   });
 
   await expect(stack).toHaveAttribute('data-replay', 'insert');
+  await expectDeckFootprint(page, footprint);
   await expect(originalDish).toHaveCSS('opacity', '1');
   await expect(originalDish).toHaveCSS('animation-name', 'none');
   await expect(cook).toBeDisabled();
   await expect(incoming.locator('h2')).toHaveText(['Miso mushroom udon', 'Lemon & mushroom rice']);
+  expect(await incoming.evaluateAll(layers => layers.map(layer => (layer as HTMLElement).offsetHeight)))
+    .toEqual([footprint.card.height, footprint.card.height]);
+  expect(await incoming.last().evaluate(layer => (layer as HTMLElement).offsetWidth)).toBe(footprint.card.width);
   const stackBounds = await stack.boundingBox();
   if (!stackBounds) throw new Error('Expected the deck to remain visible.');
   const flights = await incoming.evaluateAll(layers => layers.map(layer => {
@@ -118,8 +125,10 @@ test('Discover more slides out the balance card and deals just the two new dishe
   await expect(cook).toBeEnabled();
   await expect(front.getByRole('heading')).toHaveText('Lemon & mushroom rice');
   await expect(stack.locator('.card-back')).toHaveCount(4);
+  await expectDeckFootprint(page, footprint);
   await page.getByRole('button', { name: 'Next card' }).click();
   await expect(front.getByRole('heading')).toHaveText('Miso mushroom udon');
+  await expectDeckFootprint(page, footprint);
 });
 
 test('Something cheaper waits at its end frame and Back preserves the review choice', async ({ page }) => {

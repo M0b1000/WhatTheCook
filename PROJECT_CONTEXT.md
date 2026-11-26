@@ -97,6 +97,8 @@ Image cues should make preferences easier to express without requiring the user 
 
 Every card deck visually represents the number of cards remaining, including the current front card, capped at five visible cards. A single remaining card has no cards behind it. This applies to discovery dishes, preference cues, and assisted recovery decks; the stack updates as the user browses forward or backward.
 
+Keep playing cards at one consistent width and height for a given viewport, using the current, taller **Balance my week** card as the visual size reference. Content changes must not make a card grow or shrink; shorter content may leave blank space. Apply the same dimensions across discovery dishes, both preference stages and every category, and all assisted recovery results, including the single **Help me choose** card and Premium’s **Something cheaper** deck. Cards remain responsive when the viewport changes. End frames match the card dimensions, border, and corners. Preserve entrance, swipe, restart, navigation, and reduced-motion behavior.
+
 When a deck is introduced, its cards fly in from the left one by one and build up in the deck position. The current card lands last.
 
 When a recurring deck advances beyond its last card, it stops at a plain end frame matching the actual card’s responsive bounds, border, and rounded corners. Centre these elements in order: the message **“You have reached the end of the deck”**, the button **“back to the top of the deck?”**, the line **“or swipe right to go back.”**, and a progression button styled like the restart button: **“Choose cuisines & ingredients”** in Stage 2 or **“Find my dishes”** in Stage 3. Swiping right or using the previous-card arrow returns to the final card. Advancing again at the end does not wrap to the beginning.
@@ -120,7 +122,7 @@ In both tiers, discovery pages show four small progress bars above one compact t
 
 The recovery chooser uses **What would help?**. Each assisted result uses the chosen option verbatim: **Something different**, **Something easier**, **Help me choose**, **Something familiar**, or Premium’s **Something cheaper**. The exhausted state uses **Sorry, no match this time**. The shared manual page uses **Recipe hub**, while its dashboard entry remains **I know what to cook!**. These recovery and hub pages have a title only, without progress bars, eyebrow labels, or subheadings.
 
-Use smaller headings, tighter header spacing, and natural wrapping without forced line breaks. Preserve descriptions inside recovery options, dish and cue details, deck end frames, navigation, and contextual guidance. This refinement does not change swaps, recipe previews, full recipes, weekly plans, or account-page headers.
+Keep the compact header layout and tighter spacing, with natural wrapping and no forced line breaks. Make only the four discovery page titles a little larger and the progress bars smaller, preserving their positions and order. Recovery titles and other non-stage compact titles retain their current size. Preserve descriptions inside recovery options, dish and cue details, deck end frames, navigation, and contextual guidance. This header refinement does not change swaps, recipe previews, full recipes, weekly plans, or account-page headers.
 
 ## Recovery when Stage 4 does not resolve the choice
 
@@ -201,7 +203,7 @@ The [Free tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatT
 
 The [shared contextual-guide annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=97-420) records guide behavior and links to the relevant stages and Premium features. It sits outside the route diagrams and adds no navigation path.
 
-The [compact page-header annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=104-420) records the exact page titles, discovery progress bars, and title-only recovery and hub rules. Its links point to the existing screen nodes without changing routes.
+The [compact-header and card-size annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=104-420) records the exact page titles, discovery progress bars, title-only recovery and hub rules, and consistent responsive card dimensions. Its links point to the existing screen nodes without changing routes.
 
 Both diagram sections should distinguish frontend screens and user actions from background work using text labels and a color legend. Dashed profile-update edges represent asynchronous writes, separate from the screen-navigation path.
 

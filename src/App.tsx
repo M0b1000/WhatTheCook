@@ -3,11 +3,11 @@ import { recipes, recipeById, sensoryCues, tasteCues, type Cue, type Recipe } fr
 import { activeRecipeId, dishBatch, type FlowAction, type RecoveryRoute, type Screen } from './flow';
 import { Icon, Mascot, Photo, type IconName } from './components/Artwork';
 import { ChefDashboard } from './components/ChefDashboard';
-import { SwipeCard } from './components/SwipeCard';
+import { DeckEndContent, SwipeCard } from './components/SwipeCard';
 import { CookingStatsPage, LovedFoodPage, ProfilePage, SettingsPage } from './components/AccountPages';
 import { newSelectionId } from './selectionHistory';
 import { useDemoAccount } from './useDemoAccount';
-import { getDemoRecipeCost, getDemoSwaps, getEligibleSwaps } from './premium';
+import { getDemoBalanceSuggestion, getDemoRecipeCost, getDemoSwaps, getEligibleSwaps } from './premium';
 import { WeeklyPlanPage } from './components/WeeklyPlan';
 import { GuideOverlay } from './components/GuideOverlay';
 import { useFeatureGuide } from './useFeatureGuide';
@@ -79,6 +79,37 @@ function CueContent({ cue, value, sensory, onRate }: { cue: Cue; value?: number;
     <div className="card-copy cue-copy"><h2>{cue.name}</h2><p>{cue.description}</p><Rating cue={cue} value={value} onRate={onRate} /></div>
   </>;
 }
+
+function DeckSizeReference() {
+  const balance = recipeById(getDemoBalanceSuggestion().recipeId);
+  const endFrames = [
+    { loop: false, label: 'Choose flavours & textures' },
+    { loop: true, label: 'Choose cuisines & ingredients' },
+    { loop: true, label: 'Find my dishes' },
+    { loop: false, label: 'What else can I try?' },
+    { loop: false, label: 'Continue' },
+  ];
+  return <>
+    {[false, true].map(expanded => <div className="deck-size-card" key={`balance-${expanded}`}>
+      <DishContent recipe={balance} simplePrep screen="initial" premium balancing expanded={expanded}
+        onDiscoverMore={() => {}} spiceButton={null} />
+    </div>)}
+    {recipes.flatMap(recipe => (['initial', 'refined', 'assisted'] as const).map(screen => <div className="deck-size-card" key={`${screen}-${recipe.id}`}>
+      <DishContent recipe={recipe} simplePrep={screen !== 'refined'} screen={screen} premium balancing={false} expanded={false}
+        onDiscoverMore={() => {}} spiceButton={getDemoSwaps(recipe.id).length > 0
+          ? <button className="card-link spice-link"><Icon name="spark" size={16} />Spice it up</button> : null} />
+    </div>))}
+    {[...sensoryCues, ...tasteCues].map(cue => <div className="deck-size-card" key={cue.id}>
+      <CueContent cue={cue} sensory={sensoryCues.includes(cue)} />
+    </div>)}
+    {endFrames.map(({ loop, label }) => <div className="deck-size-card" key={label}>
+      <div className="deck-size-end"><DeckEndContent loop={loop} continueLabel={label} /></div>
+    </div>)}
+  </>;
+}
+
+// The same passive faces size every deck before browsing, including future insertions and categories.
+const deckSizeReference = <DeckSizeReference />;
 
 export default function App() {
   const { state, dispatch: updateFlow, switchAccount, deleteSelection } = useDemoAccount();
@@ -207,7 +238,7 @@ export default function App() {
       {(['initial', 'refined', 'assisted'].includes(state.screen)) && <section className="focus-layout">
         {pageHeading(stage ? stageTitles[stage - 1] : recoveryTitle!)}
         <div className="focus-body">
-          <SwipeCard key={state.screen} cards={dishBatch(state).map((id, index) => ({
+          <SwipeCard key={state.screen} sizingReference={deckSizeReference} cards={dishBatch(state).map((id, index) => ({
             key: id, render: insertCards => <DishContent recipe={recipeById(id)} simplePrep={state.screen === 'initial' || singleChoice} screen={state.screen}
               premium={premium} balancing={premium && state.screen === 'initial' && index === 0} expanded={state.balanceExpanded}
               onDiscoverMore={insertCards} spiceButton={spiceButton(id)} />,
@@ -219,7 +250,7 @@ export default function App() {
               {singleChoice && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
               <Button icon="check" onClick={commit} disabled={inserting} guide="dish-commit">Let's cook it</Button>
             </div>} />
-          {state.screen === 'refined' && !dishAtEnd && <button className="text-link recovery-link" onClick={() => dispatch({ type: 'OPEN_RECOVERY' })}>What would help?</button>}
+          {state.screen === 'refined' && <button className="text-link recovery-link" inert={dishAtEnd} aria-hidden={dishAtEnd || undefined} onClick={() => dispatch({ type: 'OPEN_RECOVERY' })}>What would help?</button>}
           <p className="sr-only" aria-live="polite">{dishAtEnd ? 'Nothing catches your eye?' : recipe?.name}</p>
         </div>
       </section>}
@@ -228,7 +259,7 @@ export default function App() {
         {pageHeading(stageTitles[stage - 1])}
         <div className="focus-body">
           {state.screen === 'tastes' && <div className="taste-tabs" aria-label="Preference categories">{['Cuisine', 'Protein', 'Ingredients'].map(category => <button key={category} aria-pressed={category === state.tasteCategory} onClick={() => { if (category !== state.tasteCategory) dispatch({ type: 'SET_TASTE_CATEGORY', value: category }); }}>{category}</button>)}</div>}
-          <SwipeCard key={`${state.screen}-${state.tasteCategory}`} index={cueIndex} loop onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}
+          <SwipeCard key={`${state.screen}-${state.tasteCategory}`} sizingReference={deckSizeReference} index={cueIndex} loop onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}
             onRestart={() => dispatch({ type: 'RESTART_CUES' })}
             onContinue={() => dispatch({ type: 'CONTINUE' })}
             continueLabel={cueContinueLabel}
@@ -236,7 +267,7 @@ export default function App() {
             belowCard={ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}>
             <CueContent cue={cue} value={state.ratings[cue.id]} sensory={state.screen === 'senses'} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} />
           </SwipeCard>
-          {!cueAtEnd && <div className="action-row action-row-primary"><Button guide="cue-next" onClick={() => dispatch({ type: 'CONTINUE' })}>{cueContinueLabel}</Button></div>}
+          <div className="action-row action-row-primary" inert={cueAtEnd} aria-hidden={cueAtEnd || undefined}><Button guide="cue-next" onClick={() => dispatch({ type: 'CONTINUE' })}>{cueContinueLabel}</Button></div>
           <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cueAtEnd ? 'You have reached the end of the deck' : `${cue.category}: ${cue.name}`}</p>
         </div>
       </section>}

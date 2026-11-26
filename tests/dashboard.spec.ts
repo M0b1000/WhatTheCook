@@ -150,7 +150,7 @@ test('keyboard activation opens the right meal choices immediately with reduced 
     await page.keyboard.press('Enter');
     const name = tier === 'Premium' ? plan : hub;
     await expect(page.getByRole('heading', { level: 1, name: tier === 'Premium' ? plan : 'Recipe hub', exact: true })).toBeVisible();
-    await button(page, 'Back').click();
+    await page.getByRole('banner').getByRole('button', { name: 'Back', exact: true }).click();
     await expect(button(page, name)).toBeVisible();
     await page.reload();
   }
