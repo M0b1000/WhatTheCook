@@ -81,7 +81,7 @@ Apply these cues to both tiers. Activating either the cloud or the mascot starts
 
 ## Premium Stage 1 card insertion (22 November 2026)
 
-Tapping **Discover more** on **Balance my week** slides the front card to the left. The original recommendations stay underneath while the new vegetable cards fly in from the left, one at a time, using the deck’s entrance animation. Deal them back to front so the first new suggestion lands last, ready to browse. With reduced motion enabled, show that suggestion immediately.
+Tapping **Discover more** on **Balance my week** slides the front card to the left. The original recommendations stay underneath while additional balancing suggestions fly in from the left, one at a time, using the deck’s entrance animation. With the 26 November refinement, explain that the card helps balance recent picks and that **Discover more** offers more balancing options; the concept is not restricted to vegetable dishes. The current demo still uses vegetable fixtures as its example. Deal them back to front so the first new suggestion lands last, ready to browse. With reduced motion enabled, show that suggestion immediately.
 
 ## Recurring deck end frame (25 November 2026)
 
@@ -121,3 +121,21 @@ Use these exact labels in both tiers. The labels describe the existing destinati
 | Multi-card assisted recovery end frame | **Continue** | Apology |
 
 In each preference end frame, keep the heading, restart button, **or swipe right to go back.**, and progression button centred in that order. Style the progression button like **back to the top of the deck?**. Hide the duplicate outside action only at the end frame; keep it while viewing actual cues. These preference actions open no confirmation dialog. Preserve ratings, category tabs, swipe-back review, the explicit restart animation, and Back behavior. The Full Recipe View’s **Done** action and the single **Help me choose** route remain unchanged.
+
+The regular **Choose cuisines & ingredients** and **Find my dishes** buttons are text-only. Remove their tick icons in both tiers. Keep their existing end-frame actions text-only.
+
+## Contextual first-use guide (26 November 2026)
+
+The user approved contextual guidance in short groups, shown when the relevant controls are first encountered. These are user-confirmed design requirements; implementation status belongs in the README and source. **Do not add a Home guide.** Keep the existing homepage chef, cloud, arrow, outline, and reveal behavior unchanged.
+
+Use a dimmed screen with a spotlight around the live target, a cloud-shaped explanation, and an arrow pointing to that target. Keep the cloud readable and within the responsive viewport. Tapping the screen, spotlight, or callout advances the explanation only; the underlying app must not receive those interactions. Provide **Back**, **Next**, **Skip guide**, and a step counter. Back and Next move between guide steps. Completing a group closes it; introduce other groups as their controls are encountered, without forcing navigation. Guidance never navigates, browses cards, rates, selects, or exports for the user.
+
+Cover swiping and **Let's cook it** on the first dish deck; optional independent ratings and **Choose cuisines & ingredients** in Stage 2; category tabs and **Find my dishes** in Stage 3; and the difference between previewing and explicitly committing from a recipe-hub preview. Use one shared recovery guide in both tiers, outlining the whole recovery-options group. Introduce the directions as choices based on how the user feels or what they fancy, and explicitly say that **I’ll do it myself** opens the recipe hub. Show this shared group once per opening across tier changes; replace the separate Premium **Something cheaper** tip.
+
+Introduce Premium features only when encountered: the balancing card and **Discover more**, **Spice it up** on an eligible dish, whole-recipe prices, optional sides, the weekly plan and PNG export, and cooking stats. Explain the balancing card’s purpose as balancing recent picks and **Discover more** as exploring more balancing options, without limiting the concept to vegetable dishes. Keep explanations consistent with the confirmed feature behavior in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md#contextual-first-use-guide-26-november-2026).
+
+For the first Premium dish deck, show **Explore the deck**, **Found your meal?** with **Let's cook it**, **Balance your week**, **Discover more balancing options**, and **A price for the whole recipe**, in that order. **Balance your week** spotlights the entire **Balance my week** card and introduces its purpose: balancing recent picks and bringing variety to the week. The next step spotlights only **Discover more** and explains that additional balancing options appear above the usual recommendations. Keep these two explanations in one two-step group, followed by the separate price tip. If the shared dish guide was completed on Free during the same opening, start at the whole balancing card instead of repeating the first two tips. This refinement changes guidance only, preserving the deck and its current fixture data.
+
+Remember seen tips only in memory for the current demo opening. Shared guidance appears once across both tiers during that opening. Reloading or reopening resets it. **Skip guide** suppresses all remaining guidance until reopening or **Replay guide** in Settings. Replay has no right-arrow icon and clears seen and skipped guidance in place without navigating; groups become eligible again as their contexts are encountered.
+
+Wait until target animations settle before measuring and presenting a spotlight. Reposition against the live target after viewport, layout, or scroll changes. Keep controls keyboard-operable, use Escape to skip, and respect reduced-motion settings. Preserve existing end-frame copy, action placement, route connections, and selection behavior.

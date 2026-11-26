@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 
 const discover = 'what should I cook?';
 const hub = 'I know what to cook!';

@@ -23,12 +23,14 @@ const galleryPhotos: Record<string, string> = {
 
 const accountNames = { free: 'Demo cook', premium: 'Premium demo cook' };
 
-export function SettingsPage({ headingRef, tier, onSwitchAccount, onOpenProfile, onOpenGallery }: PageHeadingProps & {
+export function SettingsPage({ headingRef, tier, onSwitchAccount, onOpenProfile, onOpenGallery, onReplayGuide }: PageHeadingProps & {
   tier: DemoTier;
   onSwitchAccount: (tier: DemoTier) => void;
   onOpenProfile: () => void;
   onOpenGallery: () => void;
+  onReplayGuide: () => void;
 }) {
+  const [guideReplayed, setGuideReplayed] = useState(false);
   return <section className="account-page settings-page">
     <h1 ref={headingRef} tabIndex={-1}>Settings</h1>
     <section className="account-details" aria-labelledby="account-heading">
@@ -52,6 +54,10 @@ export function SettingsPage({ headingRef, tier, onSwitchAccount, onOpenProfile,
     <button className="settings-gallery-link" onClick={onOpenGallery}>
       <span>Loved food</span><Icon name="arrow-right" size={24} />
     </button>
+    <button className="settings-gallery-link" onClick={() => { onReplayGuide(); setGuideReplayed(true); }}>
+      <span>Replay guide</span>
+    </button>
+    {guideReplayed && <p className="guide-replay-status" role="status">Guide restarted. Tips will appear as you explore.</p>}
   </section>;
 }
 
@@ -216,7 +222,7 @@ function SavedDishCard({ selection, selected, onSelect, onDelete, headingRef, on
           onSelect(selection.id);
         }} />
     </div>
-    {onOpenSwaps && <button className="saved-dish-swap text-link" onClick={() => onOpenSwaps(selection.recipeId)}>
+    {onOpenSwaps && <button className="saved-dish-swap text-link" data-guide="spice" onClick={() => onOpenSwaps(selection.recipeId)}>
       <Icon name="shuffle" size={16} />Spice it up
     </button>}
     {selected && <button ref={removeButton} type="button" className="saved-dish-delete" aria-label={`Delete ${name}`}

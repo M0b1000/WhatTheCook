@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('switching accounts isolates history and Premium stats reflect a deleted sample pick', async ({ page }) => {
   await page.goto('/');

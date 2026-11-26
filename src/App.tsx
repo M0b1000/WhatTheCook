@@ -9,6 +9,8 @@ import { newSelectionId } from './selectionHistory';
 import { useDemoAccount } from './useDemoAccount';
 import { getDemoRecipeCost, getDemoSwaps, getEligibleSwaps } from './premium';
 import { WeeklyPlanPage } from './components/WeeklyPlan';
+import { GuideOverlay } from './components/GuideOverlay';
+import { useFeatureGuide } from './useFeatureGuide';
 
 const stageNames = ['First picks', 'Senses', 'Tastes', 'Refined picks'];
 const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; description: string; icon: IconName }[] = [
@@ -20,10 +22,10 @@ const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; descrip
   { route: 'manual', title: "I'll do it myself", description: 'Open the recipe hub.', icon: 'book' },
 ];
 
-function Button({ children, onClick, secondary = false, icon, className = '', disabled = false }: {
-  children: ReactNode; onClick: () => void; secondary?: boolean; icon?: IconName; className?: string; disabled?: boolean;
+function Button({ children, onClick, secondary = false, icon, className = '', disabled = false, guide }: {
+  children: ReactNode; onClick: () => void; secondary?: boolean; icon?: IconName; className?: string; disabled?: boolean; guide?: string;
 }) {
-  return <button className={`button ${secondary ? 'button-secondary' : 'button-primary'} ${className}`} onClick={onClick} disabled={disabled}>
+  return <button className={`button ${secondary ? 'button-secondary' : 'button-primary'} ${className}`} onClick={onClick} disabled={disabled} data-guide={guide}>
     {icon && <Icon name={icon} size={21} />}<span>{children}</span>
   </button>;
 }
@@ -43,7 +45,7 @@ function Rating({ cue, value, onRate }: { cue: Cue; value?: number; onRate?: (va
 }
 
 function RecipePrice({ recipe }: { recipe: Recipe }) {
-  return <span className="recipe-price" title="Estimated cost for the whole recipe">Est. {getDemoRecipeCost(recipe.id)} total</span>;
+  return <span className="recipe-price" data-guide="recipe-price" title="Estimated cost for the whole recipe">Est. {getDemoRecipeCost(recipe.id)} total</span>;
 }
 
 function DishContent({ recipe, simplePrep, screen, premium, balancing, expanded, onDiscoverMore, spiceButton }: {
@@ -61,7 +63,7 @@ function DishContent({ recipe, simplePrep, screen, premium, balancing, expanded,
       <div className="tag-row"><span className="tag"><Icon name="chef" size={16} />{simplePrep ? 'Simple prep' : recipe.cuisine}</span><span className="tag"><Icon name="people" size={16} />{recipe.servings} servings</span>{balancing && <span className="tag">{recipe.minutes} min</span>}</div>
       {balancing ? <>
         <p><strong>Demo card.</strong> This veggie pick always appears here. Our sample cook has had a few meaty dinners.</p>
-        <button className="card-link" disabled={expanded} onClick={onDiscoverMore}>
+        <button className="card-link" data-guide="discover-more" disabled={expanded} onClick={onDiscoverMore}>
           {expanded ? 'More veggie dishes added' : 'Discover more'}<Icon name={expanded ? 'check' : 'arrow-right'} size={16} />
         </button>
       </> : <p>{recipe.tagline}</p>}
@@ -80,6 +82,8 @@ function CueContent({ cue, value, sensory, onRate }: { cue: Cue; value?: number;
 
 export default function App() {
   const { state, dispatch: updateFlow, switchAccount, deleteSelection } = useDemoAccount();
+  const appRoot = useRef<HTMLDivElement>(null);
+  const guide = useFeatureGuide(state, appRoot);
   const premium = state.tier === 'premium';
   const mainContent = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -123,7 +127,7 @@ export default function App() {
 
   function spiceButton(recipeId: string) {
     if (!premium || !getEligibleSwaps(recipeId, state.selections).length) return null;
-    return <button className="card-link spice-link" onClick={() => openSwaps(recipeId)}>
+    return <button className="card-link spice-link" data-guide="spice" onClick={() => openSwaps(recipeId)}>
       <Icon name="spark" size={16} />Spice it up
       {state.screen === 'initial' && <Icon name="arrow-right" size={16} />}
     </button>;
@@ -163,7 +167,7 @@ export default function App() {
     </div>}
   </div>;
 
-  return <div className={`app screen-${state.screen}`}>
+  return <div ref={appRoot} className={`app screen-${state.screen}`}>
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="site-header">
       <div className="brand-wrap">
@@ -185,7 +189,7 @@ export default function App() {
         returnScroll.current = 0;
         switchAccount(tier);
       }}
-        onOpenProfile={() => dispatch({ type: 'OPEN_PROFILE' })} onOpenGallery={() => dispatch({ type: 'OPEN_LOVED_FOOD' })} />}
+        onOpenProfile={() => dispatch({ type: 'OPEN_PROFILE' })} onOpenGallery={() => dispatch({ type: 'OPEN_LOVED_FOOD' })} onReplayGuide={guide.replay} />}
       {state.screen === 'profile' && <ProfilePage headingRef={heading} tier={state.tier} onOpenStats={() => dispatch({ type: 'OPEN_STATS' })} />}
       {state.screen === 'stats' && <CookingStatsPage headingRef={heading} selections={state.selections} />}
       {state.screen === 'week-plan' && <WeeklyPlanPage headingRef={heading} selections={state.selections} />}
@@ -209,7 +213,7 @@ export default function App() {
             onInsert={premium && state.screen === 'initial' && !state.balanceExpanded && currentIndex === 0 ? () => dispatch({ type: 'DISCOVER_MORE' }) : undefined}
             actions={inserting => <div className={`action-row ${singleChoice ? 'single-actions' : 'action-row-primary'}`}>
               {singleChoice && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
-              <Button icon="check" onClick={commit} disabled={inserting}>Let's cook it</Button>
+              <Button icon="check" onClick={commit} disabled={inserting} guide="dish-commit">Let's cook it</Button>
             </div>} />
           {state.screen === 'refined' && !dishAtEnd && <button className="text-link recovery-link" onClick={() => dispatch({ type: 'OPEN_RECOVERY' })}>What would help?</button>}
           <p className="sr-only" aria-live="polite">{dishAtEnd ? 'Nothing catches your eye?' : recipe?.name}</p>
@@ -229,7 +233,7 @@ export default function App() {
             belowCard={ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}>
             <CueContent cue={cue} value={state.ratings[cue.id]} sensory={state.screen === 'senses'} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} />
           </SwipeCard>
-          {!cueAtEnd && <div className="action-row action-row-primary"><Button icon="check" onClick={() => dispatch({ type: 'CONTINUE' })}>{cueContinueLabel}</Button></div>}
+          {!cueAtEnd && <div className="action-row action-row-primary"><Button guide="cue-next" onClick={() => dispatch({ type: 'CONTINUE' })}>{cueContinueLabel}</Button></div>}
           <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cueAtEnd ? 'You have reached the end of the deck' : `${cue.category}: ${cue.name}`}</p>
         </div>
       </section>}
@@ -278,7 +282,7 @@ export default function App() {
       {state.screen === 'preview' && recipe && <section className="preview-layout">
         <div className="preview-intro"><button className="text-link back-link" onClick={() => dispatch({ type: 'BACK' })}><Icon name="arrow-left" size={18} />{previewBack}</button><div className="eyebrow">RECIPE PREVIEW</div><div className="priced-title">{title(recipe.name)}{premium && <RecipePrice recipe={recipe} />}</div><RecipeFacts recipe={recipe} /><p className="intro-copy">{recipe.description}</p>{spiceButton(recipe.id)}</div>
         <div className="preview-visual"><Photo kind={recipe.photo} /><span className="sticker">{recipe.minutes} MIN</span><Mascot className="card-mascot" /></div>
-        <div className="preview-details"><section><h2><Icon name="chef" />What you'll need</h2><div className="ingredient-preview">{recipe.ingredients.map(ingredient => <span className="tag" key={ingredient}>{ingredient}</span>)}</div></section><section><h2><Icon name="spark" />The idea</h2><p>{recipe.method[0]} {recipe.method.at(-1)}</p></section><div className="action-row"><Button secondary onClick={() => dispatch({ type: 'BACK' })}>{previewBack}</Button><Button icon="check" onClick={commit}>Let's cook it</Button></div></div>
+        <div className="preview-details"><section><h2><Icon name="chef" />What you'll need</h2><div className="ingredient-preview">{recipe.ingredients.map(ingredient => <span className="tag" key={ingredient}>{ingredient}</span>)}</div></section><section><h2><Icon name="spark" />The idea</h2><p>{recipe.method[0]} {recipe.method.at(-1)}</p></section><div className="action-row"><Button secondary onClick={() => dispatch({ type: 'BACK' })}>{previewBack}</Button><Button icon="check" guide="preview-commit" onClick={commit}>Let's cook it</Button></div></div>
       </section>}
 
       {isRecipe && recipe && <section className="full-recipe" key={recipe.id}>
@@ -294,7 +298,7 @@ export default function App() {
                 <div className="side-photo"><Photo kind={side.photo} /></div>
                 <div className="side-details"><div className="priced-title"><h3>{side.name}</h3><RecipePrice recipe={side} /></div>
                   <span className="hub-time"><Icon name="clock" size={16} />{side.minutes} min · {side.servings} servings</span>
-                  <button className="button button-secondary" aria-label={`Preview ${side.name}`} onClick={() => dispatch({ type: 'OPEN_SIDE_PREVIEW', recipeId: id })}>Preview side</button>
+                  <button className="button button-secondary" data-guide="side-preview" aria-label={`Preview ${side.name}`} onClick={() => dispatch({ type: 'OPEN_SIDE_PREVIEW', recipeId: id })}>Preview side</button>
                   {spiceButton(id)}
                 </div>
               </div>;
@@ -314,5 +318,10 @@ export default function App() {
       </section>}
     </main>
     {state.screen !== 'home' && <footer className="site-footer"><span>WhatTheCook</span><p>Frontend demo · Sample recipes &amp; images</p><span className="footer-spark" aria-hidden="true">✳</span></footer>}
+    {guide.active && <GuideOverlay key={guide.active.group.id}
+      target={guide.active.target} title={guide.active.group.steps[guide.active.step].title}
+      description={guide.active.group.steps[guide.active.step].description}
+      step={guide.active.step} total={guide.active.group.steps.length}
+      onNext={guide.next} onBack={guide.back} onSkip={guide.skip} />}
   </div>;
 }

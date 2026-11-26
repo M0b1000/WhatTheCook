@@ -28,6 +28,40 @@ Both accounts open on the resting tomato chef. A floating white cloud reading **
 
 The shared recipe hub displays all recipes by category and allows the user to search for a dish. Tapping a recipe opens a preview for inspection only. From the preview, the user can choose **“Let's cook it”** to commit to that dish or return to the hub. Merely viewing a recipe does not record a positive preference or a committed dish selection.
 
+## Contextual first-use guide (26 November 2026)
+
+The user approved short contextual guide groups when the relevant controls are first encountered. These are confirmed experience requirements, not evidence that every guide has been implemented. **Home has no guide overlay.** Its existing chef, cloud, arrow, and reveal cues remain unchanged.
+
+Dim the current screen, spotlight the live control, and explain it in a cloud-shaped callout with an arrow. Tapping the screen, spotlight, or callout advances only the guidance; it never activates the control underneath. Provide **Back**, **Next**, **Skip guide**, and a step counter. Guide Back and Next change explanations only. Close each completed group and introduce other groups as their controls are encountered, without forcing navigation. The guide must never browse a deck, rate a cue, select a dish, navigate to another page, or export a plan on the user's behalf.
+
+| Context first encountered | What the guide explains |
+| --- | --- |
+| First dish deck | Swipe left to browse forward and right to review; only **Let's cook it** commits to a dish. |
+| Stage 2 | Ratings are optional and independent across multiple cues. **Choose cuisines & ingredients** advances to Stage 3. |
+| Stage 3 | Cuisine, Protein, and Ingredients tabs change the active category. **Find my dishes** advances to refined dishes. |
+| Recipe-hub preview | Previewing is inspection only; **Let's cook it** makes the selection, and Back returns to browsing. |
+| Recovery chooser in both tiers | Outline the whole set of recovery options. Invite a direction based on how the user feels or what they fancy, and explicitly explain that **I’ll do it myself** opens the recipe hub. This is one shared guide group across both tiers. |
+| Premium balancing card | First spotlight the whole **Balance my week** card and explain its purpose, then separately spotlight **Discover more**. The button offers additional balancing suggestions while keeping the usual recommendations underneath; suggestions are not restricted to vegetable dishes. |
+| Eligible Premium dish | **Spice it up** offers an available ingredient variation for preview. |
+| Premium prices | Prices estimate the whole recipe, with servings shown separately. Recovery guidance covers the whole chooser rather than a separate **Something cheaper** tip. |
+| Premium side suggestions | Sides are optional; preview and explicitly choose each side. |
+| Premium weekly plan | The menu is view-only. **Save week as PNG** exports the complete week. |
+| Premium cooking stats | Top meals count explicit selections, and the demo variety score is illustrative. These are not verified cooking records. |
+
+On the first Premium dish deck, use this exact guidance sequence:
+
+1. **Explore the deck**: introduce swiping through the shared dish deck.
+2. **Found your meal?**: spotlight **Let's cook it** and explain explicit selection.
+3. **Balance your week**: spotlight the entire **Balance my week** card. Explain that it suggests a dish to balance recent picks and bring more variety to the week.
+4. **Discover more balancing options**: spotlight the **Discover more** button separately. Explain that it adds more balancing options while the usual recommendations stay underneath.
+5. **A price for the whole recipe**: introduce the whole-recipe estimate in a separate following tip.
+
+The two balancing explanations form one two-step group. If shared dish guidance was already completed on Free during this opening, skip the first two explanations and continue with the whole balancing card, its **Discover more** button, and price, in that order. This changes guide order and spotlight targets only; deck behavior and fixture data remain unchanged.
+
+Keep guide progress in memory for the current demo opening only. A reload or reopening starts a fresh guide. Show shared tips once within that opening, including the recovery group across Free/Premium account changes. **Skip guide** skips the entire guide for the rest of the opening, rather than only the current group. **Replay guide** in Settings has no right-arrow icon. It clears seen and skipped guidance in place, then lets contextual groups appear again as their controls are encountered; replay does not navigate automatically.
+
+Wait for deck entrances and other target animations to settle before positioning a spotlight. Anchor the callout and arrow to the live control, remeasure on responsive layout or scroll changes, and keep the explanation and its controls visible on small screens. Guide controls must work with a keyboard; Escape skips the guide. Respect reduced-motion preferences. Preserve all existing selection semantics, deck-end wording, button placement, and navigation behavior.
+
 ## Return navigation
 
 The dashboard also opens Settings. Users can see their account there and open **Loved food** to see their history of selected dishes. Each dish the user selects with **“Let's cook it”** belongs in that history. The gallery displays only saved choices. Back from Loved food returns to Settings, and Back from Settings returns to the dashboard.
@@ -67,7 +101,7 @@ When a deck is introduced, its cards fly in from the left one by one and build u
 
 When a recurring deck advances beyond its last card, it stops at a plain end frame matching the actual card’s responsive bounds, border, and rounded corners. Centre these elements in order: the message **“You have reached the end of the deck”**, the button **“back to the top of the deck?”**, the line **“or swipe right to go back.”**, and a progression button styled like the restart button: **“Choose cuisines & ingredients”** in Stage 2 or **“Find my dishes”** in Stage 3. Swiping right or using the previous-card arrow returns to the final card. Advancing again at the end does not wrap to the beginning.
 
-Only the restart button re-deals that deck: cards return from the left in sequence, with the last card first at the back and the first card last on top. With reduced motion enabled, restart immediately shows the first card. Preserve existing ratings and keep category controls available. While viewing actual cues, the outside **Choose cuisines & ingredients** action in Stage 2 and **Find my dishes** action in Stage 3 remain available. Hide those outside actions only at the end frame, where the same action appears inside the frame after the swipe-back line. **Choose cuisines & ingredients** advances from Stage 2 to Stage 3; **Find my dishes** advances from any Stage 3 category to refined dishes. This preference-stage action opens no confirmation dialog and does not finish the meal-choice flow. Returning from a later stage restores the end frame when that was the previous position. This applies to the Stage 2 sensory deck and each Stage 3 category deck in both tiers.
+Only the restart button re-deals that deck: cards return from the left in sequence, with the last card first at the back and the first card last on top. With reduced motion enabled, restart immediately shows the first card. Preserve existing ratings and keep category controls available. While viewing actual cues, the outside **Choose cuisines & ingredients** action in Stage 2 and **Find my dishes** action in Stage 3 remain available. Both regular actions are text-only, with no tick icon; their end-frame equivalents remain text-only. Hide those outside actions only at the end frame, where the same action appears inside the frame after the swipe-back line. **Choose cuisines & ingredients** advances from Stage 2 to Stage 3; **Find my dishes** advances from any Stage 3 category to refined dishes. This preference-stage action opens no confirmation dialog and does not finish the meal-choice flow. Returning from a later stage restores the end frame when that was the previous position. This applies to the Stage 2 sensory deck and each Stage 3 category deck in both tiers.
 
 Stage 1, Stage 4, and multi-card assisted recovery decks stop at a plain end frame after the last dish in both tiers. Match the actual card’s responsive bounds, border, and rounded corners. Centre **“Nothing catches your eye?”**, an inside-frame progression button, and **“Swipe right to review these options.”** Hide the outside dish-action row while the end frame is shown. Swiping right or using the previous-card arrow restores the final dish and its actions; forward navigation at the end does not leave the frame.
 
@@ -115,7 +149,7 @@ On any dish card, show **“Spice it up”** when the user has picked that dish 
 
 When recent picks suggest that a different meal would balance the week, place one extra **“Balance my week”** card first in the Stage 1 deck. For example, frequent red-meat selections could prompt a vegetable dish. When no balancing suggestion is warranted, Stage 1 starts with its usual batch.
 
-The user can choose **“Let's cook it”**, swipe past the card to the usual recommendations, or tap **“Discover more”** at the bottom of the card. Tapping **“Discover more”** slides the current card to the left. The additional vegetable dishes then fly in from the left one at a time, stacking over the usual recommendations with the first new dish landing last on top. Users can browse back to the original balancing card. Each deck can expand once. With reduced motion enabled, the first new dish appears immediately. The five-card display cap still applies. After the entire deck, including any inserted dishes, ends without a selection, show the Stage 1 end frame; only its **Choose flavours & textures** button advances to Stage 2.
+The user can choose **“Let's cook it”**, swipe past the card to the usual recommendations, or tap **“Discover more”** at the bottom of the card. Tapping **“Discover more”** slides the current card to the left. Additional balancing suggestions then fly in from the left one at a time, stacking over the usual recommendations with the first new dish landing last on top. These suggestions aim to balance recent picks and are not restricted to vegetable dishes. The current demo uses vegetable fixtures as an example; this wording refinement does not expand its recipe data. Users can browse back to the original balancing card. Each deck can expand once. With reduced motion enabled, the first new dish appears immediately. The five-card display cap still applies. After the entire deck, including any inserted dishes, ends without a selection, show the Stage 1 end frame; only its **Choose flavours & textures** button advances to Stage 2.
 
 ### Side dishes
 
@@ -150,13 +184,15 @@ From the dashboard, the user opens Settings, taps their profile or account infor
 
 The [Free tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=52-223) contains the main flow at node `2:603` and recovery at node `18:166`. The [Premium tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=51-223) shows where each of the six features joins the shared flow.
 
+The [shared contextual-guide annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=97-420) records guide behavior and links to the relevant stages and Premium features. It sits outside the route diagrams and adds no navigation path.
+
 Both diagram sections should distinguish frontend screens and user actions from background work using text labels and a color legend. Dashed profile-update edges represent asynchronous writes, separate from the screen-navigation path.
 
 The board is a design reference, not evidence of implemented behavior. Keep it and this document aligned when the user confirms further product decisions.
 
 ## Decisions still open
 
-- The onboarding template remains provisional, including which profile inputs to request. The Stage 1 behavior for limited history is confirmed; its history threshold and meal-time heuristics remain open.
+- The profile-setup template remains provisional, including which profile inputs to request. This is separate from the confirmed contextual guide above. The Stage 1 behavior for limited history is confirmed; its history threshold and meal-time heuristics remain open.
 - Batch counts, the final rating scale, and remaining interface and progression details beyond the confirmed behavior above are not settled.
 - Recommendation ranking, context inference and adjustment, interpretation of rating signals, and the mechanics of immediate profile updates remain unspecified.
 - The source and meaning of meal-amount or portion signals remain open.
