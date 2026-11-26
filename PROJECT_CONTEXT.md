@@ -16,7 +16,7 @@ The product should personalize discovery, narrow choices with little effort, and
 
 ## Tier scope
 
-The existing meal-choice flow described below is the complete Free tier. Premium includes this flow and adds six features at the points described under [Premium features](#premium-features). Both tiers use the same rules for previewing, selecting, going Back, and confirming Done.
+The existing meal-choice flow described below is the complete Free tier. Premium includes this flow and adds six features at the points described under [Premium features](#premium-features). Both tiers use the same rules for previewing, selecting, going Back, and confirming completion from the Full Recipe View.
 
 ## Dashboard entry routes
 
@@ -36,7 +36,7 @@ Users can remove an individual choice from Loved food. Pressing and holding a sa
 
 Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes each assisted recovery direction available to the account, every apology state, the shared recipe hub, recipe previews, and the Full Recipe View.
 
-The shared hub must return to its entry point: Home for “I know what to cook!”, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done explicitly ends choosing and returns Home.
+The shared hub must return to its entry point: Home for “I know what to cook!”, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done from the Full Recipe View explicitly ends choosing and returns Home.
 
 ## Automatic context and personalization
 
@@ -52,10 +52,10 @@ The current order places sensory preferences before cuisine preferences. An adap
 
 | Stage | Confirmed purpose and behavior |
 | --- | --- |
-| 1. Initial personalized dishes | Present a small batch of personalized dishes with images. The user can select a dish immediately. If the batch ends without a selection, show the end frame; its **Continue** button advances to Stage 2. The fixed batch count remains to be decided. |
+| 1. Initial personalized dishes | Present a small batch of personalized dishes with images. The user can select a dish immediately. If the batch ends without a selection, show the end frame; its **Choose flavours & textures** button advances to Stage 2. The fixed batch count remains to be decided. |
 | 2. Sensory preferences | Use visual cues to help the user express what appeals to them, including flavour and qualities such as wet, soft, or chewy. Support ratings across multiple cues rather than requiring one exclusive choice. |
 | 3. Cuisine and ingredient preferences | Use pictures and ratings to understand preferences for cuisines, meat or protein, and core ingredients. Multiple items can receive ratings. |
-| 4. Refined dishes | Present specific dishes with images, refined using the user's context and Stage 2–3 inputs. The user can select a dish or skip it. Retain these skips as context for recovery. After the last dish, the end frame's **Continue** button opens recovery choices. |
+| 4. Refined dishes | Present specific dishes with images, refined using the user's context and Stage 2–3 inputs. The user can select a dish or skip it. Retain these skips as context for recovery. After the last dish, the end frame's **What else can I try?** button opens recovery choices. |
 
 When there is little or no favorite-food history, fill the Stage 1 batch with straightforward, uncomplicated dishes appropriate to the current time. Retain any available personalization and diversify the remaining dishes across texture, cuisine, ingredients, and other traits. The threshold for insufficient history, meal-time heuristics, and ranking rules remain open.
 
@@ -65,17 +65,17 @@ Every card deck visually represents the number of cards remaining, including the
 
 When a deck is introduced, its cards fly in from the left one by one and build up in the deck position. The current card lands last.
 
-When a recurring deck advances beyond its last card, it stops at a plain end frame matching the actual card’s responsive bounds, border, and rounded corners. Centre the message **“You have reached the end of the deck”**, the button **“back to the top of the deck?”**, and the line **“or swipe right to go back.”** within the frame. Swiping right or using the previous-card arrow returns to the final card. Advancing again at the end does not wrap to the beginning.
+When a recurring deck advances beyond its last card, it stops at a plain end frame matching the actual card’s responsive bounds, border, and rounded corners. Centre these elements in order: the message **“You have reached the end of the deck”**, the button **“back to the top of the deck?”**, the line **“or swipe right to go back.”**, and a progression button styled like the restart button: **“Choose cuisines & ingredients”** in Stage 2 or **“Find my dishes”** in Stage 3. Swiping right or using the previous-card arrow returns to the final card. Advancing again at the end does not wrap to the beginning.
 
-Only the restart button re-deals that deck: cards return from the left in sequence, with the last card first at the back and the first card last on top. With reduced motion enabled, restart immediately shows the first card. Preserve existing ratings and keep category controls, **Continue**, and **Show my dishes** available. Returning from a later stage restores the end frame when that was the previous position. This applies to the Stage 2 sensory deck and each Stage 3 category deck in both tiers.
+Only the restart button re-deals that deck: cards return from the left in sequence, with the last card first at the back and the first card last on top. With reduced motion enabled, restart immediately shows the first card. Preserve existing ratings and keep category controls available. While viewing actual cues, the outside **Choose cuisines & ingredients** action in Stage 2 and **Find my dishes** action in Stage 3 remain available. Hide those outside actions only at the end frame, where the same action appears inside the frame after the swipe-back line. **Choose cuisines & ingredients** advances from Stage 2 to Stage 3; **Find my dishes** advances from any Stage 3 category to refined dishes. This preference-stage action opens no confirmation dialog and does not finish the meal-choice flow. Returning from a later stage restores the end frame when that was the previous position. This applies to the Stage 2 sensory deck and each Stage 3 category deck in both tiers.
 
-Stage 1, Stage 4, and multi-card assisted recovery decks stop at a plain end frame after the last dish in both tiers. Match the actual card’s responsive bounds, border, and rounded corners. Centre **“Nothing catches your eye?”**, an inside-frame **“Continue”** button, and **“Swipe right to review these options.”** Hide the outside dish-action row while the end frame is shown. Swiping right or using the previous-card arrow restores the final dish and its actions; forward navigation at the end does not leave the frame.
+Stage 1, Stage 4, and multi-card assisted recovery decks stop at a plain end frame after the last dish in both tiers. Match the actual card’s responsive bounds, border, and rounded corners. Centre **“Nothing catches your eye?”**, an inside-frame progression button, and **“Swipe right to review these options.”** Hide the outside dish-action row while the end frame is shown. Swiping right or using the previous-card arrow restores the final dish and its actions; forward navigation at the end does not leave the frame.
 
-Only **Continue** inside the finite-deck end frame advances to the existing destination: Stage 1 to Stage 2, Stage 4 to **“What would help?”**, and a multi-card assisted recovery batch to the apology. Back from that destination restores the end-frame position. These rules include Premium’s expanded balancing deck and **“Something cheaper”** recovery. The single **“Help me choose”** result is the exception described below.
+Only the inside progression button advances from the finite-deck end frame: **Choose flavours & textures** advances from Stage 1 to Stage 2, **What else can I try?** advances from Stage 4 to **“What would help?”**, and **Continue** advances from a multi-card assisted recovery batch to the apology. Back from that destination restores the end-frame position. These rules include Premium’s expanded balancing deck and **“Something cheaper”** recovery. The single **“Help me choose”** result is the exception described below.
 
 ## Recovery when Stage 4 does not resolve the choice
 
-The user can manually open **“What would help?”** during Stage 4. After the Stage 4 batch ends without a selection, it opens only when the user chooses **Continue** inside the end frame. The five choices below are available in both tiers.
+The user can manually open **“What would help?”** during Stage 4. After the Stage 4 batch ends without a selection, it opens only when the user chooses **What else can I try?** inside the end frame. The five choices below are available in both tiers.
 
 | Option | Confirmed behavior |
 | --- | --- |
@@ -115,7 +115,7 @@ On any dish card, show **“Spice it up”** when the user has picked that dish 
 
 When recent picks suggest that a different meal would balance the week, place one extra **“Balance my week”** card first in the Stage 1 deck. For example, frequent red-meat selections could prompt a vegetable dish. When no balancing suggestion is warranted, Stage 1 starts with its usual batch.
 
-The user can choose **“Let's cook it”**, swipe past the card to the usual recommendations, or tap **“Discover more”** at the bottom of the card. Tapping **“Discover more”** slides the current card to the left. The additional vegetable dishes then fly in from the left one at a time, stacking over the usual recommendations with the first new dish landing last on top. Users can browse back to the original balancing card. Each deck can expand once. With reduced motion enabled, the first new dish appears immediately. The five-card display cap still applies. After the entire deck, including any inserted dishes, ends without a selection, show the Stage 1 end frame; only its **Continue** button advances to Stage 2.
+The user can choose **“Let's cook it”**, swipe past the card to the usual recommendations, or tap **“Discover more”** at the bottom of the card. Tapping **“Discover more”** slides the current card to the left. The additional vegetable dishes then fly in from the left one at a time, stacking over the usual recommendations with the first new dish landing last on top. Users can browse back to the original balancing card. Each deck can expand once. With reduced motion enabled, the first new dish appears immediately. The five-card display cap still applies. After the entire deck, including any inserted dishes, ends without a selection, show the Stage 1 end frame; only its **Choose flavours & textures** button advances to Stage 2.
 
 ### Side dishes
 

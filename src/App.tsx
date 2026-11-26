@@ -100,6 +100,7 @@ export default function App() {
   const recipe = recipeId ? recipeById(recipeId) : null;
   const stage = ['initial', 'senses', 'tastes', 'refined'].indexOf(state.screen) + 1;
   const cueStage = state.screen === 'senses' || state.screen === 'tastes';
+  const cueContinueLabel = state.screen === 'senses' ? 'Choose cuisines & ingredients' : 'Find my dishes';
   const cues = state.screen === 'tastes' ? tasteCues.filter(cue => cue.category === state.tasteCategory) : sensoryCues;
   const cueIndex = state.screen === 'tastes' ? state.indexes.tastes : state.indexes.senses;
   const cueAtEnd = cueIndex === cues.length;
@@ -204,6 +205,7 @@ export default function App() {
               onDiscoverMore={insertCards} spiceButton={spiceButton(id)} />,
           }))} index={currentIndex} single={singleChoice} onNext={next} onPrevious={previous} canPrevious={currentIndex > 0}
             onContinue={() => dispatch({ type: 'CONTINUE' })}
+            continueLabel={state.screen === 'initial' ? 'Choose flavours & textures' : state.screen === 'refined' ? 'What else can I try?' : 'Continue'}
             onInsert={premium && state.screen === 'initial' && !state.balanceExpanded && currentIndex === 0 ? () => dispatch({ type: 'DISCOVER_MORE' }) : undefined}
             actions={inserting => <div className={`action-row ${singleChoice ? 'single-actions' : 'action-row-primary'}`}>
               {singleChoice && <Button secondary icon="close" onClick={() => dispatch({ type: 'REJECT' })}>Not this one</Button>}
@@ -221,11 +223,13 @@ export default function App() {
           {state.screen === 'tastes' && <div className="taste-tabs" aria-label="Preference categories">{['Cuisine', 'Protein', 'Ingredients'].map(category => <button key={category} aria-pressed={category === state.tasteCategory} onClick={() => { if (category !== state.tasteCategory) dispatch({ type: 'SET_TASTE_CATEGORY', value: category }); }}>{category}</button>)}</div>}
           <SwipeCard key={`${state.screen}-${state.tasteCategory}`} index={cueIndex} loop onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}
             onRestart={() => dispatch({ type: 'RESTART_CUES' })}
+            onContinue={() => dispatch({ type: 'CONTINUE' })}
+            continueLabel={cueContinueLabel}
             cards={cues.map(item => ({ key: item.id, render: () => <CueContent cue={item} value={state.ratings[item.id]} sensory={state.screen === 'senses'} /> }))}
             belowCard={ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}>
             <CueContent cue={cue} value={state.ratings[cue.id]} sensory={state.screen === 'senses'} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} />
           </SwipeCard>
-          <div className="action-row action-row-primary"><Button icon="check" onClick={() => dispatch({ type: 'CONTINUE' })}>{state.screen === 'senses' ? 'Continue' : 'Show my dishes'}</Button></div>
+          {!cueAtEnd && <div className="action-row action-row-primary"><Button icon="check" onClick={() => dispatch({ type: 'CONTINUE' })}>{cueContinueLabel}</Button></div>}
           <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cueAtEnd ? 'You have reached the end of the deck' : `${cue.category}: ${cue.name}`}</p>
         </div>
       </section>}
