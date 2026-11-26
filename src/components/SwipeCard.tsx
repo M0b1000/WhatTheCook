@@ -6,12 +6,13 @@ type Replay =
   | { phase: 'intro' | 'exit' | 'return' }
   | { phase: 'insert-exit' | 'insert'; outgoing: DeckCard; originalCount: number };
 
-export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue, onInsert, canPrevious, index, single = false, cards, loop = false, belowCard, actions }: {
+export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue, continueLabel = 'Continue', onInsert, canPrevious, index, single = false, cards, loop = false, belowCard, actions }: {
   children?: ReactNode;
   onNext: () => void;
   onPrevious: () => void;
   onRestart?: () => void;
   onContinue?: () => void;
+  continueLabel?: string;
   /** Insert cards after the current one and set the index to the first addition. */
   onInsert?: () => void;
   canPrevious: boolean;
@@ -109,7 +110,7 @@ export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue,
       <article ref={front} className={`playing-card ${drag ? 'is-dragging' : ''}`} tabIndex={single ? undefined : 0}
         data-at-end={atEnd || undefined}
         aria-label={single ? undefined : atEnd
-          ? loop ? 'End of deck. Restart, go back to the last card, or choose Done to continue.' : 'End of deck. Continue or go back to the last card.'
+          ? loop ? 'End of deck. Restart, go back to the last card, or continue to the next stage.' : 'End of deck. Continue or go back to the last card.'
           : 'Browse cards. Use left and right arrow keys, or swipe.'}
         aria-disabled={replay ? true : undefined}
         style={drag ? { transform: `translateX(${drag * .45}px) rotate(${drag * .025}deg)` } : undefined}
@@ -154,9 +155,9 @@ export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue,
         <div className="card-content" key={visibleFront.key} inert={!!sequence || atEnd} aria-hidden={atEnd || undefined}>{children ?? visibleFront.render(insertCards)}</div>
         {atEnd && <div className="deck-end" inert={!!sequence}>
           <h2>{loop ? 'You have reached the end of the deck' : 'Nothing catches your eye?'}</h2>
-          <button type="button" className="button button-primary" onClick={loop ? restart : onContinue}>{loop ? 'back to the top of the deck?' : 'Continue'}</button>
+          <button type="button" className="button button-primary" onClick={loop ? restart : onContinue}>{loop ? 'back to the top of the deck?' : continueLabel}</button>
           <p>{loop ? 'or swipe right to go back.' : 'Swipe right to review these options.'}</p>
-          {loop && <button type="button" className="button button-primary" onClick={onContinue}>Done</button>}
+          {loop && <button type="button" className="button button-primary" onClick={onContinue}>{continueLabel}</button>}
         </div>}
       </article>
       {[...flyingCards].reverse().map((card, order) => {

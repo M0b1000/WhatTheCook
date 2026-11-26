@@ -31,7 +31,7 @@ The user confirmed the following choices for the first frontend demonstration. B
 - Use three dishes per batch and independent 1–5 ratings. Users may continue from preference stages without rating every cue.
 - A left swipe moves forward; a right swipe revisits the previous card. Only the explicit **Let's cook it** action commits to a dish.
 - Use short slide/tilt transitions and a subtle selection celebration, respecting reduced-motion settings.
-- Keep only the primary action in each discovery stage's bottom action row while viewing a card: **Let's cook it** in Stages 1 and 4, **Continue** in Stage 2, and **Show my dishes** in Stage 3. At an end frame, hide the outside action row and use the inside **Continue** button for finite dish decks or **Done** for preference decks. Remove the separate **Not this one**, **Next cue**, and **Next card** buttons from those rows; swiping handles browsing.
+- Keep only the primary action in each discovery stage's bottom action row while viewing a card: **Let's cook it** in Stages 1 and 4, **Choose cuisines & ingredients** in Stage 2, and **Find my dishes** in Stage 3. At an end frame, hide the outside action row and use the inside progression button named in the 26 November 2026 decision below. Remove the separate **Not this one**, **Next cue**, and **Next card** buttons from those rows; swiping handles browsing.
 - Provide a top-left Back action on every page that has a previous page, except the main dashboard, which must never show Back. Return to the actual previous page, including all four recovery directions, their apology states, and the shared manual recipe hub. The destination must follow the route the user took rather than a fixed Home shortcut.
 - Clicking **Done** after selecting a dish opens a confirmation window that confirms the selection and explains that continuing returns to the main dashboard. Cancelling keeps the recipe open; confirming returns Home. Apply this to main and side recipes.
 - Every card deck shows the actual number of remaining cards, including the current front card, with a maximum of five visible cards. Two remaining cards show two layers, four show four, and five or more show five. Apply this consistently to dish and preference decks, updating the stack as the user browses.
@@ -90,26 +90,34 @@ Advancing past the final card of a recurring deck shows a plain frame matching t
 - **You have reached the end of the deck**
 - A button labelled **back to the top of the deck?**
 - **or swipe right to go back.**
-- A **Done** button in the same style as the restart button
+- A progression button in the same style as the restart button: **Choose cuisines & ingredients** in Stage 2 or **Find my dishes** in Stage 3
 
 Swiping right or using the previous-card arrow returns to the final card. Forward navigation from the end frame does not wrap. Only the restart button triggers the existing re-deal animation: cards fly in from the left, with the last card returning first at the back and the first card returning last on top. Reduced motion shows the first card immediately on restart.
 
-Apply this to the Stage 2 sensory deck and each Stage 3 category deck in both tiers. Preserve ratings and keep category tabs available. The outside **Continue** and **Show my dishes** actions remain available while viewing actual cues; at an end frame, **Done** inside the frame replaces the outside action as specified below.
+Apply this to the Stage 2 sensory deck and each Stage 3 category deck in both tiers. Preserve ratings and keep category tabs available. The outside **Choose cuisines & ingredients** and **Find my dishes** actions remain available while viewing actual cues; at an end frame, the same action appears inside the frame after the swipe-back line, as specified below.
 
 ## Finite dish-deck end frame (25 November 2026)
 
 Stage 1, Stage 4, and multi-card assisted recovery decks stop after the last dish at a plain frame matching the actual card’s responsive bounds, border, and rounded corners. Centre these elements inside it:
 
 - **Nothing catches your eye?**
-- A button labelled **Continue**
+- A progression button labelled **Choose flavours & textures** in Stage 1, **What else can I try?** in Stage 4, or **Continue** in multi-card assisted recovery
 - **Swipe right to review these options.**
 
-Hide the outside dish-action row while this frame is shown. Swiping right or using the previous-card arrow restores the final dish and its actions. Forward navigation from the frame does not advance the flow. Only the inside **Continue** button opens the next destination: Stage 2 from Stage 1, **What would help?** from Stage 4, or the apology from a multi-card assisted recovery batch. Back from that destination restores the end frame.
+Hide the outside dish-action row while this frame is shown. Swiping right or using the previous-card arrow restores the final dish and its actions. Forward navigation from the frame does not advance the flow. Only the inside progression button opens the next destination: **Choose flavours & textures** opens Stage 2 from Stage 1, **What else can I try?** opens **What would help?** from Stage 4, and **Continue** opens the apology from a multi-card assisted recovery batch. Back from that destination restores the end frame.
 
 Apply this in both tiers, including Premium’s expanded balancing deck and **Something cheaper** recovery. Multi-card assisted recovery offers **Let's cook it** to commit and swiping to pass; remove **Not this one** from these batches. The single **Help me choose** result keeps **Not this one** and **Let's cook it**, has no swiping or end frame, and opens the apology directly when rejected. The recurring Stage 2 and Stage 3 restart frames remain as specified above.
 
-## Preference end-frame Done (26 November 2026)
+## Discovery progression labels (26 November 2026)
 
-Add **Done** after **or swipe right to go back.** inside every Stage 2 sensory and Stage 3 category end frame. Keep the heading, restart button, swipe-back line, and Done button centred in that order. Style **Done** like **back to the top of the deck?**.
+Use these exact labels in both tiers. The labels describe the existing destinations; they do not change progression behavior.
 
-At the end frame, hide the outside **Continue** in Stage 2 or **Show my dishes** in Stage 3. Keep those outside actions while viewing actual cues. **Done** advances directly from Stage 2 to Stage 3, or from any Stage 3 category to refined dishes. It opens no confirmation dialog. Preserve ratings, category tabs, swipe-back review, the explicit restart animation, and the existing Back behavior. Finite dish-deck frames are unchanged. The Full Recipe View’s separate **Done** action still opens its confirmation dialog before returning Home.
+| Location | Button label | Destination |
+| --- | --- | --- |
+| Stage 1 end frame, including Premium’s expanded balancing deck | **Choose flavours & textures** | Stage 2 sensory preferences |
+| Stage 2 regular action and end frame | **Choose cuisines & ingredients** | Stage 3 preferences |
+| Stage 3 regular action and each category end frame | **Find my dishes** | Refined dishes |
+| Stage 4 end frame | **What else can I try?** | **What would help?** recovery choices |
+| Multi-card assisted recovery end frame | **Continue** | Apology |
+
+In each preference end frame, keep the heading, restart button, **or swipe right to go back.**, and progression button centred in that order. Style the progression button like **back to the top of the deck?**. Hide the duplicate outside action only at the end frame; keep it while viewing actual cues. These preference actions open no confirmation dialog. Preserve ratings, category tabs, swipe-back review, the explicit restart animation, and Back behavior. The Full Recipe View’s **Done** action and the single **Help me choose** route remain unchanged.

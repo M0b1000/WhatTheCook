@@ -54,7 +54,7 @@ test('Premium starts every discovery with a labelled sample card and expands it 
   await previous.click();
   await expect(card.getByRole('heading')).toHaveText('Garlic butter noodles');
   await next.click();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose flavours & textures', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toContainText('What feels');
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
   await chooseMealRoute(page, 'what should I cook?');
@@ -126,9 +126,9 @@ test('Something cheaper waits at its end frame and Back preserves the review cho
   await switchToPremium(page);
   await chooseMealRoute(page, 'what should I cook?');
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next card' }).click();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await page.getByRole('button', { name: 'Show my dishes' }).click();
+  await page.getByRole('button', { name: 'Choose flavours & textures', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose cuisines & ingredients', exact: true }).click();
+  await page.getByRole('button', { name: 'Find my dishes', exact: true }).click();
   await expect(page.locator('.playing-card .recipe-price')).toBeVisible();
   await page.getByRole('button', { name: 'What would help?' }).click();
   await page.getByRole('button', { name: /Something cheaper/ }).click();
