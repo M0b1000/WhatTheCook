@@ -49,22 +49,27 @@ async function finishPreferenceGuide(page: Page, first: RegExp, last: RegExp) {
   await guide(page).getByRole('button', { name: 'Got it', exact: true }).click();
 }
 
-async function acknowledgeTip(page: Page, target: Locator, title: string, seen: Set<string>, otherTitles: string[] = []) {
-  if (seen.has(title)) return;
-  for (let attempt = 0; attempt <= otherTitles.length; attempt++) {
-    await target.scrollIntoViewIfNeeded();
-    await expect(guide(page)).toBeVisible();
-    const actual = await guide(page).getByRole('heading').innerText();
-    expect([title, ...otherTitles]).toContain(actual);
-    await expect(guide(page).getByText('Step 1 of 1', { exact: true })).toBeVisible();
-    seen.add(actual);
-    if (actual === title) {
-      await tapOver(page, target, false);
-      return;
-    }
-    await guide(page).getByRole('button', { name: 'Got it', exact: true }).click();
-  }
-  throw new Error(`The contextual guide for ${title} did not appear.`);
+async function acknowledgeTip(page: Page, target: Locator, title: string) {
+  await target.scrollIntoViewIfNeeded();
+  await expect(guide(page).getByRole('heading', { name: title, exact: true })).toBeVisible();
+  await expect(guide(page).getByText('Step 1 of 1', { exact: true })).toBeVisible();
+  await tapOver(page, target, false);
+}
+
+async function completeBalanceGuide(page: Page) {
+  await expectGuide(page, /Balance your week/, 1, 2);
+  await guide(page).getByRole('button', { name: 'Next', exact: true }).click();
+  await expectGuide(page, /Discover more balancing options/, 2, 2);
+  await tapOver(page, page.locator('.playing-card [data-guide="discover-more"]'), false);
+}
+
+async function expectSpotlightCovers(target: Locator) {
+  await expect.poll(() => target.evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    const spotlight = document.querySelector('.guide-spotlight')!.getBoundingClientRect();
+    return spotlight.left <= Math.max(0, bounds.left) + 3 && spotlight.right >= Math.min(innerWidth, bounds.right) - 3
+      && spotlight.top <= Math.max(0, bounds.top) + 3 && spotlight.bottom >= Math.min(innerHeight, bounds.bottom) - 3;
+  })).toBe(true);
 }
 
 async function expectGuideLayout(page: Page) {
@@ -251,31 +256,68 @@ test('manual preview guidance explains commitment without selecting or replaying
   await expect(page.getByRole('listitem')).toHaveCount(0);
 });
 
+test('a fresh Premium visit explains the deck, balance card, Discover more, then price without activating the card', async ({ page }, testInfo) => {
+  await switchTier(page, 'Premium');
+  await chooseMealRoute(page, 'what should I cook?');
+  const touch = testInfo.project.name === 'mobile';
+  const card = page.locator('.playing-card');
+  const discoverMore = card.locator('[data-guide="discover-more"]');
+  const originalDish = await card.locator('.card-content h2').innerText();
+  await expectGuide(page, /Explore the deck/, 1, 2);
+  await tapOver(page, card.locator('.card-photo'), touch);
+  await expectGuide(page, /Found your meal/, 2, 2);
+  await tapOver(page, page.locator('[data-guide="dish-commit"]'), touch);
+
+  await expectGuide(page, /Balance your week/, 1, 2);
+  await expectSpotlightCovers(card);
+  const cardSpotlightHeight = await guide(page).locator('.guide-spotlight').evaluate(element => element.getBoundingClientRect().height);
+  await guide(page).getByRole('button', { name: 'Next', exact: true }).click();
+  await expectGuide(page, /Discover more balancing options/, 2, 2);
+  await expectSpotlightCovers(discoverMore);
+  expect(await guide(page).locator('.guide-spotlight').evaluate(element => element.getBoundingClientRect().height)).toBeLessThan(cardSpotlightHeight);
+  await guide(page).getByRole('button', { name: 'Back', exact: true }).click();
+  await expectGuide(page, /Balance your week/, 1, 2);
+  await expectSpotlightCovers(card);
+  await guide(page).getByRole('button', { name: 'Next', exact: true }).click();
+  await expectGuide(page, /Discover more balancing options/, 2, 2);
+  await tapOver(page, discoverMore, touch);
+
+  // Each group must follow automatically; the test never scrolls to make price eligible.
+  await expectGuide(page, /A price for the whole recipe/, 1, 1);
+  await expectSpotlightCovers(card.locator('[data-guide="recipe-price"]'));
+  await guide(page).getByRole('button', { name: 'Got it', exact: true }).click();
+  await expect(guide(page)).toHaveCount(0);
+  await expect(page.locator('.app')).toHaveClass(/screen-initial/);
+  await expect(page.locator('.full-recipe')).toHaveCount(0);
+  await expect(card.locator('.card-content h2')).toHaveText(originalDish);
+  await expect(discoverMore).toHaveText('Discover more');
+  await expect(discoverMore).toBeEnabled();
+  await expect(page.locator('.card-back')).toHaveCount(3);
+  await expect(page.locator('.deck-return-card')).toHaveCount(0);
+});
+
 test('Premium tips appear on encountered controls without repeating common guidance or activating the features', async ({ page }) => {
   await chooseMealRoute(page, 'what should I cook?');
   await completeDishGuide(page);
   await switchTier(page, 'Premium');
   await chooseMealRoute(page, 'what should I cook?');
-  const seen = new Set<string>();
-  const balanceTitle = 'Make room for variety';
   const priceTitle = 'A price for the whole recipe';
   const balance = page.locator('.playing-card [data-guide="discover-more"]');
   const price = page.locator('.playing-card [data-guide="recipe-price"]');
-  await acknowledgeTip(page, balance, balanceTitle, seen, [priceTitle]);
+  await completeBalanceGuide(page);
   await expect(balance).toHaveText('Discover more');
   await expect(page.locator('.card-back')).toHaveCount(3);
-  await acknowledgeTip(page, price, priceTitle, seen, [balanceTitle]);
-  expect([...seen].sort()).toEqual([balanceTitle, priceTitle].sort());
+  await acknowledgeTip(page, price, priceTitle);
   await page.getByRole('button', { name: 'Next card', exact: true }).click();
   const spice = page.locator('.playing-card [data-guide="spice"]');
-  await acknowledgeTip(page, spice, 'Try a familiar dish with a twist', seen);
+  await acknowledgeTip(page, spice, 'Try a familiar dish with a twist');
   await expect(page.locator('.app')).toHaveClass(/screen-initial/);
   await spice.click();
   await expect(page.locator('.app')).toHaveClass(/screen-swaps/);
   await page.locator('.header-back').click();
   await expect(guide(page)).toHaveCount(0);
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
-  await acknowledgeTip(page, page.locator('[data-guide="side-preview"]').first(), 'Fancy a side?', seen);
+  await acknowledgeTip(page, page.locator('[data-guide="side-preview"]').first(), 'Fancy a side?');
   await expect(page.locator('.app')).toHaveClass(/screen-recipe/);
   await page.getByRole('button', { name: 'Preview Crunchy cucumber salad', exact: true }).click();
   await expect(guide(page)).toHaveCount(0);
@@ -323,11 +365,10 @@ test('recovery guidance covers manual browsing and stays completed when switchin
 
   await switchTier(page, 'Premium');
   await chooseMealRoute(page, 'what should I cook?');
-  const seen = new Set<string>();
-  await acknowledgeTip(page, page.locator('.playing-card [data-guide="discover-more"]'), 'Make room for variety', seen, ['A price for the whole recipe']);
-  await acknowledgeTip(page, page.locator('.playing-card [data-guide="recipe-price"]'), 'A price for the whole recipe', seen, ['Make room for variety']);
+  await completeBalanceGuide(page);
+  await acknowledgeTip(page, page.locator('.playing-card [data-guide="recipe-price"]'), 'A price for the whole recipe');
   await page.getByRole('button', { name: 'Next card', exact: true }).click();
-  await acknowledgeTip(page, page.locator('.playing-card [data-guide="spice"]'), 'Try a familiar dish with a twist', seen);
+  await acknowledgeTip(page, page.locator('.playing-card [data-guide="spice"]'), 'Try a familiar dish with a twist');
   await openSenses(page);
   await page.getByRole('button', { name: 'Choose cuisines & ingredients', exact: true }).click();
   await page.getByRole('button', { name: 'Find my dishes', exact: true }).click();
@@ -361,7 +402,7 @@ test('Premium weekly and stats guidance stays contextual and a guide tap never d
   await page.getByRole('button', { name: 'View profile', exact: true }).click();
   await expect(guide(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'Your cooking stats', exact: true }).click();
-  await acknowledgeTip(page, page.locator('.variety-score'), 'Your choices, at a glance', new Set());
+  await acknowledgeTip(page, page.locator('.variety-score'), 'Your choices, at a glance');
   await expect(page.getByRole('region', { name: 'Variety score', exact: true })).toContainText('72 / 100');
   await page.locator('.header-back').click();
   await page.getByRole('button', { name: 'Your cooking stats', exact: true }).click();

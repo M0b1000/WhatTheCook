@@ -41,12 +41,22 @@ Dim the current screen, spotlight the live control, and explain it in a cloud-sh
 | Stage 3 | Cuisine, Protein, and Ingredients tabs change the active category. **Find my dishes** advances to refined dishes. |
 | Recipe-hub preview | Previewing is inspection only; **Let's cook it** makes the selection, and Back returns to browsing. |
 | Recovery chooser in both tiers | Outline the whole set of recovery options. Invite a direction based on how the user feels or what they fancy, and explicitly explain that **I’ll do it myself** opens the recipe hub. This is one shared guide group across both tiers. |
-| Premium balancing card | Explain that the card suggests a dish to balance recent picks. **Discover more** offers additional balancing suggestions while keeping the usual recommendations underneath; suggestions are not restricted to vegetable dishes. |
+| Premium balancing card | First spotlight the whole **Balance my week** card and explain its purpose, then separately spotlight **Discover more**. The button offers additional balancing suggestions while keeping the usual recommendations underneath; suggestions are not restricted to vegetable dishes. |
 | Eligible Premium dish | **Spice it up** offers an available ingredient variation for preview. |
 | Premium prices | Prices estimate the whole recipe, with servings shown separately. Recovery guidance covers the whole chooser rather than a separate **Something cheaper** tip. |
 | Premium side suggestions | Sides are optional; preview and explicitly choose each side. |
 | Premium weekly plan | The menu is view-only. **Save week as PNG** exports the complete week. |
 | Premium cooking stats | Top meals count explicit selections, and the demo variety score is illustrative. These are not verified cooking records. |
+
+On the first Premium dish deck, use this exact guidance sequence:
+
+1. **Explore the deck**: introduce swiping through the shared dish deck.
+2. **Found your meal?**: spotlight **Let's cook it** and explain explicit selection.
+3. **Balance your week**: spotlight the entire **Balance my week** card. Explain that it suggests a dish to balance recent picks and bring more variety to the week.
+4. **Discover more balancing options**: spotlight the **Discover more** button separately. Explain that it adds more balancing options while the usual recommendations stay underneath.
+5. **A price for the whole recipe**: introduce the whole-recipe estimate in a separate following tip.
+
+The two balancing explanations form one two-step group. If shared dish guidance was already completed on Free during this opening, skip the first two explanations and continue with the whole balancing card, its **Discover more** button, and price, in that order. This changes guide order and spotlight targets only; deck behavior and fixture data remain unchanged.
 
 Keep guide progress in memory for the current demo opening only. A reload or reopening starts a fresh guide. Show shared tips once within that opening, including the recovery group across Free/Premium account changes. **Skip guide** skips the entire guide for the rest of the opening, rather than only the current group. **Replay guide** in Settings has no right-arrow icon. It clears seen and skipped guidance in place, then lets contextual groups appear again as their controls are encountered; replay does not navigate automatically.
 

@@ -48,7 +48,10 @@ const recovery: GuideGroup = {
 };
 
 const premiumGroups = {
-  balance: { id: 'balance', onEncounter: true, steps: [{ selector: '[data-guide="discover-more"]', title: 'Make room for variety', description: 'This card suggests a dish to help balance your recent picks. Choose Discover more to explore more balancing options. Your usual recommendations stay underneath.' }] },
+  balance: { id: 'balance', onEncounter: true, steps: [
+    { selector: '.playing-card:has([data-guide="discover-more"])', title: 'Balance your week', description: 'This card suggests a dish to help balance your recent picks and bring more variety to your week.' },
+    { selector: '[data-guide="discover-more"]', title: 'Discover more balancing options', description: 'Choose Discover more to add more balancing options to this deck. Your usual recommendations stay underneath.' },
+  ] },
   prices: { id: 'prices', onEncounter: true, steps: [{ selector: '[data-guide="recipe-price"]', title: 'A price for the whole recipe', description: 'This estimate covers the whole recipe, not one portion. Check the serving count alongside it.' }] },
   spice: { id: 'spice', onEncounter: true, steps: [{ selector: '[data-guide="spice"]', title: 'Try a familiar dish with a twist', description: 'Spice it up offers ingredient swaps for a dish you’ve picked often. Preview a swap before choosing it.' }] },
   sides: { id: 'sides', onEncounter: true, steps: [{ selector: '[data-guide="side-preview"]', title: 'Fancy a side?', description: 'Preview a side, then choose Let’s cook it to add it. Go Back to your main recipe to explore another.' }] },
