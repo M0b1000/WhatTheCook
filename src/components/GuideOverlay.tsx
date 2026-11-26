@@ -97,7 +97,8 @@ function measureLayout(target: HTMLElement, panel: HTMLElement, copy: HTMLElemen
   else if (above >= naturalHeight) placement = 'above';
   else if (viewport.width - right - GAP - MARGIN >= width) placement = 'right';
   else if (left - GAP - MARGIN >= width) placement = 'left';
-  else if (Math.max(above, below) >= Math.min(naturalHeight, 180)) {
+  // Large groups need the complete explanation even when the cloud must overlap some controls.
+  else if (spotlight.height <= availableHeight / 2 && Math.max(above, below) >= Math.min(naturalHeight, 180)) {
     placement = below >= above ? 'below' : 'above';
     maxHeight = Math.max(above, below);
   } else placement = 'overlap';

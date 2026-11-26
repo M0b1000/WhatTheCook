@@ -233,14 +233,14 @@ export default function App() {
             belowCard={ratedCues.length > 0 && <div className="rating-history" aria-label="Your ratings">{ratedCues.map(item => <span className="tag" key={item.id}>{item.name}<b>{state.ratings[item.id]}</b></span>)}</div>}>
             <CueContent cue={cue} value={state.ratings[cue.id]} sensory={state.screen === 'senses'} onRate={value => dispatch({ type: 'RATE', cueId: cue.id, value })} />
           </SwipeCard>
-          {!cueAtEnd && <div className="action-row action-row-primary"><Button icon="check" guide="cue-next" onClick={() => dispatch({ type: 'CONTINUE' })}>{cueContinueLabel}</Button></div>}
+          {!cueAtEnd && <div className="action-row action-row-primary"><Button guide="cue-next" onClick={() => dispatch({ type: 'CONTINUE' })}>{cueContinueLabel}</Button></div>}
           <p className="optional-hint">Rate as many or as few as you like.</p><p className="sr-only" aria-live="polite">{cueAtEnd ? 'You have reached the end of the deck' : `${cue.category}: ${cue.name}`}</p>
         </div>
       </section>}
 
       {state.screen === 'recovery' && <section className="focus-layout recovery-layout">
         <div className="recovery-heading">{intro("LET'S FIND YOUR WAY IN", <>What would<br />help?</>, 'No wrong answers. We can try another angle.')}<Mascot pose="thinking" className="recovery-mascot" /></div>
-        <div className="recovery-options">{recoveryOptions.filter(option => premium || option.route !== 'cheaper').map(option => <button key={option.route} data-guide={option.route === 'cheaper' ? 'cheaper' : undefined} className={`recovery-option ${option.route === 'choose' ? 'featured' : ''}`} onClick={() => option.route === 'manual' ? dispatch({ type: 'OPEN_HUB' }) : dispatch({ type: 'CHOOSE_RECOVERY', route: option.route })}>
+        <div className="recovery-options">{recoveryOptions.filter(option => premium || option.route !== 'cheaper').map(option => <button key={option.route} className={`recovery-option ${option.route === 'choose' ? 'featured' : ''}`} onClick={() => option.route === 'manual' ? dispatch({ type: 'OPEN_HUB' }) : dispatch({ type: 'CHOOSE_RECOVERY', route: option.route })}>
           <span className="recovery-icon"><Icon name={option.icon} size={32} /></span><span><strong>{option.title}</strong><small>{option.description}</small></span><Icon name="arrow-right" size={23} />
         </button>)}</div>
       </section>}

@@ -42,11 +42,15 @@ const preview: GuideGroup = {
   steps: [{ selector: '[data-guide="preview-commit"]', title: 'Have a look before you choose', description: 'This is a preview. Choose Let’s cook it to save your pick, or go Back to keep browsing.' }],
 };
 
+const recovery: GuideGroup = {
+  id: 'recovery',
+  steps: [{ selector: '.recovery-options', title: 'Try another direction', description: 'Choose a direction based on how you feel or what you fancy. Prefer to browse yourself? I’ll do it myself opens the recipe hub.' }],
+};
+
 const premiumGroups = {
-  balance: { id: 'balance', onEncounter: true, steps: [{ selector: '[data-guide="discover-more"]', title: 'Make room for variety', description: 'Discover more adds extra veggie dishes to this deck. Your usual recommendations stay underneath.' }] },
+  balance: { id: 'balance', onEncounter: true, steps: [{ selector: '[data-guide="discover-more"]', title: 'Make room for variety', description: 'This card suggests a dish to help balance your recent picks. Choose Discover more to explore more balancing options. Your usual recommendations stay underneath.' }] },
   prices: { id: 'prices', onEncounter: true, steps: [{ selector: '[data-guide="recipe-price"]', title: 'A price for the whole recipe', description: 'This estimate covers the whole recipe, not one portion. Check the serving count alongside it.' }] },
   spice: { id: 'spice', onEncounter: true, steps: [{ selector: '[data-guide="spice"]', title: 'Try a familiar dish with a twist', description: 'Spice it up offers ingredient swaps for a dish you’ve picked often. Preview a swap before choosing it.' }] },
-  cheaper: { id: 'cheaper', onEncounter: true, steps: [{ selector: '[data-guide="cheaper"]', title: 'Keep it within budget', description: 'Something cheaper opens one extra batch of lower-cost dishes for you to explore.' }] },
   sides: { id: 'sides', onEncounter: true, steps: [{ selector: '[data-guide="side-preview"]', title: 'Fancy a side?', description: 'Preview a side, then choose Let’s cook it to add it. Go Back to your main recipe to explore another.' }] },
   weekly: { id: 'weekly', onEncounter: true, steps: [
     { selector: '.weekly-plan-header h1', title: 'Your week at a glance', description: 'Browse seven days of breakfast, lunch and dinner. This plan is view-only.' },
@@ -63,12 +67,12 @@ export function guideGroups(state: FlowState): GuideGroup[] {
   if (state.screen === 'senses') groups.push(senses);
   if (state.screen === 'tastes') groups.push(tastes);
   if (state.screen === 'preview' && state.previewSource === 'hub') groups.push(preview);
+  if (state.screen === 'recovery') groups.push(recovery);
   if (state.tier !== 'premium') return groups;
 
   if (state.screen === 'initial' && state.indexes.initial === 0 && !state.balanceExpanded) groups.push(premiumGroups.balance);
   if (dishScreen || ['hub', 'preview', 'recipe'].includes(state.screen)) groups.push(premiumGroups.prices);
   if (dishScreen || ['hub', 'preview', 'recipe', 'loved-food'].includes(state.screen)) groups.push(premiumGroups.spice);
-  if (state.screen === 'recovery') groups.push(premiumGroups.cheaper);
   if (state.screen === 'recipe' && state.sideIds.length > 0) groups.push(premiumGroups.sides);
   if (state.screen === 'week-plan') groups.push(premiumGroups.weekly);
   if (state.screen === 'stats') groups.push(premiumGroups.stats);

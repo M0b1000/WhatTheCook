@@ -80,6 +80,25 @@ async function expectGuideLayout(page: Page) {
   })).toBe(true);
 }
 
+async function expectRecoveryGuide(page: Page) {
+  const dialog = await expectGuide(page, /Try another direction/, 1, 1);
+  await expect(dialog).toContainText('I’ll do it myself opens the recipe hub.');
+  await expect.poll(() => dialog.locator('.guide-copy').evaluate(copy => copy.scrollHeight - copy.clientHeight)).toBeLessThanOrEqual(1);
+  await expect.poll(() => page.evaluate(() => {
+    const spotlight = document.querySelector('.guide-spotlight')!.getBoundingClientRect();
+    return [...document.querySelectorAll('.recovery-option')].every(option => {
+      const bounds = option.getBoundingClientRect();
+      const left = Math.max(0, bounds.left);
+      const right = Math.min(innerWidth, bounds.right);
+      const top = Math.max(0, bounds.top);
+      const bottom = Math.min(innerHeight, bounds.bottom);
+      if (right <= left || bottom <= top) return true;
+      return spotlight.left <= left + 3 && spotlight.right >= right - 3
+        && spotlight.top <= top + 3 && spotlight.bottom >= bottom - 3;
+    });
+  })).toBe(true);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -270,11 +289,56 @@ test('Premium tips appear on encountered controls without repeating common guida
   await finishPreferenceGuide(page, /Mix and match your preferences/, /Find your dishes/);
   await page.getByRole('button', { name: 'Find my dishes', exact: true }).click();
   await page.getByRole('button', { name: 'What would help?', exact: true }).click();
-  await acknowledgeTip(page, page.locator('[data-guide="cheaper"]'), 'Keep it within budget', seen);
+  await expectRecoveryGuide(page);
+  await tapOver(page, page.locator('.recovery-option').filter({ hasText: 'Something cheaper' }), false);
   await expect(page.locator('.app')).toHaveClass(/screen-recovery/);
   await page.getByRole('button', { name: /^Something cheaper/ }).click();
   await expect(guide(page)).toHaveCount(0);
   await expect(page.locator('.app')).toHaveClass(/screen-assisted/);
+});
+
+test('recovery guidance covers manual browsing and stays completed when switching from Free to Premium', async ({ page }, testInfo) => {
+  await chooseMealRoute(page, 'what should I cook?');
+  await completeDishGuide(page);
+  await openSenses(page);
+  await finishPreferenceGuide(page, /Rate what appeals/, /Ready for the next step/);
+  await page.getByRole('button', { name: 'Choose cuisines & ingredients', exact: true }).click();
+  await finishPreferenceGuide(page, /Mix and match your preferences/, /Find your dishes/);
+  await page.getByRole('button', { name: 'Find my dishes', exact: true }).click();
+  await page.getByRole('button', { name: 'What would help?', exact: true }).click();
+  await expect(page.locator('.recovery-option')).toHaveCount(5);
+  await expectRecoveryGuide(page);
+  const manual = page.locator('.recovery-option').filter({ hasText: "I'll do it myself" });
+  await tapOver(page, manual, testInfo.project.name === 'mobile');
+  await expect(guide(page)).toHaveCount(0);
+  await expect(page.locator('.app')).toHaveClass(/screen-recovery/);
+  await expect(page.locator('.hub-layout')).toHaveCount(0);
+  await manual.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!', exact: true })).toBeVisible();
+  await page.locator('.header-back').click();
+  await expect(guide(page)).toHaveCount(0);
+  await page.getByRole('button', { name: /^Something different/ }).click();
+  await page.locator('.header-back').click();
+  await expect(guide(page)).toHaveCount(0);
+
+  await switchTier(page, 'Premium');
+  await chooseMealRoute(page, 'what should I cook?');
+  const seen = new Set<string>();
+  await acknowledgeTip(page, page.locator('.playing-card [data-guide="discover-more"]'), 'Make room for variety', seen, ['A price for the whole recipe']);
+  await acknowledgeTip(page, page.locator('.playing-card [data-guide="recipe-price"]'), 'A price for the whole recipe', seen, ['Make room for variety']);
+  await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  await acknowledgeTip(page, page.locator('.playing-card [data-guide="spice"]'), 'Try a familiar dish with a twist', seen);
+  await openSenses(page);
+  await page.getByRole('button', { name: 'Choose cuisines & ingredients', exact: true }).click();
+  await page.getByRole('button', { name: 'Find my dishes', exact: true }).click();
+  await page.getByRole('button', { name: 'What would help?', exact: true }).click();
+  await expect(page.locator('.recovery-option')).toHaveCount(6);
+  await expect(guide(page)).toHaveCount(0);
+  await manual.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!', exact: true })).toBeVisible();
+  await page.locator('.header-back').click();
+  await expect(guide(page)).toHaveCount(0);
+  await expect(page.locator('.app')).toHaveClass(/screen-recovery/);
 });
 
 test('Premium weekly and stats guidance stays contextual and a guide tap never downloads the plan', async ({ page }) => {

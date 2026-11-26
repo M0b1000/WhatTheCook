@@ -55,7 +55,7 @@ export function SettingsPage({ headingRef, tier, onSwitchAccount, onOpenProfile,
       <span>Loved food</span><Icon name="arrow-right" size={24} />
     </button>
     <button className="settings-gallery-link" onClick={() => { onReplayGuide(); setGuideReplayed(true); }}>
-      <span>Replay guide</span><Icon name="arrow-right" size={24} />
+      <span>Replay guide</span>
     </button>
     {guideReplayed && <p className="guide-replay-status" role="status">Guide restarted. Tips will appear as you explore.</p>}
   </section>;
