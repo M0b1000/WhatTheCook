@@ -109,7 +109,7 @@ export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue,
       <article ref={front} className={`playing-card ${drag ? 'is-dragging' : ''}`} tabIndex={single ? undefined : 0}
         data-at-end={atEnd || undefined}
         aria-label={single ? undefined : atEnd
-          ? loop ? 'End of deck. Restart the deck or go back to the last card.' : 'End of deck. Continue or go back to the last card.'
+          ? loop ? 'End of deck. Restart, go back to the last card, or choose Done to continue.' : 'End of deck. Continue or go back to the last card.'
           : 'Browse cards. Use left and right arrow keys, or swipe.'}
         aria-disabled={replay ? true : undefined}
         style={drag ? { transform: `translateX(${drag * .45}px) rotate(${drag * .025}deg)` } : undefined}
@@ -156,6 +156,7 @@ export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue,
           <h2>{loop ? 'You have reached the end of the deck' : 'Nothing catches your eye?'}</h2>
           <button type="button" className="button button-primary" onClick={loop ? restart : onContinue}>{loop ? 'back to the top of the deck?' : 'Continue'}</button>
           <p>{loop ? 'or swipe right to go back.' : 'Swipe right to review these options.'}</p>
+          {loop && <button type="button" className="button button-primary" onClick={onContinue}>Done</button>}
         </div>}
       </article>
       {[...flyingCards].reverse().map((card, order) => {

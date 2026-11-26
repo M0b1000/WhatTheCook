@@ -16,7 +16,7 @@ The product should personalize discovery, narrow choices with little effort, and
 
 ## Tier scope
 
-The existing meal-choice flow described below is the complete Free tier. Premium includes this flow and adds six features at the points described under [Premium features](#premium-features). Both tiers use the same rules for previewing, selecting, going Back, and confirming Done.
+The existing meal-choice flow described below is the complete Free tier. Premium includes this flow and adds six features at the points described under [Premium features](#premium-features). Both tiers use the same rules for previewing, selecting, going Back, and confirming completion from the Full Recipe View.
 
 ## Dashboard entry routes
 
@@ -36,7 +36,7 @@ Users can remove an individual choice from Loved food. Pressing and holding a sa
 
 Every page with a previous page provides a top-left Back button except the main dashboard, which never shows a Back button regardless of how the user reaches it. On other pages, Back returns to the page the user actually visited immediately before it, preserving that page's position and controls. This includes each assisted recovery direction available to the account, every apology state, the shared recipe hub, recipe previews, and the Full Recipe View.
 
-The shared hub must return to its entry point: Home for “I know what to cook!”, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done explicitly ends choosing and returns Home.
+The shared hub must return to its entry point: Home for “I know what to cook!”, “What would help?” for direct manual choice, or the apology page when opened there. Returning from a committed recipe must not undo its selection record or create an additional selection. Confirming Done from the Full Recipe View explicitly ends choosing and returns Home.
 
 ## Automatic context and personalization
 
@@ -65,9 +65,9 @@ Every card deck visually represents the number of cards remaining, including the
 
 When a deck is introduced, its cards fly in from the left one by one and build up in the deck position. The current card lands last.
 
-When a recurring deck advances beyond its last card, it stops at a plain end frame matching the actual card’s responsive bounds, border, and rounded corners. Centre the message **“You have reached the end of the deck”**, the button **“back to the top of the deck?”**, and the line **“or swipe right to go back.”** within the frame. Swiping right or using the previous-card arrow returns to the final card. Advancing again at the end does not wrap to the beginning.
+When a recurring deck advances beyond its last card, it stops at a plain end frame matching the actual card’s responsive bounds, border, and rounded corners. Centre these elements in order: the message **“You have reached the end of the deck”**, the button **“back to the top of the deck?”**, the line **“or swipe right to go back.”**, and a **“Done”** button styled like the restart button. Swiping right or using the previous-card arrow returns to the final card. Advancing again at the end does not wrap to the beginning.
 
-Only the restart button re-deals that deck: cards return from the left in sequence, with the last card first at the back and the first card last on top. With reduced motion enabled, restart immediately shows the first card. Preserve existing ratings and keep category controls, **Continue**, and **Show my dishes** available. Returning from a later stage restores the end frame when that was the previous position. This applies to the Stage 2 sensory deck and each Stage 3 category deck in both tiers.
+Only the restart button re-deals that deck: cards return from the left in sequence, with the last card first at the back and the first card last on top. With reduced motion enabled, restart immediately shows the first card. Preserve existing ratings and keep category controls available. While viewing actual cues, the outside **Continue** action in Stage 2 and **Show my dishes** action in Stage 3 remain available. Hide those outside actions only at the end frame. **Done** inside the Stage 2 end frame advances to Stage 3; **Done** inside any Stage 3 category end frame advances to refined dishes. This preference-stage action opens no confirmation dialog and does not finish the meal-choice flow. Returning from a later stage restores the end frame when that was the previous position. This applies to the Stage 2 sensory deck and each Stage 3 category deck in both tiers.
 
 Stage 1, Stage 4, and multi-card assisted recovery decks stop at a plain end frame after the last dish in both tiers. Match the actual card’s responsive bounds, border, and rounded corners. Centre **“Nothing catches your eye?”**, an inside-frame **“Continue”** button, and **“Swipe right to review these options.”** Hide the outside dish-action row while the end frame is shown. Swiping right or using the previous-card arrow restores the final dish and its actions; forward navigation at the end does not leave the frame.
 
