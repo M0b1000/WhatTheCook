@@ -139,3 +139,20 @@ For the first Premium dish deck, show **Explore the deck**, **Found your meal?**
 Remember seen tips only in memory for the current demo opening. Shared guidance appears once across both tiers during that opening. Reloading or reopening resets it. **Skip guide** suppresses all remaining guidance until reopening or **Replay guide** in Settings. Replay has no right-arrow icon and clears seen and skipped guidance in place without navigating; groups become eligible again as their contexts are encountered.
 
 Wait until target animations settle before measuring and presenting a spotlight. Reposition against the live target after viewport, layout, or scroll changes. Keep controls keyboard-operable, use Escape to skip, and respect reduced-motion settings. Preserve existing end-frame copy, action placement, route connections, and selection behavior.
+
+## Compact discovery and recovery headers (26 November 2026)
+
+Use four small cumulative progress bars above one compact title on discovery pages in both tiers. The current and preceding bars are yellow; the remaining bars are muted. Remove visible stage labels, eyebrow labels, and subheadings. Keep accessible **Stage N of 4** information in hidden text or ARIA.
+
+| Stage | Exact title | Progress appearance |
+| --- | --- | --- |
+| 1 | **Dishes for you** | One yellow bar, three muted bars |
+| 2 | **Flavours & textures** | Two yellow bars, two muted bars |
+| 3 | **Cuisines & ingredients** | Three yellow bars, one muted bar |
+| 4 | **Your matches** | Four yellow bars |
+
+The recovery chooser title is **What would help?**. Assisted result titles repeat the selected option verbatim, including **Help me choose** and Premium’s **Something cheaper**. The exhausted state title is **Sorry, no match this time**. Use **Recipe hub** on the shared manual page; preserve the separate dashboard route label **I know what to cook!**. Recovery and hub pages show only their title, with no progress bars, eyebrow labels, or subheadings.
+
+Reduce header size and spacing, and let titles wrap naturally without forced line breaks. Keep descriptions inside recovery choices and all card details. Preserve end-frame content, navigation, and contextual guidance. Leave swaps, recipe previews, full recipes, weekly plans, and account headers outside this change.
+
+The [FigJam compact-header annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=104-420) links these requirements to the existing flow nodes.

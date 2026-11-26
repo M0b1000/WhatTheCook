@@ -107,6 +107,21 @@ Stage 1, Stage 4, and multi-card assisted recovery decks stop at a plain end fra
 
 Only the inside progression button advances from the finite-deck end frame: **Choose flavours & textures** advances from Stage 1 to Stage 2, **What else can I try?** advances from Stage 4 to **“What would help?”**, and **Continue** advances from a multi-card assisted recovery batch to the apology. Back from that destination restores the end-frame position. These rules include Premium’s expanded balancing deck and **“Something cheaper”** recovery. The single **“Help me choose”** result is the exception described below.
 
+### Compact page headers (26 November 2026)
+
+In both tiers, discovery pages show four small progress bars above one compact title. Fill the bars cumulatively in yellow through the current stage, leaving the remaining bars muted. Do not show a visible stage number, eyebrow label, or subheading. Retain accessible **Stage N of 4** information through hidden text or ARIA.
+
+| Discovery page | Exact title | Yellow bars |
+| --- | --- | --- |
+| Stage 1 | **Dishes for you** | 1 of 4 |
+| Stage 2 | **Flavours & textures** | 2 of 4 |
+| Stage 3 | **Cuisines & ingredients** | 3 of 4 |
+| Stage 4 | **Your matches** | 4 of 4 |
+
+The recovery chooser uses **What would help?**. Each assisted result uses the chosen option verbatim: **Something different**, **Something easier**, **Help me choose**, **Something familiar**, or Premium’s **Something cheaper**. The exhausted state uses **Sorry, no match this time**. The shared manual page uses **Recipe hub**, while its dashboard entry remains **I know what to cook!**. These recovery and hub pages have a title only, without progress bars, eyebrow labels, or subheadings.
+
+Use smaller headings, tighter header spacing, and natural wrapping without forced line breaks. Preserve descriptions inside recovery options, dish and cue details, deck end frames, navigation, and contextual guidance. This refinement does not change swaps, recipe previews, full recipes, weekly plans, or account-page headers.
+
 ## Recovery when Stage 4 does not resolve the choice
 
 The user can manually open **“What would help?”** during Stage 4. After the Stage 4 batch ends without a selection, it opens only when the user chooses **What else can I try?** inside the end frame. The five choices below are available in both tiers.
@@ -185,6 +200,8 @@ From the dashboard, the user opens Settings, taps their profile or account infor
 The [Free tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=52-223) contains the main flow at node `2:603` and recovery at node `18:166`. The [Premium tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=51-223) shows where each of the six features joins the shared flow.
 
 The [shared contextual-guide annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=97-420) records guide behavior and links to the relevant stages and Premium features. It sits outside the route diagrams and adds no navigation path.
+
+The [compact page-header annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=104-420) records the exact page titles, discovery progress bars, and title-only recovery and hub rules. Its links point to the existing screen nodes without changing routes.
 
 Both diagram sections should distinguish frontend screens and user actions from background work using text labels and a color legend. Dashed profile-update edges represent asynchronous writes, separate from the screen-navigation path.
 

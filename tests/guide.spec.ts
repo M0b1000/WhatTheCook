@@ -356,7 +356,7 @@ test('recovery guidance covers manual browsing and stays completed when switchin
   await expect(page.locator('.app')).toHaveClass(/screen-recovery/);
   await expect(page.locator('.hub-layout')).toHaveCount(0);
   await manual.click();
-  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toBeVisible();
   await page.locator('.header-back').click();
   await expect(guide(page)).toHaveCount(0);
   await page.getByRole('button', { name: /^Something different/ }).click();
@@ -376,7 +376,7 @@ test('recovery guidance covers manual browsing and stays completed when switchin
   await expect(page.locator('.recovery-option')).toHaveCount(6);
   await expect(guide(page)).toHaveCount(0);
   await manual.click();
-  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toBeVisible();
   await page.locator('.header-back').click();
   await expect(guide(page)).toHaveCount(0);
   await expect(page.locator('.app')).toHaveClass(/screen-recovery/);

@@ -55,7 +55,7 @@ test('Premium starts every discovery with a labelled sample card and expands it 
   await expect(card.getByRole('heading')).toHaveText('Garlic butter noodles');
   await next.click();
   await page.getByRole('button', { name: 'Choose flavours & textures', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('What feels');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Flavours & textures');
   await page.getByRole('button', { name: 'WhatTheCook home', exact: true }).click();
   await chooseMealRoute(page, 'what should I cook?');
   await expect(card.getByRole('button', { name: 'Discover more' })).toBeEnabled();
@@ -132,6 +132,8 @@ test('Something cheaper waits at its end frame and Back preserves the review cho
   await expect(page.locator('.playing-card .recipe-price')).toBeVisible();
   await page.getByRole('button', { name: 'What would help?' }).click();
   await page.getByRole('button', { name: /Something cheaper/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Something cheaper', exact: true })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Discovery progress', exact: true })).toHaveCount(0);
   for (const cost of ['£1.90', '£2.35', '£2.95']) {
     await expect(page.locator('.playing-card')).toContainText(`Est. ${cost} total`);
     await expect(page.getByRole('button', { name: 'Not this one' })).toHaveCount(0);
@@ -139,13 +141,13 @@ test('Something cheaper waits at its end frame and Back preserves the review cho
   }
   await expect(page.getByRole('heading', { level: 2, name: 'Nothing catches your eye?', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: "Let's cook it", exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 1 })).not.toContainText('Sorry');
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Sorry, no match this time');
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: "I'll do it myself" }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('I know what to cook!');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Recipe hub');
   const back = page.getByRole('button', { name: 'Back', exact: true });
   await back.click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Sorry');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sorry, no match this time');
   await back.click();
   await expect(page.getByRole('heading', { level: 2, name: 'Nothing catches your eye?', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Previous card', exact: true }).click();

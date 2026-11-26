@@ -12,7 +12,7 @@ import { WeeklyPlanPage } from './components/WeeklyPlan';
 import { GuideOverlay } from './components/GuideOverlay';
 import { useFeatureGuide } from './useFeatureGuide';
 
-const stageNames = ['First picks', 'Senses', 'Tastes', 'Refined picks'];
+const stageTitles = ['Dishes for you', 'Flavours & textures', 'Cuisines & ingredients', 'Your matches'];
 const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; description: string; icon: IconName }[] = [
   { route: 'different', title: 'Something different', description: 'A fresh direction.', icon: 'shuffle' },
   { route: 'easier', title: 'Something easier', description: 'Less effort. Still delicious.', icon: 'chef' },
@@ -103,6 +103,7 @@ export default function App() {
   const recipeId = activeRecipeId(state);
   const recipe = recipeId ? recipeById(recipeId) : null;
   const stage = ['initial', 'senses', 'tastes', 'refined'].indexOf(state.screen) + 1;
+  const recoveryTitle = recoveryOptions.find(option => option.route === state.recoveryRoute)?.title;
   const cueStage = state.screen === 'senses' || state.screen === 'tastes';
   const cueContinueLabel = state.screen === 'senses' ? 'Choose cuisines & ingredients' : 'Find my dishes';
   const cues = state.screen === 'tastes' ? tasteCues.filter(cue => cue.category === state.tasteCategory) : sensoryCues;
@@ -148,8 +149,10 @@ export default function App() {
 
   useLayoutEffect(() => {
     const pageTitles: Partial<Record<typeof state.screen, string>> = {
-      home: 'Home', hub: 'I know what to cook!', settings: 'Settings', 'loved-food': 'Loved food',
+      home: 'Home', hub: 'Recipe hub', settings: 'Settings', 'loved-food': 'Loved food',
       profile: 'Your profile', stats: 'Your cooking stats', 'week-plan': 'plan my week!', swaps: 'Spice it up',
+      initial: stageTitles[0], senses: stageTitles[1], tastes: stageTitles[2], refined: stageTitles[3],
+      recovery: 'What would help?', assisted: recoveryTitle, exhausted: 'Sorry, no match this time',
     };
     document.title = `${pageTitles[state.screen] ?? recipe?.name ?? 'Find your next good meal'} | WhatTheCook`;
     if (previousPage.current === state.screen) return;
@@ -159,12 +162,16 @@ export default function App() {
   }, [state.screen]);
 
   const title = (text: ReactNode, className = '') => <h1 ref={heading} tabIndex={-1} className={className}>{text}</h1>;
-  const intro = (label: string, text: ReactNode, description: string) => <div className={stage ? 'focus-intro stage-intro' : 'focus-intro'}>
+  const intro = (label: string, text: ReactNode, description: string) => <div className="focus-intro">
     <div className="eyebrow"><span className="little-spark" aria-hidden="true">✳</span>{label}</div>
     {title(text)}<p className="intro-copy">{description}</p>
-    {stage > 0 && <div className="stage-progress" aria-label={`Stage ${stage} of 4: ${stageNames[stage - 1]}`}>
-      {stageNames.map((name, index) => <span key={name} className={index + 1 <= stage ? 'complete' : ''} title={name} />)}
+  </div>;
+  const pageHeading = (text: string) => <div className={`focus-intro page-heading${stage ? ' stage-intro' : ''}`}>
+    {stage > 0 && <div className="stage-progress" role="progressbar" aria-label="Discovery progress"
+      aria-valuemin={1} aria-valuemax={4} aria-valuenow={stage} aria-valuetext={`Stage ${stage} of 4: ${stageTitles[stage - 1]}`}>
+      {stageTitles.map((name, index) => <span key={name} aria-hidden="true" className={index + 1 <= stage ? 'complete' : ''} />)}
     </div>}
+    {title(text)}
   </div>;
 
   return <div ref={appRoot} className={`app screen-${state.screen}`}>
@@ -198,10 +205,7 @@ export default function App() {
         onOpen={() => dispatch({ type: 'OPEN_HOME_CHOICES' })} onRoute={type => dispatch({ type })} />}
 
       {(['initial', 'refined', 'assisted'].includes(state.screen)) && <section className="focus-layout">
-        {state.screen === 'initial' ? intro('STAGE 1 OF 4 · FIRST PICKS', <>Your next<br />strong contender.</>, 'A few ideas to get you started.')
-          : state.screen === 'refined' ? intro('STAGE 4 OF 4 · REFINED PICKS', <>More your<br />kind of thing.</>, "A little closer to what you're craving.")
-          : singleChoice ? intro('HELP ME CHOOSE', <>One good<br />call.</>, "Here's our pick for you.")
-          : intro(recoveryOptions.find(option => option.route === state.recoveryRoute)!.title.toUpperCase(), state.recoveryRoute === 'easier' ? <>Less fuss.<br />Still delicious.</> : state.recoveryRoute === 'familiar' ? <>A little<br />familiar comfort.</> : state.recoveryRoute === 'cheaper' ? <>Big flavour.<br />Small spend.</> : <>A fresh<br />direction.</>, 'One more little helping of ideas.')}
+        {pageHeading(stage ? stageTitles[stage - 1] : recoveryTitle!)}
         <div className="focus-body">
           <SwipeCard key={state.screen} cards={dishBatch(state).map((id, index) => ({
             key: id, render: insertCards => <DishContent recipe={recipeById(id)} simplePrep={state.screen === 'initial' || singleChoice} screen={state.screen}
@@ -221,8 +225,7 @@ export default function App() {
       </section>}
 
       {cueStage && <section className="focus-layout preference-layout">
-        {state.screen === 'senses' ? intro('STAGE 2 OF 4 · SENSES', <>What feels<br />like a yes?</>, 'Rate each cue. You can like more than one.')
-          : intro('STAGE 3 OF 4 · TASTES', <>Your kind<br />of flavour.</>, 'Rate a few favourites. Mix and match.')}
+        {pageHeading(stageTitles[stage - 1])}
         <div className="focus-body">
           {state.screen === 'tastes' && <div className="taste-tabs" aria-label="Preference categories">{['Cuisine', 'Protein', 'Ingredients'].map(category => <button key={category} aria-pressed={category === state.tasteCategory} onClick={() => { if (category !== state.tasteCategory) dispatch({ type: 'SET_TASTE_CATEGORY', value: category }); }}>{category}</button>)}</div>}
           <SwipeCard key={`${state.screen}-${state.tasteCategory}`} index={cueIndex} loop onNext={next} onPrevious={previous} canPrevious={cueIndex > 0}
@@ -239,18 +242,18 @@ export default function App() {
       </section>}
 
       {state.screen === 'recovery' && <section className="focus-layout recovery-layout">
-        <div className="recovery-heading">{intro("LET'S FIND YOUR WAY IN", <>What would<br />help?</>, 'No wrong answers. We can try another angle.')}<Mascot pose="thinking" className="recovery-mascot" /></div>
+        <div className="recovery-heading">{pageHeading('What would help?')}<Mascot pose="thinking" className="recovery-mascot" /></div>
         <div className="recovery-options">{recoveryOptions.filter(option => premium || option.route !== 'cheaper').map(option => <button key={option.route} className={`recovery-option ${option.route === 'choose' ? 'featured' : ''}`} onClick={() => option.route === 'manual' ? dispatch({ type: 'OPEN_HUB' }) : dispatch({ type: 'CHOOSE_RECOVERY', route: option.route })}>
           <span className="recovery-icon"><Icon name={option.icon} size={32} /></span><span><strong>{option.title}</strong><small>{option.description}</small></span><Icon name="arrow-right" size={23} />
         </button>)}</div>
       </section>}
 
       {state.screen === 'exhausted' && <section className="exhausted-layout">
-        <div className="eyebrow">NO PRESSURE</div>{title(<>Sorry, we<br />missed the spot.</>)}<Mascot pose="reading" className="apology-mascot" /><p className="intro-copy">You can pick something yourself<br />in the recipe hub.</p><Button icon="arrow-right" onClick={() => dispatch({ type: 'OPEN_HUB' })}>I'll do it myself</Button>
+        {pageHeading('Sorry, no match this time')}<Mascot pose="reading" className="apology-mascot" /><Button icon="arrow-right" onClick={() => dispatch({ type: 'OPEN_HUB' })}>I'll do it myself</Button>
       </section>}
 
       {state.screen === 'hub' && <section className="hub-layout">
-        <div className="hub-heading"><div><div className="eyebrow">THE RECIPE HUB</div>{title('I know what to cook!')}<p className="intro-copy">Your call. Browse something good.</p></div><Mascot /></div>
+        <div className="hub-heading">{pageHeading('Recipe hub')}<Mascot /></div>
         <div className="hub-tools"><label className="search-box"><Icon name="search" size={23} /><span className="sr-only">Search for a dish</span><input type="search" placeholder="Search for a dish" value={state.search} onChange={event => dispatch({ type: 'SET_SEARCH', value: event.target.value })} /></label>
           <div className="category-filters" aria-label="Recipe categories">{['All', 'Pasta', 'Rice', 'Soups', 'Sides'].map(category => <button key={category} aria-pressed={state.category === category} onClick={() => dispatch({ type: 'SET_CATEGORY', value: category })}>{category}</button>)}</div>
         </div>

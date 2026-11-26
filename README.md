@@ -34,6 +34,16 @@ Under **Your choices**, press and hold a saved card until it settles and shows a
 - **I know what to cook!** and recovery open the same searchable, categorized hub. Opening a preview records no positive preference. Only **Let's cook it** commits to a dish.
 - The full recipe displays ingredients, method, illustrative nutrition, and serving count. Premium also offers optional sides. Each side opens in preview and requires its own **Let's cook it** selection. Back from the selected side opens its preview, followed by the main recipe. **Done** opens a confirmation dialog explaining that confirming the selection returns to the main dashboard. **Keep viewing recipe** or Escape closes the dialog and keeps the recipe open; **Confirm & go home** ends choosing and returns Home. This applies to main and side recipes and does not record another selection.
 
+### Compact page headers
+
+Discovery shows four small progress bars above a compact title: **Dishes for you**, **Flavours & textures**, **Cuisines & ingredients**, then **Your matches**. Yellow bars accumulate from one to four as you advance; the remaining bars stay muted. Stage information remains available to assistive technology as **Stage N of 4**, without visible stage labels, eyebrow labels, or subheadings.
+
+Recovery shows **What would help?**, followed by the chosen option as the assisted result title, including **Help me choose** and Premium’s **Something cheaper**. The exhausted state uses **Sorry, no match this time**. The manual page is titled **Recipe hub**; its dashboard entry remains **I know what to cook!**. Recovery and hub headers contain only their title, with no progress bars or secondary heading copy.
+
+These headers use smaller type, tighter spacing, and natural wrapping. Descriptions inside recovery options, card details, end frames, navigation, and guidance remain available. Swaps, recipe previews, full recipes, weekly plans, and account headers retain their existing presentation.
+
+See the [FigJam compact-header reference](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=104-420) for the title and progress rules linked to their flow nodes.
+
 ### Contextual guide
 
 Home keeps its existing chef and reveal cues, with no guide overlay. As you explore the demo, short guide groups explain controls when you first encounter them. A dimmed screen spotlights the live target, with a cloud-shaped explanation and an arrow. Wait for a deck's entrance animation to finish before its guide appears.
@@ -124,3 +134,5 @@ The first frontend implementation is tracked in [issue #7](https://github.com/M0
 Dashboard navigation and Done confirmation are tracked in [issue #11](https://github.com/M0b1000/WhatTheCook/issues/11).
 
 The contextual guide is tracked in [issue #45](https://github.com/M0b1000/WhatTheCook/issues/45). Its [confirmed behavior](PROJECT_CONTEXT.md#contextual-first-use-guide-26-november-2026) and [visual requirements](FRONTEND_DESIGN_DECISIONS.md#contextual-first-use-guide-26-november-2026) are separate from the provisional profile-setup flow.
+
+The compact discovery, recovery, and hub headers are tracked in [issue #47](https://github.com/M0b1000/WhatTheCook/issues/47).

@@ -159,8 +159,35 @@ async function choosePastaFromHub(page: Page) {
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
 }
 
+async function expectDiscoveryHeader(page: Page, stage: number) {
+  const title = ['Dishes for you', 'Flavours & textures', 'Cuisines & ingredients', 'Your matches'][stage - 1];
+  const heading = page.getByRole('heading', { level: 1, name: title, exact: true });
+  const progress = page.getByRole('progressbar', { name: 'Discovery progress', exact: true });
+  await expect(heading).toBeVisible();
+  await expect(page.locator('.stage-intro')).toHaveText(title);
+  await expect(progress).toHaveAttribute('aria-valuemin', '1');
+  await expect(progress).toHaveAttribute('aria-valuemax', '4');
+  await expect(progress).toHaveAttribute('aria-valuenow', String(stage));
+  await expect(progress).toHaveAttribute('aria-valuetext', `Stage ${stage} of 4: ${title}`);
+  const bars = progress.locator(':scope > span');
+  await expect(bars).toHaveCount(4);
+  expect(await bars.evaluateAll(elements => elements.map(element => ({
+    complete: element.classList.contains('complete'), hidden: element.getAttribute('aria-hidden'),
+  })))).toEqual([0, 1, 2, 3].map(index => ({ complete: index < stage, hidden: 'true' })));
+  const [progressBounds, headingBounds] = await Promise.all([progress.boundingBox(), heading.boundingBox()]);
+  if (!progressBounds || !headingBounds) throw new Error('The discovery heading and progress bars must be visible.');
+  expect(progressBounds.y + progressBounds.height).toBeLessThanOrEqual(headingBounds.y);
+}
+
+async function expectPlainPageHeading(page: Page, title: string) {
+  const heading = page.getByRole('heading', { level: 1, name: title, exact: true });
+  await expect(heading).toBeVisible();
+  await expect(page.locator('.page-heading').filter({ has: heading })).toHaveText(title);
+  await expect(page.getByRole('progressbar', { name: 'Discovery progress', exact: true })).toHaveCount(0);
+}
+
 async function expectRecoveryChooser(page: Page) {
-  await expect(page.getByRole('heading', { level: 1, name: /What would/ })).toBeVisible();
+  await expectPlainPageHeading(page, 'What would help?');
   for (const name of ['Something different', 'Something easier', 'Help me choose', 'Something familiar', "I'll do it myself"]) {
     await expect(page.getByRole('button', { name: new RegExp(`^${name}`) })).toBeVisible();
   }
@@ -171,10 +198,11 @@ async function switchRecoveryRouteAndReturn(page: Page, original: string) {
   await expectRecoveryChooser(page);
   const alternative = original === 'Something different' ? 'Something easier' : 'Something different';
   await page.getByRole('button', { name: new RegExp(`^${alternative}`) }).click();
-  await expect(page.getByRole('heading', { level: 1, name: alternative === 'Something easier' ? /Less fuss/ : /A fresh/ })).toBeVisible();
+  await expectPlainPageHeading(page, alternative);
   await headerBack(page);
   await expectRecoveryChooser(page);
   await page.getByRole('button', { name: new RegExp(`^${original}`) }).click();
+  await expectPlainPageHeading(page, original);
 }
 
 async function expectSinglePrimaryAction(page: Page, name: string) {
@@ -199,7 +227,7 @@ async function reachSenses(page: Page) {
   await startDiscovery(page);
   for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
   await continueFiniteDeck(page, 'Choose flavours & textures');
-  await expect(page.getByRole('heading', { level: 1, name: /What feels/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Flavours & textures', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next cue', exact: true })).toHaveCount(0);
   await expectSinglePrimaryAction(page, 'Choose cuisines & ingredients');
   await expectDeckLayers(page, 5);
@@ -209,7 +237,7 @@ async function reachRefined(page: Page) {
   await reachSenses(page);
   await page.getByRole('button', { name: 'Choose cuisines & ingredients', exact: true }).click();
   await page.getByRole('button', { name: 'Find my dishes', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /More your/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your matches', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Not this one', exact: true })).toHaveCount(0);
   await expectSinglePrimaryAction(page, "Let's cook it");
   await expectDeckLayers(page, 3);
@@ -501,7 +529,7 @@ test('manual browsing stays a preview until commitment and side recipes return t
   await expect(page.getByRole('heading', { name: 'Method', exact: true })).toHaveCount(0);
   await expectNoOverflow(page);
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true }).click();
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Method', exact: true })).toBeVisible();
@@ -534,7 +562,7 @@ test('the first discovery dish can open the full recipe immediately', async ({ p
   await expect(page.getByRole('heading', { name: 'Method', exact: true })).toBeVisible();
   await expect(page.getByText('RECIPE PREVIEW', { exact: true })).toHaveCount(0);
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Your next/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dishes for you', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Tomato & garlic pasta', exact: true })).toBeVisible();
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
   await confirmDone(page);
@@ -659,7 +687,7 @@ for (const route of ['Something different', 'Something easier', 'Something famil
     const lastDish = await page.getByRole('heading', { level: 2 }).innerText();
     await page.getByRole('button', { name: 'Next card', exact: true }).click();
     await expectFiniteDeckEnd(page);
-    await expect(page.getByRole('heading', { level: 1, name: /Sorry, we/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Sorry, no match this time', exact: true })).toHaveCount(0);
     await page.locator('.playing-card').press('ArrowRight');
     await expectFiniteDeckEnd(page);
     await page.locator('.playing-card').press('ArrowLeft');
@@ -667,20 +695,20 @@ for (const route of ['Something different', 'Something easier', 'Something famil
     await expectDeckLayers(page, 1);
     await page.getByRole('button', { name: 'Next card', exact: true }).click();
     await continueFiniteDeck(page);
-    await expect(page.getByRole('heading', { level: 1, name: /Sorry, we/ })).toBeVisible();
+    await expectPlainPageHeading(page, 'Sorry, no match this time');
     await expect(page.getByRole('button', { name: 'What would help?', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Not this one', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Find my food', exact: true })).toBeHidden();
-    await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toHaveCount(0);
     await expectNoOverflow(page);
     await headerBack(page);
     await expectFiniteDeckEnd(page);
     await continueFiniteDeck(page);
     await page.getByRole('button', { name: "I'll do it myself", exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Preview Tomato & garlic pasta', exact: true })).toBeVisible();
     await headerBack(page);
-    await expect(page.getByRole('heading', { level: 1, name: /Sorry, we/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Sorry, no match this time', exact: true })).toBeVisible();
     await headerBack(page);
     await expectFiniteDeckEnd(page);
     await page.getByRole('button', { name: 'Previous card', exact: true }).click();
@@ -699,36 +727,36 @@ test('continuing past the refined deck opens recovery and Help me choose remains
   await reachRefined(page);
   for (let index = 0; index < 3; index++) await page.getByRole('button', { name: 'Next card', exact: true }).click();
   await continueFiniteDeck(page, 'What else can I try?');
-  await expect(page.getByRole('heading', { level: 1, name: /What would/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'What would help?', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Help me choose One best pick/ }).click();
   await switchRecoveryRouteAndReturn(page, 'Help me choose');
-  await expect(page.getByRole('heading', { level: 1, name: /One good/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Help me choose', exact: true })).toBeVisible();
   await expectDeckLayers(page, 1);
   await expect(page.getByRole('button', { name: 'Next card', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Previous card', exact: true })).toHaveCount(0);
   await expect(page.getByText('Swipe to browse', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Not this one', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Sorry, we/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sorry, no match this time', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Find my food', exact: true })).toBeHidden();
-  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toHaveCount(0);
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /One good/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Help me choose', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Garlic mushroom rice', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next card', exact: true })).toHaveCount(0);
   await expectDeckLayers(page, 1);
   await page.getByRole('button', { name: 'Not this one', exact: true }).click();
   await page.getByRole('button', { name: "I'll do it myself", exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toBeVisible();
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Sorry, we/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Sorry, no match this time', exact: true })).toBeVisible();
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /One good/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Help me choose', exact: true })).toBeVisible();
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Garlic mushroom rice', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Method', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Done', exact: true })).toBeVisible();
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /One good/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Help me choose', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Garlic mushroom rice', exact: true })).toBeVisible();
 });
 
@@ -745,7 +773,7 @@ for (const tier of ['Free', 'Premium']) {
     await next.click();
     await expectFiniteDeckEnd(page, 'Choose flavours & textures');
     expect(await card.evaluate(element => ({ width: element.clientWidth, height: element.clientHeight }))).toEqual(lastSize);
-    await expect(page.getByRole('heading', { level: 1, name: /Your next/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Dishes for you', exact: true })).toBeVisible();
     await card.press('ArrowRight');
     await expectFiniteDeckEnd(page, 'Choose flavours & textures');
     await card.scrollIntoViewIfNeeded();
@@ -766,7 +794,7 @@ for (const tier of ['Free', 'Premium']) {
     await expectSinglePrimaryAction(page, "Let's cook it");
     await next.click();
     await continueFiniteDeck(page, 'Choose flavours & textures');
-    await expect(page.getByRole('heading', { level: 1, name: /What feels/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Flavours & textures', exact: true })).toBeVisible();
     await headerBack(page);
     await expectFiniteDeckEnd(page, 'Choose flavours & textures');
     await continueFiniteDeck(page, 'Choose flavours & textures');
@@ -777,7 +805,7 @@ for (const tier of ['Free', 'Premium']) {
     const lastRefined = await page.getByRole('heading', { level: 2 }).innerText();
     await next.click();
     await expectFiniteDeckEnd(page, 'What else can I try?');
-    await expect(page.getByRole('heading', { level: 1, name: /More your/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Your matches', exact: true })).toBeVisible();
     await expectReadableLayout(page);
     await continueFiniteDeck(page, 'What else can I try?');
     await expectRecoveryChooser(page);
@@ -792,18 +820,20 @@ for (const tier of ['Free', 'Premium']) {
 
 test('top-left Back walks through the visited discovery stages and ends at Home', async ({ page }) => {
   await reachRefined(page);
+  await expectDiscoveryHeader(page, 4);
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Your kind/ })).toBeVisible();
+  await expectDiscoveryHeader(page, 3);
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /What feels/ })).toBeVisible();
+  await expectDiscoveryHeader(page, 2);
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /Your next/ })).toBeVisible();
+  await expectDiscoveryHeader(page, 1);
   await expectFiniteDeckEnd(page, 'Choose flavours & textures');
   await page.getByRole('button', { name: 'Previous card', exact: true }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Garlic butter noodles', exact: true })).toBeVisible();
   await headerBack(page);
   await expect(page.getByRole('button', { name: 'what should I cook?', exact: true })).toBeVisible();
   await expect(page.locator('.header-back')).toHaveCount(0);
+  await expect(page.getByRole('progressbar', { name: 'Discovery progress', exact: true })).toHaveCount(0);
 });
 
 test('a refined recipe returns to the exact dish card that opened it', async ({ page }) => {
@@ -814,7 +844,7 @@ test('a refined recipe returns to the exact dish card that opened it', async ({ 
   await page.getByRole('button', { name: "Let's cook it", exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Crispy tofu rice bowl', exact: true })).toBeVisible();
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /More your/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your matches', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Crispy tofu rice bowl', exact: true })).toBeVisible();
   await expectSinglePrimaryAction(page, "Let's cook it");
   await expectDeckLayers(page, 2);
@@ -825,11 +855,11 @@ test('the manual hub returns to its recovery chooser, then the original refined 
   await page.getByRole('button', { name: 'Next card', exact: true }).click();
   await page.getByRole('button', { name: 'What would help?', exact: true }).click();
   await page.getByRole('button', { name: /^I'll do it myself/ }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toBeVisible();
+  await expectPlainPageHeading(page, 'Recipe hub');
   await headerBack(page);
   await expectRecoveryChooser(page);
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: /More your/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your matches', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Crispy tofu rice bowl', exact: true })).toBeVisible();
 });
 
@@ -847,7 +877,7 @@ for (const stage of [1, 2, 3, 4]) {
     const cardHeading = await page.getByRole('heading', { level: 2 }).innerText();
     const navigation = page.getByRole('navigation', { name: 'Main navigation' });
     await navigation.getByRole('button', { name: 'Recipe hub', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toBeVisible();
     await headerBack(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(stageHeading, { useInnerText: true });
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(cardHeading, { useInnerText: true });
@@ -860,9 +890,9 @@ test('header Find my food returns to the previous hub with its search and catego
   await page.getByRole('button', { name: 'Rice', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search for a dish', exact: true }).fill('mushroom');
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Find my food', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /Your next/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Dishes for you', exact: true })).toBeVisible();
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rice', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('searchbox', { name: 'Search for a dish', exact: true })).toHaveValue('mushroom');
 });
@@ -872,12 +902,12 @@ test('header Recipe hub opened from a preview returns to that preview', async ({
   await chooseMealRoute(page, 'I know what to cook!');
   await page.getByRole('button', { name: 'Preview Miso mushroom udon', exact: true }).click();
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Recipe hub', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toBeVisible();
   await headerBack(page);
   await expect(page.getByText('RECIPE PREVIEW', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Miso mushroom udon', exact: true })).toBeVisible();
   await headerBack(page);
-  await expect(page.getByRole('heading', { level: 1, name: 'I know what to cook!' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Recipe hub', exact: true })).toBeVisible();
 });
 
 test('search and categories combine, survive previews, and recover from no results', async ({ page }) => {
@@ -988,7 +1018,7 @@ for (const tier of ['Free', 'Premium']) {
     const next = page.getByRole('button', { name: 'Next card', exact: true });
     for (let index = 0; index < (tier === 'Premium' ? 4 : 3); index++) await next.click();
     await continueFiniteDeck(page, 'Choose flavours & textures');
-    await expect(page.getByRole('heading', { level: 1, name: /What feels/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Flavours & textures', exact: true })).toBeVisible();
     await page.getByRole('radio', { name: '5 out of 5 for Savoury', exact: true }).check();
     for (let index = 0; index < 4; index++) await next.click();
     await page.getByRole('radio', { name: '2 out of 5 for Saucy', exact: true }).check();
@@ -1050,7 +1080,7 @@ for (const tier of ['Free', 'Premium']) {
     if (!hintBounds || !advanceBounds) throw new Error('The end-frame hint and next-stage button must be visible.');
     expect(advanceBounds.y).toBeGreaterThanOrEqual(hintBounds.y + hintBounds.height);
     await page.getByRole('button', { name: 'Choose cuisines & ingredients', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: /Your kind/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Cuisines & ingredients', exact: true })).toBeVisible();
     await expectSinglePrimaryAction(page, 'Find my dishes');
     await expect(page.locator('.deck-end')).toHaveCount(0);
     await headerBack(page);
@@ -1067,7 +1097,7 @@ for (const tier of ['Free', 'Premium']) {
     await expectDeckEnd(page, 'Find my dishes');
     await expectReadableLayout(page);
     await page.getByRole('button', { name: 'Find my dishes', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: /More your/ })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Your matches', exact: true })).toBeVisible();
     await headerBack(page);
     await expectDeckEnd(page, 'Find my dishes');
     await expect(page.locator('.rating-history')).toContainText('Italian4');
@@ -1097,7 +1127,7 @@ test('each taste category has its own end frame and keeps category and progressi
     await expectDeckEnd(page, 'Find my dishes');
   }
   await page.getByRole('button', { name: 'Find my dishes', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: /More your/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Your matches', exact: true })).toBeVisible();
   await headerBack(page);
   await expectDeckEnd(page, 'Find my dishes');
   await expect(page.getByRole('button', { name: 'Ingredients', exact: true })).toHaveAttribute('aria-pressed', 'true');
