@@ -28,6 +28,29 @@ Both accounts open on the resting tomato chef. A floating white cloud reading **
 
 The shared recipe hub displays all recipes by category and allows the user to search for a dish. Tapping a recipe opens a preview for inspection only. From the preview, the user can choose **“Let's cook it”** to commit to that dish or return to the hub. Merely viewing a recipe does not record a positive preference or a committed dish selection.
 
+## Contextual first-use guide (26 November 2026)
+
+The user approved short contextual guide groups when the relevant controls are first encountered. These are confirmed experience requirements, not evidence that every guide has been implemented. **Home has no guide overlay.** Its existing chef, cloud, arrow, and reveal cues remain unchanged.
+
+Dim the current screen, spotlight the live control, and explain it in a cloud-shaped callout with an arrow. Tapping the screen, spotlight, or callout advances only the guidance; it never activates the control underneath. Provide **Back**, **Next**, **Skip guide**, and a step counter. Guide Back and Next change explanations only. Close each completed group and introduce other groups as their controls are encountered, without forcing navigation. The guide must never browse a deck, rate a cue, select a dish, navigate to another page, or export a plan on the user's behalf.
+
+| Context first encountered | What the guide explains |
+| --- | --- |
+| First dish deck | Swipe left to browse forward and right to review; only **Let's cook it** commits to a dish. |
+| Stage 2 | Ratings are optional and independent across multiple cues. **Choose cuisines & ingredients** advances to Stage 3. |
+| Stage 3 | Cuisine, Protein, and Ingredients tabs change the active category. **Find my dishes** advances to refined dishes. |
+| Recipe-hub preview | Previewing is inspection only; **Let's cook it** makes the selection, and Back returns to browsing. |
+| Premium balancing card | **Discover more** expands the current deck with additional balancing suggestions. |
+| Eligible Premium dish | **Spice it up** offers an available ingredient variation for preview. |
+| Premium prices and recovery chooser | Prices estimate the whole recipe, with servings shown separately. **Something cheaper** asks for a lower-cost recovery batch. |
+| Premium side suggestions | Sides are optional; preview and explicitly choose each side. |
+| Premium weekly plan | The menu is view-only. **Save week as PNG** exports the complete week. |
+| Premium cooking stats | Top meals count explicit selections, and the demo variety score is illustrative. These are not verified cooking records. |
+
+Keep guide progress in memory for the current demo opening only. A reload or reopening starts a fresh guide. Show shared tips once within that opening, including across Free/Premium account changes. **Skip guide** skips the entire guide for the rest of the opening, rather than only the current group. **Replay guide** in Settings clears seen and skipped guidance, then lets contextual groups appear again as their controls are encountered; replay does not navigate automatically.
+
+Wait for deck entrances and other target animations to settle before positioning a spotlight. Anchor the callout and arrow to the live control, remeasure on responsive layout or scroll changes, and keep the explanation and its controls visible on small screens. Guide controls must work with a keyboard; Escape skips the guide. Respect reduced-motion preferences. Preserve all existing selection semantics, deck-end wording, button placement, and navigation behavior.
+
 ## Return navigation
 
 The dashboard also opens Settings. Users can see their account there and open **Loved food** to see their history of selected dishes. Each dish the user selects with **“Let's cook it”** belongs in that history. The gallery displays only saved choices. Back from Loved food returns to Settings, and Back from Settings returns to the dashboard.
@@ -150,13 +173,15 @@ From the dashboard, the user opens Settings, taps their profile or account infor
 
 The [Free tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=52-223) contains the main flow at node `2:603` and recovery at node `18:166`. The [Premium tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=51-223) shows where each of the six features joins the shared flow.
 
+The [shared contextual-guide annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=97-420) records guide behavior and links to the relevant stages and Premium features. It sits outside the route diagrams and adds no navigation path.
+
 Both diagram sections should distinguish frontend screens and user actions from background work using text labels and a color legend. Dashed profile-update edges represent asynchronous writes, separate from the screen-navigation path.
 
 The board is a design reference, not evidence of implemented behavior. Keep it and this document aligned when the user confirms further product decisions.
 
 ## Decisions still open
 
-- The onboarding template remains provisional, including which profile inputs to request. The Stage 1 behavior for limited history is confirmed; its history threshold and meal-time heuristics remain open.
+- The profile-setup template remains provisional, including which profile inputs to request. This is separate from the confirmed contextual guide above. The Stage 1 behavior for limited history is confirmed; its history threshold and meal-time heuristics remain open.
 - Batch counts, the final rating scale, and remaining interface and progression details beyond the confirmed behavior above are not settled.
 - Recommendation ranking, context inference and adjustment, interpretation of rating signals, and the mechanics of immediate profile updates remain unspecified.
 - The source and meaning of meal-amount or portion signals remain open.

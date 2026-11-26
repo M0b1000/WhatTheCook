@@ -121,3 +121,15 @@ Use these exact labels in both tiers. The labels describe the existing destinati
 | Multi-card assisted recovery end frame | **Continue** | Apology |
 
 In each preference end frame, keep the heading, restart button, **or swipe right to go back.**, and progression button centred in that order. Style the progression button like **back to the top of the deck?**. Hide the duplicate outside action only at the end frame; keep it while viewing actual cues. These preference actions open no confirmation dialog. Preserve ratings, category tabs, swipe-back review, the explicit restart animation, and Back behavior. The Full Recipe View’s **Done** action and the single **Help me choose** route remain unchanged.
+
+## Contextual first-use guide (26 November 2026)
+
+The user approved contextual guidance in short groups, shown when the relevant controls are first encountered. These are user-confirmed design requirements; implementation status belongs in the README and source. **Do not add a Home guide.** Keep the existing homepage chef, cloud, arrow, outline, and reveal behavior unchanged.
+
+Use a dimmed screen with a spotlight around the live target, a cloud-shaped explanation, and an arrow pointing to that target. Keep the cloud readable and within the responsive viewport. Tapping the screen, spotlight, or callout advances the explanation only; the underlying app must not receive those interactions. Provide **Back**, **Next**, **Skip guide**, and a step counter. Back and Next move between guide steps. Completing a group closes it; introduce other groups as their controls are encountered, without forcing navigation. Guidance never navigates, browses cards, rates, selects, or exports for the user.
+
+Cover swiping and **Let's cook it** on the first dish deck; optional independent ratings and **Choose cuisines & ingredients** in Stage 2; category tabs and **Find my dishes** in Stage 3; and the difference between previewing and explicitly committing from a recipe-hub preview. Introduce Premium features only when encountered: **Discover more** on the balancing card, **Spice it up** on an eligible dish, whole-recipe prices, **Something cheaper**, optional sides, the weekly plan and PNG export, and cooking stats. Keep explanations consistent with the confirmed feature behavior in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md#contextual-first-use-guide-26-november-2026).
+
+Remember seen tips only in memory for the current demo opening. Shared guidance appears once across both tiers during that opening. Reloading or reopening resets it. **Skip guide** suppresses all remaining guidance until reopening or **Replay guide** in Settings. Replay clears seen and skipped guidance without navigating; groups become eligible again as their contexts are encountered.
+
+Wait until target animations settle before measuring and presenting a spotlight. Reposition against the live target after viewport, layout, or scroll changes. Keep controls keyboard-operable, use Escape to skip, and respect reduced-motion settings. Preserve existing end-frame copy, action placement, route connections, and selection behavior.

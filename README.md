@@ -34,6 +34,18 @@ Under **Your choices**, press and hold a saved card until it settles and shows a
 - **I know what to cook!** and recovery open the same searchable, categorized hub. Opening a preview records no positive preference. Only **Let's cook it** commits to a dish.
 - The full recipe displays ingredients, method, illustrative nutrition, and serving count. Premium also offers optional sides. Each side opens in preview and requires its own **Let's cook it** selection. Back from the selected side opens its preview, followed by the main recipe. **Done** opens a confirmation dialog explaining that confirming the selection returns to the main dashboard. **Keep viewing recipe** or Escape closes the dialog and keeps the recipe open; **Confirm & go home** ends choosing and returns Home. This applies to main and side recipes and does not record another selection.
 
+### Contextual guide
+
+Home keeps its existing chef and reveal cues, with no guide overlay. As you explore the demo, short guide groups explain controls when you first encounter them. A dimmed screen spotlights the live target, with a cloud-shaped explanation and an arrow. Wait for a deck's entrance animation to finish before its guide appears.
+
+Tap the screen, spotlight, or callout to advance the explanation, or use **Back** and **Next** beside the step counter. The last tip uses **Got it**. Those actions operate the guide only: they never swipe a card, add a rating, select a dish, navigate, or export a file. Completing a group closes its overlay; another group can appear when its feature is encountered. Keyboard users can operate the guide controls; Escape behaves like **Skip guide**. The guide respects reduced motion and follows its target as the responsive layout changes.
+
+The shared groups cover dish browsing and **Let's cook it**, optional ratings in Stage 2, category tabs in Stage 3, their progression actions, and the difference between browsing a hub recipe and committing from its preview. Premium introduces **Discover more**, eligible **Spice it up** offers, whole-recipe prices, **Something cheaper**, optional sides, the weekly plan and PNG export, and cooking stats when you encounter those features. Optional Premium groups wait until their first target is in view; the guide does not jump down the page to unseen features.
+
+**Skip guide** suppresses all remaining groups for the current opening. Open Settings and choose **Replay guide** to clear seen and skipped tips. Replay stays in Settings and confirms **“Guide restarted. Tips will appear as you explore.”** Visit the relevant page or control yourself to see its guidance again.
+
+Guide progress stays in memory. Reloading or reopening the demo, including restoring a page from the browser's back-forward cache, starts fresh. Returning Home, confirming recipe Done, or switching tiers does not reset it. Shared tips appear once across both tiers within the same opening. Guide interactions do not change stored selections, ratings, or navigation history.
+
 ### Try Premium
 
 Switch to **Premium** in Settings and use Back to return to the dashboard.
@@ -69,7 +81,7 @@ The user approved mobile-first responsive React/TypeScript, three-dish batches, 
 
 Recipes, menus, sample prices, and recommendation batches come from local fixtures. The demo makes no recommendation, context-inference, or AI calls. Ratings and skipped refined dishes are retained in current-session state, but do not rank the fixture batches. Explicit commitments record a recipe ID, ISO selection timestamp, and source. The gallery displays these choices. A preview, rating, or Done confirmation adds no entry.
 
-The demo stores selection history in this browser's local storage so it survives reloads. When browser storage is unavailable, the gallery uses the current page's in-memory choices. Navigation and ratings reset on reload. Free retains the original local storage format. Premium uses separate storage and seeded selection history. Profile data and the weekly menu are illustrative.
+The demo stores selection history in this browser's local storage so it survives reloads. When browser storage is unavailable, the gallery uses the current page's in-memory choices. Navigation, ratings, and guide progress reset on reload. Guide state is never stored in browser storage. Free retains the original local storage format. Premium uses separate storage and seeded selection history. Profile data and the weekly menu are illustrative.
 
 Recipe details and nutrition are illustrative. The gallery uses four cropped photographs from its approved design snapshot. Other dish images reuse SVG viewports from three existing concept PNGs. Related fixtures share images. The dashboard uses layers from the approved tomato chef illustrations. Other mascots and icons are native SVG, and Nunito fonts are bundled locally. All runtime assets are local.
 
@@ -96,9 +108,15 @@ The narrow-screen browser checks follow a journey at 280 CSS pixels wide and mea
 | `src/styles.css` | Responsive theme, layouts, and reduced-motion behavior |
 | `src/components/Artwork.tsx` | Snapshot photo viewports, SVG mascot, and icons |
 | `src/components/SwipeCard.tsx` | Card stacks, swipe and keyboard browsing, deck end frames, and explicit re-deal animation |
+| `src/guidance.ts` | Contextual guide copy, group definitions, and eligibility |
+| `src/useFeatureGuide.ts` | In-memory guide progress, context, skipping, and replay |
+| `src/components/GuideOverlay.tsx` | Modal guidance, live target positioning, and keyboard controls |
+| `src/components/guide-overlay.css` | Responsive guide cloud, spotlight, arrow, and motion preferences |
 | `src/flow.test.ts` | Flow regression tests |
 | `tests/frontend.spec.ts` | Browser journey and interaction checks |
 
 The first frontend implementation is tracked in [issue #7](https://github.com/M0b1000/WhatTheCook/issues/7). The remaining-card stack refinement is tracked in [issue #9](https://github.com/M0b1000/WhatTheCook/issues/9).
 
 Dashboard navigation and Done confirmation are tracked in [issue #11](https://github.com/M0b1000/WhatTheCook/issues/11).
+
+The contextual guide is tracked in [issue #45](https://github.com/M0b1000/WhatTheCook/issues/45). Its [confirmed behavior](PROJECT_CONTEXT.md#contextual-first-use-guide-26-november-2026) and [visual requirements](FRONTEND_DESIGN_DECISIONS.md#contextual-first-use-guide-26-november-2026) are separate from the provisional profile-setup flow.
