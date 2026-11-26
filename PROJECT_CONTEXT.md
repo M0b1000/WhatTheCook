@@ -97,6 +97,8 @@ Image cues should make preferences easier to express without requiring the user 
 
 Every card deck visually represents the number of cards remaining, including the current front card, capped at five visible cards. A single remaining card has no cards behind it. This applies to discovery dishes, preference cues, and assisted recovery decks; the stack updates as the user browses forward or backward.
 
+Keep playing cards at one consistent width and height for a given viewport, using the current, taller **Balance my week** card as the visual size reference. Content changes must not make a card grow or shrink; shorter content may leave blank space. Apply the same dimensions across discovery dishes, both preference stages and every category, and all assisted recovery results, including the single **Help me choose** card and Premium’s **Something cheaper** deck. Cards remain responsive when the viewport changes. End frames match the card dimensions, border, and corners. Preserve entrance, swipe, restart, navigation, and reduced-motion behavior.
+
 When a deck is introduced, its cards fly in from the left one by one and build up in the deck position. The current card lands last.
 
 When a recurring deck advances beyond its last card, it stops at a plain end frame matching the actual card’s responsive bounds, border, and rounded corners. Centre these elements in order: the message **“You have reached the end of the deck”**, the button **“back to the top of the deck?”**, the line **“or swipe right to go back.”**, and a progression button styled like the restart button: **“Choose cuisines & ingredients”** in Stage 2 or **“Find my dishes”** in Stage 3. Swiping right or using the previous-card arrow returns to the final card. Advancing again at the end does not wrap to the beginning.
@@ -106,6 +108,21 @@ Only the restart button re-deals that deck: cards return from the left in sequen
 Stage 1, Stage 4, and multi-card assisted recovery decks stop at a plain end frame after the last dish in both tiers. Match the actual card’s responsive bounds, border, and rounded corners. Centre **“Nothing catches your eye?”**, an inside-frame progression button, and **“Swipe right to review these options.”** Hide the outside dish-action row while the end frame is shown. Swiping right or using the previous-card arrow restores the final dish and its actions; forward navigation at the end does not leave the frame.
 
 Only the inside progression button advances from the finite-deck end frame: **Choose flavours & textures** advances from Stage 1 to Stage 2, **What else can I try?** advances from Stage 4 to **“What would help?”**, and **Continue** advances from a multi-card assisted recovery batch to the apology. Back from that destination restores the end-frame position. These rules include Premium’s expanded balancing deck and **“Something cheaper”** recovery. The single **“Help me choose”** result is the exception described below.
+
+### Compact page headers (26 November 2026)
+
+In both tiers, discovery pages show four small progress bars above one compact title. Fill the bars cumulatively in yellow through the current stage, leaving the remaining bars muted. Do not show a visible stage number, eyebrow label, or subheading. Retain accessible **Stage N of 4** information through hidden text or ARIA.
+
+| Discovery page | Exact title | Yellow bars |
+| --- | --- | --- |
+| Stage 1 | **Dishes for you** | 1 of 4 |
+| Stage 2 | **Flavours & textures** | 2 of 4 |
+| Stage 3 | **Cuisines & ingredients** | 3 of 4 |
+| Stage 4 | **Your matches** | 4 of 4 |
+
+The recovery chooser uses **What would help?**. Each assisted result uses the chosen option verbatim: **Something different**, **Something easier**, **Help me choose**, **Something familiar**, or Premium’s **Something cheaper**. The exhausted state uses **Sorry, no match this time**. The shared manual page uses **Recipe hub**, while its dashboard entry remains **I know what to cook!**. These recovery and hub pages have a title only, without progress bars, eyebrow labels, or subheadings.
+
+Keep the compact header layout and tighter spacing, with natural wrapping and no forced line breaks. Make only the four discovery page titles a little larger and the progress bars smaller, preserving their positions and order. Recovery titles and other non-stage compact titles retain their current size. Preserve descriptions inside recovery options, dish and cue details, deck end frames, navigation, and contextual guidance. This header refinement does not change swaps, recipe previews, full recipes, weekly plans, or account-page headers.
 
 ## Recovery when Stage 4 does not resolve the choice
 
@@ -185,6 +202,8 @@ From the dashboard, the user opens Settings, taps their profile or account infor
 The [Free tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=52-223) contains the main flow at node `2:603` and recovery at node `18:166`. The [Premium tier diagram](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=51-223) shows where each of the six features joins the shared flow.
 
 The [shared contextual-guide annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=97-420) records guide behavior and links to the relevant stages and Premium features. It sits outside the route diagrams and adds no navigation path.
+
+The [compact-header and card-size annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=104-420) records the exact page titles, discovery progress bars, title-only recovery and hub rules, and consistent responsive card dimensions. Its links point to the existing screen nodes without changing routes.
 
 Both diagram sections should distinguish frontend screens and user actions from background work using text labels and a color legend. Dashed profile-update edges represent asynchronous writes, separate from the screen-navigation path.
 

@@ -6,7 +6,21 @@ type Replay =
   | { phase: 'intro' | 'exit' | 'return' }
   | { phase: 'insert-exit' | 'insert'; outgoing: DeckCard; originalCount: number };
 
-export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue, continueLabel = 'Continue', onInsert, canPrevious, index, single = false, cards, loop = false, belowCard, actions }: {
+export function DeckEndContent({ loop, continueLabel, onRestart, onContinue }: {
+  loop: boolean;
+  continueLabel: string;
+  onRestart?: () => void;
+  onContinue?: () => void;
+}) {
+  return <>
+    <h2>{loop ? 'You have reached the end of the deck' : 'Nothing catches your eye?'}</h2>
+    <button type="button" className="button button-primary" onClick={loop ? onRestart : onContinue}>{loop ? 'back to the top of the deck?' : continueLabel}</button>
+    <p>{loop ? 'or swipe right to go back.' : 'Swipe right to review these options.'}</p>
+    {loop && <button type="button" className="button button-primary" onClick={onContinue}>{continueLabel}</button>}
+  </>;
+}
+
+export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue, continueLabel = 'Continue', onInsert, canPrevious, index, single = false, cards, sizingReference, loop = false, belowCard, actions }: {
   children?: ReactNode;
   onNext: () => void;
   onPrevious: () => void;
@@ -20,6 +34,7 @@ export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue,
   single?: boolean;
   loop?: boolean;
   cards: DeckCard[];
+  sizingReference: ReactNode;
   belowCard?: ReactNode;
   actions?: (inserting: boolean) => ReactNode;
 }) {
@@ -43,6 +58,8 @@ export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue,
   if (replay === 'insert') flyingCards = cards.slice(index, index + Math.min(5, insertedCount));
   const visibleFront = insertion?.phase === 'insert-exit' ? insertion.outgoing : cards[frontIndex];
   const backCount = Math.min(5, Math.max(1, remainingCards)) - 1;
+  // Reserve the maximum stack footprint so browsing and insertion do not move the controls below it.
+  const reservedBackCount = single ? 0 : 4;
 
   function play(nextSequence: Replay | null) {
     replayRef.current = nextSequence;
@@ -99,7 +116,7 @@ export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue,
 
   return <>
     <div className="card-stack" data-replay={replay} aria-busy={replay ? true : undefined}
-      style={{ '--stack-depth': backCount } as CSSProperties}>
+      style={{ '--stack-depth': reservedBackCount } as CSSProperties}>
       {Array.from({ length: backCount }, (_, offset) => {
         const depth = backCount - offset;
         if (insertion && depth < insertedCount) return null;
@@ -154,12 +171,10 @@ export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue,
         onPointerCancel={() => { start.current = null; setDrag(0); }}>
         <div className="card-content" key={visibleFront.key} inert={!!sequence || atEnd} aria-hidden={atEnd || undefined}>{children ?? visibleFront.render(insertCards)}</div>
         {atEnd && <div className="deck-end" inert={!!sequence}>
-          <h2>{loop ? 'You have reached the end of the deck' : 'Nothing catches your eye?'}</h2>
-          <button type="button" className="button button-primary" onClick={loop ? restart : onContinue}>{loop ? 'back to the top of the deck?' : continueLabel}</button>
-          <p>{loop ? 'or swipe right to go back.' : 'Swipe right to review these options.'}</p>
-          {loop && <button type="button" className="button button-primary" onClick={onContinue}>{continueLabel}</button>}
+          <DeckEndContent loop={loop} continueLabel={continueLabel} onRestart={restart} onContinue={onContinue} />
         </div>}
       </article>
+      <div className="deck-size-reference" aria-hidden="true" inert>{sizingReference}</div>
       {[...flyingCards].reverse().map((card, order) => {
         const depth = Math.min(flyingCards.length - 1 - order, 4);
         return <div className="deck-return-card" aria-hidden="true" inert key={card.key} data-card-key={card.key}
@@ -177,6 +192,6 @@ export function SwipeCard({ children, onNext, onPrevious, onRestart, onContinue,
       <span>Swipe to {loop ? 'explore' : 'browse'}</span>
       <button className="icon-button" aria-label="Next card" onClick={next} disabled={atEnd} aria-disabled={replay ? true : undefined}><Icon name="arrow-right" size={20} /></button>
     </div>}
-    {!atEnd && actions?.(!!insertion)}
+    {actions && <div className="deck-action-slot" aria-hidden={atEnd || undefined} inert={atEnd}>{actions(!!insertion)}</div>}
   </>;
 }

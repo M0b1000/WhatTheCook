@@ -104,18 +104,25 @@ h3 { font-size: 22px; line-height: 1.2; }
 .focus-intro { align-self: center; }
 .focus-intro .intro-copy { max-width: 330px; }
 .focus-body { min-width: 0; width: 100%; max-width: 470px; justify-self: end; }
-.stage-progress { display: flex; gap: 7px; width: 125px; margin-top: 28px; }
-.stage-progress span { display: block; width: 25%; height: 4px; border-radius: 3px; background: #454642; }
+.stage-progress { display: flex; gap: 4px; width: 80px; }
+.stage-progress span { display: block; width: 25%; height: 3px; border-radius: 3px; background: #454642; }
 .stage-progress span.complete { background: var(--yellow); }
-.card-stack { position: relative; isolation: isolate; margin-bottom: calc(var(--stack-depth) * 7px); }
+.card-stack { display: grid; position: relative; isolation: isolate; margin-bottom: calc(var(--stack-depth) * 7px); }
+.deck-size-reference { display: grid; grid-area: 1 / 1; min-width: 0; visibility: hidden; pointer-events: none; }
+.deck-size-card { grid-area: 1 / 1; align-self: start; min-width: 0; border: 1.5px solid transparent; }
+.deck-action-slot[aria-hidden='true'], .action-row[aria-hidden='true'], .recovery-link[aria-hidden='true'] { visibility: hidden; pointer-events: none; }
 .card-back { position: absolute; inset: 0 calc(var(--depth) * 3px); background: #292b2c; border: 1.5px solid #727570; border-radius: 26px; transform: translateY(calc(var(--depth) * 7px)) rotate(calc(var(--depth) * .35deg)); pointer-events: none; }
-.playing-card { position: relative; border: 1.5px solid #92938f; border-radius: 26px; background: var(--surface); overflow: hidden; touch-action: pan-y; }
-.card-content { animation: deal-card 220ms cubic-bezier(.2,.8,.2,1); }
+.playing-card { grid-area: 1 / 1; min-width: 0; position: relative; border: 1.5px solid #92938f; border-radius: 26px; background: var(--surface); overflow: hidden; touch-action: pan-y; }
+.card-content { display: flex; flex-direction: column; height: 100%; animation: deal-card 220ms cubic-bezier(.2,.8,.2,1); }
+.card-back-dish, .deck-return-card { display: flex; flex-direction: column; }
+.card-content > .card-photo, .card-back-dish > .card-photo, .deck-return-card > .card-photo { flex-shrink: 0; }
+.card-content > .card-copy, .card-back-dish > .card-copy, .deck-return-card > .card-copy { flex: 1; }
 .playing-card[data-at-end] > .card-content { visibility: hidden; }
-.deck-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: clamp(18px, 5vw, 36px); text-align: center; }
-.deck-end h2 { font-size: clamp(22px, 5vw, 30px); line-height: 1.2; text-wrap: balance; }
-.deck-end .button { max-width: 100%; white-space: normal; text-wrap: balance; }
-.deck-end p { color: var(--muted); font-size: 14px; }
+.deck-end { position: absolute; inset: 0; }
+.deck-end, .deck-size-end { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: clamp(18px, 5vw, 36px); text-align: center; }
+:is(.deck-end, .deck-size-end) h2 { font-size: clamp(22px, 5vw, 30px); line-height: 1.2; text-wrap: balance; }
+:is(.deck-end, .deck-size-end) .button { max-width: 100%; white-space: normal; text-wrap: balance; }
+:is(.deck-end, .deck-size-end) p { color: var(--muted); font-size: 14px; }
 .playing-card.is-dragging { cursor: grabbing; }
 .card-back-dish { overflow: hidden; background: var(--surface); }
 .card-stack[data-replay='exit'] > .playing-card,
@@ -174,13 +181,10 @@ h3 { font-size: 22px; line-height: 1.2; }
 .recovery-option.featured { background: var(--yellow); border-color: var(--yellow); color: var(--canvas); }
 .recovery-option.featured small, .recovery-option.featured .recovery-icon { color: var(--canvas); }
 .exhausted-layout { max-width: 530px; text-align: center; margin: 0 auto; }
-.exhausted-layout .eyebrow { justify-content: center; }
 .apology-mascot { width: 210px; margin: 28px auto 18px; }
 .exhausted-layout .button { width: 100%; max-width: 380px; margin-top: 27px; }
 .hub-heading { display: flex; align-items: center; justify-content: space-between; }
-.hub-heading .eyebrow { margin-bottom: 12px; }
 .hub-heading .mascot { width: 130px; margin-top: 5px; }
-.hub-heading .intro-copy { margin-top: 13px; }
 .hub-tools { margin: 29px 0 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 25px; align-items: center; }
 .search-box { display: flex; align-items: center; gap: 12px; padding: 0 19px; border: 1.5px solid #8e8e88; border-radius: 50px; min-height: 54px; background: #fff8e805; }
 .search-box:focus-within { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow); }
@@ -310,8 +314,7 @@ h3 { font-size: 22px; line-height: 1.2; }
   .eyebrow { font-size: 10px; margin-bottom: 12px; letter-spacing: .1em; }
   .little-spark { font-size: 22px; }
   .focus-intro .intro-copy { font-size: 15px; margin-top: 10px; max-width: 100%; }
-  .stage-progress { margin-top: 18px; width: 90px; gap: 5px; }
-  .stage-progress span { height: 3px; }
+  .stage-progress { width: 72px; }
   .focus-body { max-width: none; }
   .card-back { border-radius: 24px; }
   .playing-card, .deck-return-card { border-radius: 24px; }
@@ -342,21 +345,14 @@ h3 { font-size: 22px; line-height: 1.2; }
   .rating-history .tag { font-size: 10px; }
   .recovery-layout { gap: 25px; }
   .recovery-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
-  .recovery-heading .focus-intro { display: contents; }
-  .recovery-heading .eyebrow, .recovery-heading .intro-copy { grid-column: 1 / -1; }
-  .recovery-mascot { grid-column: 2; grid-row: 2; width: clamp(56px, 20vw, 100px); margin: 0; }
+  .recovery-mascot { grid-column: 2; grid-row: 1; width: clamp(56px, 20vw, 100px); margin: 0; }
   .recovery-options { gap: 12px; }
   .recovery-option { border-radius: 20px; min-height: 93px; grid-template-columns: 39px 1fr auto; gap: 12px; padding: 18px 16px; }
   .recovery-option strong { font-size: 20px; }
   .recovery-option small { font-size: 12px; margin-top: 5px; }
   .exhausted-layout { padding: 13px 5px 0; }
-  .exhausted-layout h1 { font-size: 42px; }
   .apology-mascot { width: 195px; margin: 24px auto; }
-  .exhausted-layout .intro-copy { font-size: 16px; }
   .exhausted-layout .button { margin-top: 28px; font-size: 17px; }
-  .hub-heading h1 { font-size: 42px; }
-  .hub-heading .eyebrow { display: none; }
-  .hub-heading .intro-copy { font-size: 14px; margin-top: 9px; }
   .hub-heading .mascot { width: 84px; margin-left: -15px; }
   .hub-tools { margin: 25px 0 28px; gap: 16px; }
   .search-box { min-height: 49px; padding-inline: 15px; }
@@ -426,7 +422,6 @@ h3 { font-size: 22px; line-height: 1.2; }
   .recovery-option strong { font-size: 18px; }
   .hub-heading { gap: 12px; }
   .hub-heading > div { min-width: 0; }
-  .hub-heading h1 { font-size: clamp(30px, 12vw, 42px); }
   .hub-heading .mascot { width: 58px; flex: 0 0 58px; margin-left: 0; }
   .category-filters { gap: 5px; }
   .category-filters button { padding-inline: 6px; }
@@ -437,10 +432,6 @@ h3 { font-size: 22px; line-height: 1.2; }
   .focus-intro .eyebrow { margin-bottom: 7px; }
   .focus-intro h1 { font-size: clamp(30px, 8.5vw, 38px); }
   .focus-intro .intro-copy { margin-top: 6px; }
-  .stage-intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; }
-  .stage-intro .eyebrow, .stage-intro .intro-copy { margin: 0; }
-  .stage-intro h1, .stage-intro .intro-copy { grid-column: 1 / -1; }
-  .stage-progress { grid-area: 1 / 2; margin: 0; width: 48px; gap: 3px; }
   .card-photo { height: clamp(106px, 21svh, 150px); }
   .cue-photo { height: clamp(96px, 18svh, 132px); }
   .card-mascot { width: 70px; }
@@ -454,6 +445,10 @@ h3 { font-size: 22px; line-height: 1.2; }
   .taste-tabs { margin-block: 0 10px; }
   .browse-hint { min-height: 46px; }
 }
+.page-heading { display: grid; gap: 12px; min-width: 0; }
+.page-heading h1 { font-size: clamp(28px, 3.6vw, 42px); line-height: 1.12; }
+.stage-intro h1 { font-size: clamp(32px, 4.2vw, 48px); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .playing-card.is-dragging { transform: none !important; }

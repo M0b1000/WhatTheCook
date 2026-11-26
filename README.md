@@ -34,6 +34,16 @@ Under **Your choices**, press and hold a saved card until it settles and shows a
 - **I know what to cook!** and recovery open the same searchable, categorized hub. Opening a preview records no positive preference. Only **Let's cook it** commits to a dish.
 - The full recipe displays ingredients, method, illustrative nutrition, and serving count. Premium also offers optional sides. Each side opens in preview and requires its own **Let's cook it** selection. Back from the selected side opens its preview, followed by the main recipe. **Done** opens a confirmation dialog explaining that confirming the selection returns to the main dashboard. **Keep viewing recipe** or Escape closes the dialog and keeps the recipe open; **Confirm & go home** ends choosing and returns Home. This applies to main and side recipes and does not record another selection.
 
+### Compact page headers
+
+Discovery shows four small progress bars above a compact title: **Dishes for you**, **Flavours & textures**, **Cuisines & ingredients**, then **Your matches**. Yellow bars accumulate from one to four as you advance; the remaining bars stay muted. Stage information remains available to assistive technology as **Stage N of 4**, without visible stage labels, eyebrow labels, or subheadings.
+
+Recovery shows **What would help?**, followed by the chosen option as the assisted result title, including **Help me choose** and Premium’s **Something cheaper**. The exhausted state uses **Sorry, no match this time**. The manual page is titled **Recipe hub**; its dashboard entry remains **I know what to cook!**. Recovery and hub headers contain only their title, with no progress bars or secondary heading copy.
+
+Discovery titles are a little larger and the four progress bars smaller, with the same positions, order, tight spacing, and natural wrapping. Recovery and other non-stage compact titles retain their size. Descriptions inside recovery options, card details, end frames, navigation, and guidance remain available. Swaps, recipe previews, full recipes, weekly plans, and account headers retain their existing presentation.
+
+See the [FigJam compact-header and card-size reference](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=104-420) for the title, progress, and stable-card rules linked to their flow nodes.
+
 ### Contextual guide
 
 Home keeps its existing chef and reveal cues, with no guide overlay. As you explore the demo, short guide groups explain controls when you first encounter them. A dimmed screen spotlights the live target, with a cloud-shaped explanation and an arrow. Wait for a deck's entrance animation to finish before its guide appears.
@@ -64,6 +74,8 @@ Switch to **Premium** in Settings and use Back to return to the dashboard.
 Swipe left to advance and right to revisit the previous card. Desktop users can drag, use the arrow buttons, or focus the card and press Right/Left. Swiping never commits. Advancing beyond the final dish in a multi-card deck stops at an end frame. Preference cue navigation also stops at an end frame within the current stage or category; the stage action controls progression.
 
 Every deck displays the current card plus the cards remaining ahead of it, capped at five visible layers. Two remaining cards show two layers, four show four, and five or more show five. Browsing forward shrinks the stack and browsing backward restores layers. Preference stacks count the active stage or taste category; explicitly restarting from the end frame restores that deck's full stack. A final card and the single Help me choose suggestion have no rear layers. This rule applies to initial dishes, refined dishes, assisted recovery, and both preference stages.
+
+Cards keep the same width and height for a given viewport as their content changes, using the taller **Balance my week** card as the size reference. Shorter content may leave blank space. This applies across initial and refined dishes, sensory cues and all cuisine/protein/ingredient categories, and every assisted recovery result, including the single **Help me choose** card and Premium’s **Something cheaper** deck. Dimensions respond to viewport resizing, and end frames match the cards. Deck animations, swiping, navigation, and reduced-motion behavior are preserved.
 
 Each time a deck opens, its visible cards fly in from the left and land back to front. This includes entering discovery, opening a new preference category or recovery batch, and returning to a deck. On return, the current card lands last and browsing resumes from the saved position. Returning to a saved end frame restores the frame without a re-deal. Reduced-motion mode displays the stack immediately.
 
@@ -98,7 +110,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Unit tests cover the four stages, tier switching, bounded recovery, balance-card expansion, swaps, side previews, selection history, and Done semantics. Playwright tests exercise actual controls at mobile and desktop sizes, including touch swipes, keyboard navigation, search, empty results, and horizontal overflow. Deck checks cover remaining-card counts across all routes, category changes, cue end frames with explicit restart and progression actions, finite-deck end frames and their progression actions, and the five-card cap using an expanded test-only fixture. Animation checks cover reverse return order, staggered left entry, repeated input, navigation cancellation, and reduced-motion handling. Navigation checks include dashboard Back visibility and main/side Done confirmation, cancellation, and keyboard focus. Browser tests start a local Vite server unless one is already running on port 5173.
+Unit tests cover the four stages, tier switching, bounded recovery, balance-card expansion, swaps, side previews, selection history, and Done semantics. Playwright tests exercise actual controls at mobile and desktop sizes, including touch swipes, keyboard navigation, search, empty results, and horizontal overflow. Deck checks cover remaining-card counts across all routes, category changes, cue end frames with explicit restart and progression actions, finite-deck end frames and their progression actions, and the five-card cap using an expanded test-only fixture. Geometry checks verify consistent card dimensions and control positions while browsing, at end frames, and during insertion, then check responsive sizing and readable content after resizing. Animation checks cover reverse return order, staggered left entry, repeated input, navigation cancellation, and reduced-motion handling. Navigation checks include dashboard Back visibility and main/side Done confirmation, cancellation, and keyboard focus. Browser tests start a local Vite server unless one is already running on port 5173.
 
 The narrow-screen browser checks follow a journey at 280 CSS pixels wide and measure rendered text and controls for clipping. At 320 × 568 and 360 × 640, they also check that the revealed dashboard choices fit before scrolling and that the recovery illustration leaves its heading clear.
 
@@ -124,3 +136,5 @@ The first frontend implementation is tracked in [issue #7](https://github.com/M0
 Dashboard navigation and Done confirmation are tracked in [issue #11](https://github.com/M0b1000/WhatTheCook/issues/11).
 
 The contextual guide is tracked in [issue #45](https://github.com/M0b1000/WhatTheCook/issues/45). Its [confirmed behavior](PROJECT_CONTEXT.md#contextual-first-use-guide-26-november-2026) and [visual requirements](FRONTEND_DESIGN_DECISIONS.md#contextual-first-use-guide-26-november-2026) are separate from the provisional profile-setup flow.
+
+The compact discovery, recovery, and hub headers and consistent deck dimensions are tracked in [issue #47](https://github.com/M0b1000/WhatTheCook/issues/47).

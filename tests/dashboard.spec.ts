@@ -43,7 +43,7 @@ test('each account uses its chef and background on Home and carries its backgrou
     await cloud.click();
     await expect(cloud).toHaveCount(0);
     await button(page, hub).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(hub);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Recipe hub');
     await expect(page.locator('html')).toHaveCSS('background-color', color);
     await expect(page.locator('.app')).toHaveCSS('background-color', color);
     await button(page, 'Back').click();
@@ -149,8 +149,8 @@ test('keyboard activation opens the right meal choices immediately with reduced 
     }
     await page.keyboard.press('Enter');
     const name = tier === 'Premium' ? plan : hub;
-    await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible();
-    await button(page, 'Back').click();
+    await expect(page.getByRole('heading', { level: 1, name: tier === 'Premium' ? plan : 'Recipe hub', exact: true })).toBeVisible();
+    await page.getByRole('banner').getByRole('button', { name: 'Back', exact: true }).click();
     await expect(button(page, name)).toBeVisible();
     await page.reload();
   }
