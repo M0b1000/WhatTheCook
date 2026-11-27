@@ -58,7 +58,7 @@ export function PremiumComparisonPage({ headingRef, onGetPremium }: {
       <section className="tier-plan premium-plan" aria-labelledby="premium-plan-title">
         <div className="plan-heading"><h2 id="premium-plan-title">Premium</h2><PremiumHat /></div>
         <div className="premium-prices">
-          <p className="plan-price">£2.99<span>/month</span></p>
+          <p className="plan-price">£2.49<span>/month</span></p>
           <span className="price-or">or</span>
           <p className="plan-price">£19.99<span>/year</span></p>
         </div>
