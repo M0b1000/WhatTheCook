@@ -11,6 +11,7 @@ import { getDemoBalanceSuggestion, getDemoRecipeCost, getDemoSwaps, getEligibleS
 import { WeeklyPlanPage } from './components/WeeklyPlan';
 import { GuideOverlay } from './components/GuideOverlay';
 import { useFeatureGuide } from './useFeatureGuide';
+import { PremiumComparisonPage, TryPremiumButton } from './components/PremiumComparison';
 
 const stageTitles = ['Dishes for you', 'Flavours & textures', 'Cuisines & ingredients', 'Your matches'];
 const recoveryOptions: { route: RecoveryRoute | 'manual'; title: string; description: string; icon: IconName }[] = [
@@ -150,7 +151,7 @@ export default function App() {
   const allCues = [...sensoryCues, ...tasteCues];
   const ratedCues = allCues.filter(item => state.ratings[item.id] !== undefined);
   const isRecipe = state.screen === 'recipe';
-  const isAccountPage = ['settings', 'loved-food', 'profile', 'stats'].includes(state.screen);
+  const isAccountPage = ['settings', 'loved-food', 'profile', 'stats', 'premium-comparison'].includes(state.screen);
   const showBack = state.screen !== 'home' && state.history.length > 0;
 
   function openSwaps(recipeId: string) {
@@ -180,7 +181,7 @@ export default function App() {
 
   useLayoutEffect(() => {
     const pageTitles: Partial<Record<typeof state.screen, string>> = {
-      home: 'Home', hub: 'Recipe hub', settings: 'Settings', 'loved-food': 'Loved food',
+      home: 'Home', hub: 'Recipe hub', settings: 'Settings', 'loved-food': 'Loved food', 'premium-comparison': 'Free vs Premium',
       profile: 'Your profile', stats: 'Your cooking stats', 'week-plan': 'plan my week!', swaps: 'Spice it up',
       initial: stageTitles[0], senses: stageTitles[1], tastes: stageTitles[2], refined: stageTitles[3],
       recovery: 'What would help?', assisted: recoveryTitle, exhausted: 'Sorry, no match this time',
@@ -205,28 +206,34 @@ export default function App() {
     {title(text)}
   </div>;
 
-  return <div ref={appRoot} className={`app screen-${state.screen}`}>
+  function changeAccount(tier: 'free' | 'premium') {
+    scrollByDepth.current = [];
+    returnScroll.current = 0;
+    switchAccount(tier);
+  }
+
+  return <div ref={appRoot} className={`app screen-${state.screen}`} data-tier={state.tier}>
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="site-header">
       <div className="brand-wrap">
         {showBack && <button className="icon-button header-back" aria-label="Back" onClick={() => dispatch({ type: 'BACK' })}><Icon name="arrow-left" /></button>}
-        {isRecipe ? <div className="brand"><Mascot /><span>WhatTheCook</span></div> : <button className="brand" aria-label="WhatTheCook home" onClick={() => dispatch({ type: 'GO_HOME' })}><Mascot /><span>WhatTheCook</span></button>}
+        {isRecipe ? <div className="brand" role="img" aria-label="WhatTheCook"><Mascot /><span>WhatTheCook</span></div> : <button className="brand" aria-label="WhatTheCook home" onClick={() => dispatch({ type: 'GO_HOME' })}><Mascot /><span>WhatTheCook</span></button>}
       </div>
-      {state.screen === 'home' ? <button className="icon-button home-settings" aria-label="Settings" onClick={() => dispatch({ type: 'OPEN_SETTINGS' })}>
-        <Icon name="settings" size={22} />
-      </button> : !isRecipe && !isAccountPage && <nav className="header-nav" aria-label="Main navigation">
-        {!['assisted', 'exhausted'].includes(state.screen) && <button className={stage > 0 ? 'active' : ''} onClick={() => dispatch({ type: 'START_DISCOVERY' })}>Find my food</button>}
-        <button className={['hub', 'preview'].includes(state.screen) ? 'active' : ''} onClick={() => dispatch({ type: 'OPEN_HUB' })}>Recipe hub<Icon name="arrow-right" size={16} /></button>
-      </nav>}
-      {isRecipe && <span className="header-note"><Icon name="check" size={17} />A good choice.</span>}
+      <div className="header-actions">
+        {state.screen === 'home' ? <button className="icon-button home-settings" aria-label="Settings" onClick={() => dispatch({ type: 'OPEN_SETTINGS' })}>
+          <Icon name="settings" size={22} />
+        </button> : !isRecipe && !isAccountPage && <nav className="header-nav" aria-label="Main navigation">
+          {!['assisted', 'exhausted'].includes(state.screen) && <button className={stage > 0 ? 'active' : ''} onClick={() => dispatch({ type: 'START_DISCOVERY' })}>Find my food</button>}
+          <button className={['hub', 'preview'].includes(state.screen) ? 'active' : ''} onClick={() => dispatch({ type: 'OPEN_HUB' })}>Recipe hub<Icon name="arrow-right" size={16} /></button>
+        </nav>}
+        {isRecipe && <span className="header-note"><Icon name="check" size={17} />A good choice.</span>}
+        {!premium && <TryPremiumButton onClick={() => dispatch({ type: 'OPEN_PREMIUM_COMPARISON' })} />}
+      </div>
     </header>
 
     <main id="main" ref={mainContent} tabIndex={-1} className="main-content" aria-label={state.screen === 'home' ? 'Dashboard' : undefined}>
-      {state.screen === 'settings' && <SettingsPage headingRef={heading} tier={state.tier} onSwitchAccount={tier => {
-        scrollByDepth.current = [];
-        returnScroll.current = 0;
-        switchAccount(tier);
-      }}
+      {state.screen === 'premium-comparison' && <PremiumComparisonPage headingRef={heading} onGetPremium={() => changeAccount('premium')} />}
+      {state.screen === 'settings' && <SettingsPage headingRef={heading} tier={state.tier} onSwitchAccount={changeAccount}
         onOpenProfile={() => dispatch({ type: 'OPEN_PROFILE' })} onOpenGallery={() => dispatch({ type: 'OPEN_LOVED_FOOD' })} onReplayGuide={guide.replay} />}
       {state.screen === 'profile' && <ProfilePage headingRef={heading} tier={state.tier} onOpenStats={() => dispatch({ type: 'OPEN_STATS' })} />}
       {state.screen === 'stats' && <CookingStatsPage headingRef={heading} selections={state.selections} />}

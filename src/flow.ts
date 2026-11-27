@@ -3,6 +3,7 @@ import { getDemoBalanceSuggestion, getDemoCheaperBatch, getDemoSideIds, getDemoS
 
 export type Screen =
   | 'home'
+  | 'premium-comparison'
   | 'settings'
   | 'profile'
   | 'stats'
@@ -63,6 +64,7 @@ export type FlowAction =
   | { type: 'OPEN_HOME_CHOICES' }
   | { type: 'START_DISCOVERY' }
   | { type: 'OPEN_SETTINGS' }
+  | { type: 'OPEN_PREMIUM_COMPARISON' }
   | { type: 'SWITCH_ACCOUNT'; tier: DemoTier; selections: SelectionRecord[] }
   | { type: 'OPEN_PROFILE' }
   | { type: 'OPEN_STATS' }
@@ -210,7 +212,13 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return state.screen === 'home' && !state.homeChoicesOpen ? { ...state, homeChoicesOpen: true } : state;
     case 'OPEN_SETTINGS':
       return state.screen === 'home' ? navigate(state, { screen: 'settings' }) : state;
+    case 'OPEN_PREMIUM_COMPARISON':
+      return state.tier === 'free' && state.screen !== 'premium-comparison'
+        ? navigate(state, { screen: 'premium-comparison' }) : state;
     case 'SWITCH_ACCOUNT':
+      if (state.screen === 'premium-comparison' && state.tier === 'free' && action.tier === 'premium') {
+        return { ...initialState, tier: action.tier, selections: action.selections };
+      }
       if (state.screen !== 'settings' || state.tier === action.tier) return state;
       return navigate({ ...initialState, homeChoicesOpen: state.homeChoicesOpen, tier: action.tier, selections: action.selections }, { screen: 'settings' });
     case 'OPEN_PROFILE':
