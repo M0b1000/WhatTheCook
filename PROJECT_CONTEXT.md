@@ -158,7 +158,7 @@ The current scope does not include a deeper guided cooking mode, timers, spoken 
 
 Show **Try Premium** at the top right throughout the Free app. It opens a **Free vs Premium** page with a direct comparison of shared features and the six Premium additions below, clearly distinguishing included and unavailable features. Back returns to the previous Free page with its position and controls preserved.
 
-Premium costs **£2.99/month** or **£19.99/year**. In the frontend demonstration, **Get Premium** performs no transaction and creates no subscription. It switches to the same local Premium demo account available in Settings and opens the resting Premium Home screen. Preserve the separate Free and Premium selection histories and the existing contextual guide progress. Settings remains available for switching between the demo accounts.
+Premium costs **£2.49/month** or **£19.99/year**. In the frontend demonstration, **Get Premium** performs no transaction and creates no subscription. It switches to the same local Premium demo account available in Settings and opens the resting Premium Home screen. Preserve the separate Free and Premium selection histories and the existing contextual guide progress. Settings remains available for switching between the demo accounts.
 
 The entry button uses the mascot's Premium chef hat, with its gold stripe, rotated approximately 30 degrees clockwise and a subtle shake or shine to draw attention. Respect reduced-motion preferences.
 
@@ -226,7 +226,7 @@ The board is a design reference, not evidence of implemented behavior. Keep it a
 - Recipe sources, validation, attribution, image rights, nutrition sources, and nutrition calculation or presentation details require decisions.
 - Dietary needs and allergies, ingredient entry or tracking, and any future pantry-related capabilities are not defined by the current flow.
 - Settings, the selection history gallery, and removal of individual choices are confirmed. Production account identity, storage, and other privacy controls remain open.
-- The Free and Premium feature split and pricing of £2.99/month or £19.99/year are confirmed. Production billing, other business model decisions, platform, technology stack, AI provider, and the scope of later releases remain open.
+- The Free and Premium feature split and pricing of £2.49/month or £19.99/year are confirmed. Production billing, other business model decisions, platform, technology stack, AI provider, and the scope of later releases remain open.
 - Premium cost estimates, the criteria for suggesting a balancing dish, and the variety-score formula still need calculation rules.
 
 Do not assume that chat, automatic pantry tracking, shopping integrations, or nutrition tracking are required merely because they could support the original concept. Multi-day planning is scoped to the Premium weekly plan. Showing nutrition in a recipe does not establish a nutrition-tracking feature. Update this document as product decisions are explicitly made.

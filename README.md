@@ -64,7 +64,7 @@ Guide progress stays in memory. Reloading or reopening the demo, including resto
 
 Use **Try Premium** at the top right of any Free page to compare the four shared feature groups and all six Premium additions. The button uses the existing gold-striped chef hat, tilted 30 degrees clockwise, with a brief shake that stops after two cycles. Reduced motion keeps the hat still. On small screens, the accessible brand name remains available while its icon leaves space for the entry button and Settings or Back.
 
-The comparison displays **£2.99/month** or **£19.99/year**. **Get Premium** switches to the existing local Premium demo account and opens its resting dashboard. No payment or subscription is created. Back from the comparison restores the previous Free page, its controls, and its scroll position. Free and Premium histories remain separate, and contextual guide progress is retained within the opening.
+The comparison displays **£2.49/month** or **£19.99/year**. **Get Premium** switches to the existing local Premium demo account and opens its resting dashboard. No payment or subscription is created. Back from the comparison restores the previous Free page, its controls, and its scroll position. Free and Premium histories remain separate, and contextual guide progress is retained within the opening.
 
 You can also switch to **Premium** in Settings and use Back to return to the dashboard. Switch back to Free there whenever you want.
 

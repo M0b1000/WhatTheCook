@@ -34,7 +34,7 @@ test('the comparison distinguishes shared features from all six Premium addition
     await expect(cells.nth(0)).toHaveAccessibleName('Not included');
     await expect(cells.nth(1)).toHaveText('Included');
   }
-  await expect(page.getByRole('main')).toContainText(/£2\.99\s*\/month/);
+  await expect(page.getByRole('main')).toContainText(/£2\.49\s*\/month/);
   await expect(page.getByRole('main')).toContainText(/£19\.99\s*\/year/);
   await expect(page.getByRole('main')).toContainText(/No payment/i);
   await expect(page.getByRole('button', { name: 'Get Premium', exact: true })).toHaveCount(1);

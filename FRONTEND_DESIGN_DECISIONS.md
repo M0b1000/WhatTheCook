@@ -163,6 +163,6 @@ The [FigJam compact-header and card-size annotation](https://www.figma.com/board
 
 Add a **Try Premium** button at the top right throughout the Free app. Use the mascot's existing Premium chef hat with its gold stripe, rotated approximately 30 degrees clockwise. Give it a subtle shake or shine effect to attract attention, respecting reduced-motion preferences.
 
-The button opens a **Free vs Premium** page with a direct feature breakdown, showing what each tier includes and what Free does not include. Display **£2.99/month** and **£19.99/year** for Premium.
+The button opens a **Free vs Premium** page with a direct feature breakdown, showing what each tier includes and what Free does not include. Display **£2.49/month** and **£19.99/year** for Premium.
 
 **Get Premium** switches to the existing Premium demo account and starts from Home. It performs no real transaction; the account switch has the same purpose as choosing Premium in Settings. Keep this demo behavior clear to the user.
