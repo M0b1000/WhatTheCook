@@ -34,7 +34,8 @@ export function useDemoAccount() {
   }, [state.tier]);
 
   function switchAccount(tier: DemoTier) {
-    if (state.screen !== 'settings' || tier === state.tier) return;
+    const comparisonUpgrade = state.screen === 'premium-comparison' && state.tier === 'free' && tier === 'premium';
+    if ((!comparisonUpgrade && state.screen !== 'settings') || tier === state.tier) return;
     store.switchTier(tier);
     dispatch({ type: 'SWITCH_ACCOUNT', tier, selections: store.read(tier) });
   }

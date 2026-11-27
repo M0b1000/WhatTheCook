@@ -62,7 +62,11 @@ Guide progress stays in memory. Reloading or reopening the demo, including resto
 
 ### Try Premium
 
-Switch to **Premium** in Settings and use Back to return to the dashboard.
+Use **Try Premium** at the top right of any Free page to compare the four shared feature groups and all six Premium additions. The button uses the existing gold-striped chef hat, tilted 30 degrees clockwise, with a brief shake that stops after two cycles. Reduced motion keeps the hat still. On small screens, the accessible brand name remains available while its icon leaves space for the entry button and Settings or Back.
+
+The comparison displays **£2.99/month** or **£19.99/year**. **Get Premium** switches to the existing local Premium demo account and opens its resting dashboard. No payment or subscription is created. Back from the comparison restores the previous Free page, its controls, and its scroll position. Free and Premium histories remain separate, and contextual guide progress is retained within the opening.
+
+You can also switch to **Premium** in Settings and use Back to return to the dashboard. Switch back to Free there whenever you want.
 
 - Open **what should I cook?** to see **Balance my week**. This labelled demo card appears first on every new run and illustrates balancing recent picks. Choose it or swipe past it to the usual dishes. **Discover more** offers more balancing suggestions: the current demo uses two vegetable fixtures, which fly in one at a time over the original stack as the card slides left. The first new dish lands on top. With reduced motion enabled, it appears immediately.
 - In Stage 1, swipe to **Tomato & garlic pasta**. Tap **Spice it up** in the upper-right corner of its photo. The sample account starts with five selections of this dish in the previous seven days. Preview the chilli-flake swap and choose **Let's cook it** to save that variation. Removing enough recent picks from Loved food also removes the swap offer.
@@ -123,6 +127,7 @@ The narrow-screen browser checks follow a journey at 280 CSS pixels wide and mea
 | `src/data.ts` | Typed demonstration recipes, cues, and fixed batches |
 | `src/styles.css` | Responsive theme, layouts, and reduced-motion behavior |
 | `src/components/Artwork.tsx` | Snapshot photo viewports, SVG mascot, and icons |
+| `src/components/PremiumComparison.tsx` | Free-tier Premium entry, pricing, feature comparison, and demo upgrade |
 | `src/components/SwipeCard.tsx` | Card stacks, swipe and keyboard browsing, deck end frames, and explicit re-deal animation |
 | `src/guidance.ts` | Contextual guide copy, group definitions, and eligibility |
 | `src/useFeatureGuide.ts` | In-memory guide progress, context, skipping, and replay |
@@ -138,3 +143,5 @@ Dashboard navigation and Done confirmation are tracked in [issue #11](https://gi
 The contextual guide is tracked in [issue #45](https://github.com/M0b1000/WhatTheCook/issues/45). Its [confirmed behavior](PROJECT_CONTEXT.md#contextual-first-use-guide-26-november-2026) and [visual requirements](FRONTEND_DESIGN_DECISIONS.md#contextual-first-use-guide-26-november-2026) are separate from the provisional profile-setup flow.
 
 The compact discovery, recovery, and hub headers and consistent deck dimensions are tracked in [issue #47](https://github.com/M0b1000/WhatTheCook/issues/47).
+
+The Premium comparison and demo upgrade are tracked in [issue #49](https://github.com/M0b1000/WhatTheCook/issues/49).

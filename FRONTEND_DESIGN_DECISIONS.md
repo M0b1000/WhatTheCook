@@ -158,3 +158,11 @@ Keep the compact header layout and tighter spacing, and let titles wrap naturall
 Keep playing cards at consistent dimensions for each viewport, using the current, taller **Balance my week** card as the visual size reference. Changing content must not change card width or height; shorter content may leave blank space. Apply the same dimensions to discovery dishes, sensory and all cuisine/protein/ingredient decks, and every assisted recovery result, including **Help me choose** and Premium’s **Something cheaper**. Resize responsively when the viewport changes. End frames match the actual card bounds, border, and corners. Preserve deck animations, swiping, navigation, and reduced-motion behavior.
 
 The [FigJam compact-header and card-size annotation](https://www.figma.com/board/y5OIUfZz7tL4bGtCU0CSKq/WhatTheCook-userflow?node-id=104-420) links these requirements to the existing flow nodes.
+
+## Premium entry and comparison (27 November 2026)
+
+Add a **Try Premium** button at the top right throughout the Free app. Use the mascot's existing Premium chef hat with its gold stripe, rotated approximately 30 degrees clockwise. Give it a subtle shake or shine effect to attract attention, respecting reduced-motion preferences.
+
+The button opens a **Free vs Premium** page with a direct feature breakdown, showing what each tier includes and what Free does not include. Display **£2.99/month** and **£19.99/year** for Premium.
+
+**Get Premium** switches to the existing Premium demo account and starts from Home. It performs no real transaction; the account switch has the same purpose as choosing Premium in Settings. Keep this demo behavior clear to the user.

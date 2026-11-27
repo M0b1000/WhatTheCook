@@ -90,6 +90,60 @@ test('Settings opens only from Home and Loved Food opens only from Settings', ()
   assert.deepEqual(flowReducer(hub, { type: 'BACK' }), lovedFood);
 });
 
+test('the Free comparison returns to every entry page without changing its controls or choices', () => {
+  const settings = flowReducer(initialState, { type: 'OPEN_SETTINGS' });
+  const hub = apply(initialState,
+    { type: 'OPEN_HUB' }, { type: 'SET_SEARCH', value: 'pasta' }, { type: 'SET_CATEGORY', value: 'Comfort' });
+  const preview = flowReducer(hub, { type: 'OPEN_PREVIEW', recipeId: 'tomato-pasta' });
+  const rated = apply(senses(), { type: 'RATE', cueId: 'savoury', value: 5 }, { type: 'NEXT_CUE', count: 4 });
+  const origins = [
+    initialState,
+    flowReducer(initialState, { type: 'OPEN_HOME_CHOICES' }),
+    settings,
+    flowReducer(settings, { type: 'OPEN_PROFILE' }),
+    flowReducer(settings, { type: 'OPEN_LOVED_FOOD' }),
+    apply(start(), { type: 'NEXT' }),
+    rated,
+    apply(rated, { type: 'CONTINUE' }, { type: 'SET_TASTE_CATEGORY', value: 'Protein' }),
+    apply(refined(), { type: 'NEXT' }),
+    apply(refined(), { type: 'OPEN_RECOVERY' }),
+    assisted('different'),
+    exhausted('easier'),
+    hub,
+    preview,
+    flowReducer(preview, { type: 'COMMIT', id, selectedAt }),
+  ];
+
+  for (const origin of origins) {
+    const comparison = flowReducer(origin, { type: 'OPEN_PREMIUM_COMPARISON' });
+    assert.equal(comparison.screen, 'premium-comparison');
+    assert.equal(comparison.history.length, origin.history.length + 1);
+    assert.equal(comparison.selections, origin.selections);
+    assert.equal(flowReducer(comparison, { type: 'OPEN_PREMIUM_COMPARISON' }), comparison);
+    assert.deepEqual(flowReducer(comparison, { type: 'BACK' }), origin, `Restore ${origin.screen} exactly.`);
+  }
+});
+
+test('Get Premium starts at the resting Premium home with its own history and no earlier navigation', () => {
+  const freeRecipe = apply(refined(), { type: 'COMMIT', id, selectedAt });
+  const comparison = flowReducer(freeRecipe, { type: 'OPEN_PREMIUM_COMPARISON' });
+  const premiumSelections = [{ id: 'premium-pick', recipeId: 'mushroom-rice', selectedAt, source: 'hub' as const }];
+  const premium = flowReducer(comparison, { type: 'SWITCH_ACCOUNT', tier: 'premium', selections: premiumSelections });
+  assert.deepEqual(premium, { ...initialState, tier: 'premium', selections: premiumSelections });
+  assert.equal(flowReducer(premium, { type: 'BACK' }), premium);
+  assert.equal(flowReducer(premium, { type: 'OPEN_PREMIUM_COMPARISON' }), premium);
+  assert.deepEqual(freeRecipe.selections, [{ id, recipeId: DEMO_BATCHES.refined[0], selectedAt, source: 'discovery' }]);
+
+  const unchanged = flowReducer(comparison, { type: 'SWITCH_ACCOUNT', tier: 'free', selections: [] });
+  assert.equal(unchanged, comparison);
+  assert.equal(flowReducer(freeRecipe, { type: 'SWITCH_ACCOUNT', tier: 'premium', selections: premiumSelections }), freeRecipe);
+  const premiumSettings = flowReducer(premium, { type: 'OPEN_SETTINGS' });
+  const free = flowReducer(premiumSettings, { type: 'SWITCH_ACCOUNT', tier: 'free', selections: freeRecipe.selections });
+  assert.equal(free.screen, 'settings');
+  assert.equal(free.selections, freeRecipe.selections);
+  assert.equal(flowReducer(free, { type: 'BACK' }).screen, 'home');
+});
+
 test('initial browsing never commits and requires Continue at the end before sensory preferences', () => {
   let state = start();
   assert.equal(activeRecipeId(state), DEMO_BATCHES.initial[0]);
